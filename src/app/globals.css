@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-mud: #6b4a32;
+  --color-mud-dark: #4f3522;
+  --color-mud-soft: #8d6b52;
+  --color-leaf: #3f6b35;
+  --color-leaf-dark: #2f5227;
+  --color-leaf-light: #a8c686;
+  --color-leaf-pale: #e8f0dd;
+  --color-cream: #f7f2e8;
+  --color-cream-dark: #ede5d5;
+  --color-card: #fffdf8;
+  --color-pending: #e8892b;
+  --color-pending-soft: #fbead5;
+  --color-ink: #2f2318;
+  --color-ink-muted: #6f5b49;
+  --color-line: #e2d6c3;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #ede5d5;
+  color: #2f2318;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft leaf-paper feel for mobile viewport frame */
+.nirman-surface {
+  background-color: #f7f2e8;
+  background-image: radial-gradient(rgba(168, 198, 134, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Subtle tap feedback */
+.tap-scale {
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tap-scale:active {
+  transform: scale(0.98);
+}
+
+/* Keep scrollbars subtle on the journey and calendar sheets */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
