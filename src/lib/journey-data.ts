@@ -1,0 +1,472 @@
+import { io } from "next/cache";
+import { getCurrentProfileResult } from "@/lib/auth";
+import {
+  computeJourneyPhase,
+  getMonthCalendarLabel,
+  getMonthNumberFromDates,
+  getTodayIST,
+  toDateKeyIST,
+} from "@/lib/dates";
+import {
+  DUMMY_ACTIVITIES,
+  DUMMY_JOURNEY_MONTHS,
+  DUMMY_PREWORKSHOP_SUMMARY,
+  getDummyHomeStats,
+} from "@/lib/dummy-data";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  ActivityItem,
+  Batch,
+  HomeStats,
+  JourneyMonth,
+  JourneyPhase,
+  JourneyReflectionEntry,
+  LetterState,
+  ResourceItem,
+  ResourceType,
+  YouthProfile,
+} from "@/types/nirman";
+
+const MONTH_THEMES = [
+  { title: "First Steps & Awareness", prompt: "What surprised you most about your daily habits this month?" },
+  { title: "Listening to Society", prompt: "Share one real-life story from your community that moved you." },
+  { title: "Values in Action", prompt: "Which value felt hardest to practice this month, and why?" },
+  { title: "Economy & Empathy", prompt: "How did your readings shape the way you think about livelihoods?" },
+  { title: "Field Exposure", prompt: "Describe a small problem around you that deserves patience." },
+  { title: "Halfway Pause", prompt: "Six months after Workshop 1.0, what has quietly shifted in you?" },
+  { title: "Health & Balance", prompt: "How are you caring for your mind and body alongside your goals?" },
+  { title: "Courage to Ask", prompt: "What difficult question are you learning to sit with?" },
+  { title: "Working Together", prompt: "Who challenged or inspired you in your peer circle recently?" },
+  { title: "Choosing Depth", prompt: "Which theme from this year do you want to explore much deeper?" },
+  { title: "Preparing for 2.0", prompt: "What honest update do you want to bring back to your batch?" },
+  { title: "Closing the Circle", prompt: "Before opening your Letter to Self, what are you grateful for?" },
+];
+
+type JoinedResource = {
+  id: string;
+  type: ResourceType;
+  title: string;
+  link: string | null;
+};
+
+function unwrapResource(rel: unknown): JoinedResource | null {
+  if (!rel) return null;
+  const obj = Array.isArray(rel) ? rel[0] : rel;
+  if (!obj || typeof obj !== "object") return null;
+  const r = obj as Partial<JoinedResource>;
+  if (!r.id || !r.type || !r.title) return null;
+  return {
+    id: r.id,
+    type: r.type,
+    title: r.title,
+    link: r.link ?? null,
+  };
+}
+
+export interface UserJourneyBundle {
+  configured: boolean;
+  authenticated: boolean;
+  setupCompleted: boolean;
+  profile: YouthProfile;
+  avatarUrl: string | null;
+  batch: Batch | null;
+  todayIST: string;
+  phase: JourneyPhase;
+  activities: ActivityItem[];
+  resources: ResourceItem[];
+  stats: HomeStats;
+  journeyMonths: JourneyMonth[];
+  preworkshopSummary: {
+    title: string;
+    status: "completed" | "pending";
+    completedCount: number;
+    totalCount: number;
+    note: string;
+    reflections: JourneyReflectionEntry[];
+  };
+  letter: LetterState;
+}
+
+export async function getUserJourneyData(): Promise<UserJourneyBundle> {
+  // Stage 1 fallback if .env.local isn't configured
+  if (!isSupabaseConfigured()) {
+    const todayIST = getTodayIST();
+    const profileRes = await getCurrentProfileResult();
+    const dummyStats = getDummyHomeStats(DUMMY_ACTIVITIES);
+    return {
+      configured: false,
+      authenticated: false,
+      setupCompleted: true,
+      profile: profileRes.profile,
+      avatarUrl: null,
+      batch: {
+        id: "batch-14",
+        name: "NIRMAN Batch 14",
+        workshop1Date: "2026-11-15",
+        workshop2Date: "2027-11-15",
+      },
+      todayIST,
+      phase: "active_plan",
+      activities: DUMMY_ACTIVITIES,
+      resources: [],
+      stats: { ...dummyStats, videosCompleted: 0, pendingPreworkshopCount: 0 },
+      journeyMonths: DUMMY_JOURNEY_MONTHS,
+      preworkshopSummary: { ...DUMMY_PREWORKSHOP_SUMMARY, reflections: [] },
+      letter: {
+        status: "sealed_until_w2",
+        workshop1Date: "2026-11-15",
+        workshop2Date: "2027-11-15",
+        content: null,
+        writtenAt: null,
+      },
+    };
+  }
+
+  await io();
+  const todayIST = getTodayIST();
+  const profileRes = await getCurrentProfileResult();
+
+  if (!profileRes.authenticated) {
+    return {
+      configured: true,
+      authenticated: false,
+      setupCompleted: false,
+      profile: profileRes.profile,
+      avatarUrl: null,
+      batch: null,
+      todayIST,
+      phase: "preworkshop",
+      activities: [],
+      resources: [],
+      stats: {
+        points: 0,
+        booksCompleted: 0,
+        moviesCompleted: 0,
+        articlesCompleted: 0,
+        videosCompleted: 0,
+        totalCompleted: 0,
+        totalPlanned: 0,
+        pendingPreworkshopCount: 0,
+      },
+      journeyMonths: [],
+      preworkshopSummary: {
+        title: "Pre-workshop",
+        status: "pending",
+        completedCount: 0,
+        totalCount: 0,
+        note: "Sign in to view your batch's pre-workshop items.",
+        reflections: [],
+      },
+      letter: {
+        status: "locked_before_w1",
+        workshop1Date: null,
+        workshop2Date: null,
+        content: null,
+        writtenAt: null,
+      },
+    };
+  }
+
+  const supabase = await createClient();
+  const userId = profileRes.profile.id;
+  const batchId = profileRes.profile.batchId;
+
+  // Fetch batch details (if selected)
+  let batch: Batch | null = null;
+  if (batchId) {
+    const { data: batchRow } = await supabase
+      .from("batches")
+      .select("id, name, workshop1_date, workshop2_date")
+      .eq("id", batchId)
+      .maybeSingle();
+    if (batchRow) {
+      batch = {
+        id: batchRow.id,
+        name: batchRow.name,
+        workshop1Date: batchRow.workshop1_date,
+        workshop2Date: batchRow.workshop2_date,
+      };
+    }
+  }
+
+  const phase = computeJourneyPhase(
+    todayIST,
+    batch?.workshop1Date ?? null,
+    batch?.workshop2Date ?? null
+  );
+
+  // Run independent queries in parallel (all RLS-scoped to the signed-in user)
+  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes] = await Promise.all([
+    batchId
+      ? supabase
+          .from("preworkshop_items")
+          .select("id, resource_id, due_date, sort_order, resources(id, type, title, link)")
+          .eq("batch_id", batchId)
+          .order("sort_order", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("plan_items")
+      .select("id, resource_id, planned_date, month_number, resources(id, type, title, link)")
+      .eq("user_id", userId)
+      .order("planned_date", { ascending: true, nullsFirst: false }),
+    supabase
+      .from("reflections")
+      .select("id, resource_id, plan_item_id, preworkshop_item_id, content, points, completed_at, resources(id, type, title, link)")
+      .eq("user_id", userId)
+      .order("completed_at", { ascending: false }),
+    phase === "preworkshop"
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+          .from("resources")
+          .select("id, type, title, link")
+          .order("type", { ascending: true })
+          .order("title", { ascending: true }),
+    supabase.rpc("has_written_letter"),
+  ]);
+
+  const reflections = reflRes.data ?? [];
+  const reflectionByResourceId = new Map<string, (typeof reflections)[number]>();
+  for (const r of reflections) {
+    reflectionByResourceId.set(r.resource_id, r);
+  }
+
+  const preItems = preRes.data ?? [];
+  const planItems = planRes.data ?? [];
+
+  const activities: ActivityItem[] = [];
+  const seenResourceIds = new Set<string>();
+
+  // 1. Pre-workshop items (always visible before W1; unfinished stay visible forever!)
+  let preCompleted = 0;
+  let prePending = 0;
+  const preReflections: JourneyReflectionEntry[] = [];
+
+  for (const row of preItems) {
+    const resource = unwrapResource(row.resources);
+    if (!resource) continue;
+    const refl = reflectionByResourceId.get(resource.id);
+    const isCompleted = Boolean(refl);
+    if (isCompleted) {
+      preCompleted += 1;
+      if (refl) {
+        preReflections.push({
+          id: refl.id,
+          title: resource.title,
+          type: resource.type,
+          note: refl.content,
+          submittedAt: toDateKeyIST(refl.completed_at),
+          points: refl.points,
+        });
+      }
+    } else {
+      prePending += 1;
+    }
+
+    // Before W1 show all pre-workshop items; after W1 keep unfinished items prominently visible
+    // (and completed ones still show in Calendar so users can inspect their saved reflection).
+    seenResourceIds.add(resource.id);
+    activities.push({
+      id: `pre-${row.id}`,
+      resourceId: resource.id,
+      type: resource.type,
+      title: resource.title,
+      link: resource.link,
+      phase: "preworkshop",
+      preworkshopItemId: row.id,
+      scheduledDate: row.due_date ?? null,
+      status: isCompleted ? "completed" : "pending",
+      points: 10,
+      reflection: refl
+        ? {
+            id: refl.id,
+            submittedAt: toDateKeyIST(refl.completed_at),
+            note: refl.content,
+          }
+        : undefined,
+    });
+  }
+
+  // 2. Plan items (ONLY visible starting on or after workshop1_date)
+  if (phase !== "preworkshop") {
+    for (const row of planItems) {
+      const resource = unwrapResource(row.resources);
+      if (!resource || seenResourceIds.has(resource.id)) continue;
+      const refl = reflectionByResourceId.get(resource.id);
+      const isCompleted = Boolean(refl);
+      const monthNumber =
+        row.month_number ??
+        (row.planned_date
+          ? getMonthNumberFromDates(row.planned_date, batch?.workshop1Date ?? null)
+          : 1);
+
+      activities.push({
+        id: `plan-${row.id}`,
+        resourceId: resource.id,
+        type: resource.type,
+        title: resource.title,
+        link: resource.link,
+        phase: "plan",
+        planItemId: row.id,
+        scheduledDate: row.planned_date ?? null,
+        status: isCompleted ? "completed" : "pending",
+        points: 10,
+        monthNumber,
+        reflection: refl
+          ? {
+              id: refl.id,
+              submittedAt: toDateKeyIST(refl.completed_at),
+              note: refl.content,
+            }
+          : undefined,
+      });
+    }
+  }
+
+  // Compute Home stats directly from saved database reflections
+  let points = 0;
+  let booksCompleted = 0;
+  let moviesCompleted = 0;
+  let articlesCompleted = 0;
+  let videosCompleted = 0;
+
+  for (const r of reflections) {
+    points += r.points ?? 10;
+    const res = unwrapResource(r.resources);
+    if (!res) continue;
+    if (res.type === "book") booksCompleted += 1;
+    else if (res.type === "movie") moviesCompleted += 1;
+    else if (res.type === "article") articlesCompleted += 1;
+    else if (res.type === "video") videosCompleted += 1;
+  }
+
+  const stats: HomeStats = {
+    points,
+    booksCompleted,
+    moviesCompleted,
+    articlesCompleted,
+    videosCompleted,
+    totalCompleted: reflections.length,
+    totalPlanned: activities.length,
+    pendingPreworkshopCount: prePending,
+  };
+
+  // Build 12 Journey Months from real plan_items & reflections
+  const currentMonthNum =
+    phase === "preworkshop"
+      ? 0
+      : getMonthNumberFromDates(todayIST, batch?.workshop1Date ?? null);
+
+  const journeyMonths: JourneyMonth[] = MONTH_THEMES.map((theme, idx) => {
+    const monthNumber = idx + 1;
+    const monthActs = activities.filter(
+      (a) => a.phase === "plan" && a.monthNumber === monthNumber
+    );
+    const monthRefls: JourneyReflectionEntry[] = monthActs
+      .filter((a) => a.status === "completed" && a.reflection)
+      .map((a) => ({
+        id: a.reflection!.id,
+        title: a.title,
+        type: a.type,
+        note: a.reflection!.note,
+        submittedAt: a.reflection!.submittedAt,
+        points: a.points,
+      }));
+
+    const completedCount = monthRefls.length;
+    const totalCount = monthActs.length;
+
+    let status: JourneyMonth["status"] = "upcoming";
+    if (completedCount > 0 && completedCount >= totalCount) {
+      status = "completed";
+    } else if (monthNumber === currentMonthNum || (totalCount > 0 && completedCount < totalCount)) {
+      status = "current";
+    }
+
+    return {
+      monthNumber,
+      label: `Month ${monthNumber}`,
+      calendarLabel: getMonthCalendarLabel(batch?.workshop1Date ?? null, monthNumber),
+      status,
+      reflectionTitle: theme.title,
+      reflectionPrompt: theme.prompt,
+      reflectionNote:
+        monthRefls.length > 0
+          ? monthRefls.map((r) => `• ${r.title}: ${r.note}`).join("\n\n")
+          : undefined,
+      reflections: monthRefls,
+      completedCount,
+      totalCount,
+    };
+  });
+
+  // Letter to Self state (strictly enforced by DB RLS using Asia/Kolkata DB time!)
+  const hasWritten = Boolean(hasLetterRes.data);
+  let letter: LetterState = {
+    status: "locked_before_w1",
+    workshop1Date: batch?.workshop1Date ?? null,
+    workshop2Date: batch?.workshop2Date ?? null,
+    content: null,
+    writtenAt: null,
+  };
+
+  if (phase === "preworkshop") {
+    letter.status = "locked_before_w1";
+  } else if (phase === "active_plan") {
+    letter.status = hasWritten ? "sealed_until_w2" : "can_write";
+  } else if (phase === "workshop2_reached") {
+    if (hasWritten) {
+      const { data: letterRow } = await supabase
+        .from("letters")
+        .select("content, written_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      letter = {
+        status: letterRow ? "unlocked" : "sealed_until_w2",
+        workshop1Date: batch?.workshop1Date ?? null,
+        workshop2Date: batch?.workshop2Date ?? null,
+        content: letterRow?.content ?? null,
+        writtenAt: letterRow?.written_at ? toDateKeyIST(letterRow.written_at) : null,
+      };
+    } else {
+      letter.status = "locked_before_w1";
+    }
+  }
+
+  const resources: ResourceItem[] = (resourcesRes.data ?? []).map((r) => ({
+    id: r.id,
+    type: r.type as ResourceType,
+    title: r.title,
+    link: r.link ?? null,
+  }));
+
+  return {
+    configured: true,
+    authenticated: true,
+    setupCompleted: profileRes.setupCompleted,
+    profile: profileRes.profile,
+    avatarUrl: profileRes.avatarUrl,
+    batch,
+    todayIST,
+    phase,
+    activities,
+    resources,
+    stats,
+    journeyMonths,
+    preworkshopSummary: {
+      title: "Pre-workshop Reflection",
+      status: preItems.length > 0 && prePending === 0 ? "completed" : "pending",
+      completedCount: preCompleted,
+      totalCount: preItems.length,
+      note:
+        preItems.length === 0
+          ? "No pre-workshop items have been assigned to your batch yet."
+          : prePending === 0
+          ? "All pre-workshop items are completed with reflections!"
+          : `${preCompleted} of ${preItems.length} pre-workshop items completed. Unfinished items stay visible until you save a reflection.`,
+      reflections: preReflections,
+    },
+    letter,
+  };
+}

@@ -8,19 +8,38 @@ import {
   CalendarIcon,
   CommunityIcon,
   LeafSprig,
+  LockIcon,
   MovieIcon,
   SparkLeafIcon,
 } from "@/components/Icons";
 import { formatShortDate } from "@/lib/calendar";
-import type { ActivityItem, HomeStats, YouthProfile } from "@/types/nirman";
+import type {
+  ActivityItem,
+  HomeStats,
+  JourneyPhase,
+  LetterState,
+  YouthProfile,
+} from "@/types/nirman";
 
 interface HomeViewProps {
   profile: YouthProfile;
   stats: HomeStats;
   nextActivity: ActivityItem | null;
+  avatarUrl?: string | null;
+  isDemoData?: boolean;
+  phase?: JourneyPhase;
+  letter?: LetterState;
 }
 
-export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
+export function HomeView({
+  profile,
+  stats,
+  nextActivity,
+  avatarUrl,
+  isDemoData = false,
+  phase = "active_plan",
+  letter,
+}: HomeViewProps) {
   const hasStarted = stats.totalCompleted > 0;
   const ctaLabel = hasStarted ? "Continue Learning" : "Start Learning";
   const progressPct =
@@ -42,7 +61,6 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />
 
-        {/* Subtle brand chip top left */}
         <div className="absolute top-3.5 left-4 flex items-center gap-1.5 rounded-full bg-cream/90 backdrop-blur-sm px-3 py-1 shadow-sm">
           <SparkLeafIcon className="h-3.5 w-3.5 text-leaf" />
           <span className="font-serif text-[12px] font-semibold tracking-wide text-mud">
@@ -50,7 +68,6 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
           </span>
         </div>
 
-        {/* Community icon top right */}
         <Link
           href="/community"
           aria-label="Community"
@@ -64,13 +81,22 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
       {/* Overlapping profile identity card */}
       <div className="px-4 -mt-12 relative z-10">
         <div className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.08)] p-4 flex items-center gap-4">
-          {/* Circular profile photo with botanical leaf ring */}
           <div className="relative shrink-0">
             <div className="h-20 w-20 rounded-full p-1 bg-gradient-to-br from-leaf-light via-leaf to-mud shadow-sm">
-              <div className="h-full w-full rounded-full bg-cream flex items-center justify-center border-2 border-card overflow-hidden">
-                <span className="font-serif text-2xl font-bold text-mud tracking-tight">
-                  {profile.avatarInitials}
-                </span>
+              <div className="h-full w-full rounded-full bg-cream flex items-center justify-center border-2 border-card overflow-hidden relative">
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt={profile.name}
+                    fill
+                    sizes="76px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="font-serif text-2xl font-bold text-mud tracking-tight">
+                    {profile.avatarInitials}
+                  </span>
+                )}
               </div>
             </div>
             <span
@@ -108,12 +134,17 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
                 Growing with purpose
               </h2>
             </div>
-            <span className="rounded-full bg-pending-soft text-pending px-2.5 py-0.5 text-[11px] font-bold">
-              Demo Data
-            </span>
+            {isDemoData ? (
+              <span className="rounded-full bg-pending-soft text-pending px-2.5 py-0.5 text-[11px] font-bold">
+                Demo Data
+              </span>
+            ) : (
+              <span className="rounded-full bg-leaf-pale text-leaf-dark px-2.5 py-0.5 text-[11px] font-bold">
+                {phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
+              </span>
+            )}
           </div>
 
-          {/* Points highlight bar */}
           <div className="mt-4 rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 text-cream flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-cream/18 ring-1 ring-cream/25">
@@ -122,19 +153,19 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
               <div>
                 <p className="text-xs font-medium text-leaf-pale">Total Points</p>
                 <p className="text-2xl font-bold leading-none mt-1">
-                  {stats.points} <span className="text-sm font-medium text-leaf-pale">pts</span>
+                  {stats.points}{" "}
+                  <span className="text-sm font-medium text-leaf-pale">pts</span>
                 </p>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[11px] font-medium text-leaf-pale">12-Month Plan</p>
+              <p className="text-[11px] font-medium text-leaf-pale">Completed</p>
               <p className="text-sm font-bold mt-0.5">
                 {stats.totalCompleted} / {stats.totalPlanned} done
               </p>
             </div>
           </div>
 
-          {/* Completion progress bar */}
           <div className="mt-3">
             <div className="h-2 w-full rounded-full bg-cream-dark overflow-hidden">
               <div
@@ -144,7 +175,6 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
             </div>
           </div>
 
-          {/* Books / Movies / Articles stat cards */}
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl bg-cream border border-line/80 p-3 text-center">
               <span className="mx-auto inline-flex h-8 w-8 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
@@ -173,9 +203,18 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
               <p className="mt-2 text-xl font-bold text-mud leading-none">
                 {stats.articlesCompleted}
               </p>
-              <p className="mt-1 text-[11px] font-medium text-ink-muted">Articles</p>
+              <p className="mt-1 text-[11px] font-medium text-ink-muted">
+                Articles
+              </p>
             </div>
           </div>
+
+          {stats.videosCompleted > 0 && (
+            <p className="mt-2.5 text-center text-[11px] font-medium text-ink-muted">
+              + {stats.videosCompleted} pre-workshop{" "}
+              {stats.videosCompleted === 1 ? "video" : "videos"} completed
+            </p>
+          )}
         </div>
       </section>
 
@@ -192,6 +231,24 @@ export function HomeView({ profile, stats, nextActivity }: HomeViewProps) {
           <ArrowRightIcon className="h-5 w-5" />
         </Link>
       </div>
+
+      {/* Gentle Letter to Self prompt once Workshop 1.0 starts */}
+      {letter?.status === "can_write" && (
+        <div className="px-4 mt-3">
+          <Link
+            href="/journey"
+            className="tap-scale flex items-center justify-between gap-3 rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-mud"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <LockIcon className="h-4 w-4 text-pending shrink-0" />
+              <span className="text-xs font-bold truncate">
+                Write your one-time Letter to Self on Journey
+              </span>
+            </span>
+            <ArrowRightIcon className="h-4 w-4 text-pending shrink-0" />
+          </Link>
+        </div>
+      )}
 
       {/* Next upcoming activity preview */}
       {nextActivity && (

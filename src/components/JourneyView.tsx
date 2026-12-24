@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { submitLetterAction } from "@/app/actions/journey";
 import {
   CheckIcon,
   CloseIcon,
@@ -8,7 +10,12 @@ import {
   SparkLeafIcon,
   TreeIllustration,
 } from "@/components/Icons";
-import type { JourneyMonth } from "@/types/nirman";
+import { formatLongDate } from "@/lib/dates";
+import type {
+  JourneyMonth,
+  JourneyReflectionEntry,
+  LetterState,
+} from "@/types/nirman";
 
 interface JourneyViewProps {
   months: JourneyMonth[];
@@ -18,18 +25,65 @@ interface JourneyViewProps {
     completedCount: number;
     totalCount: number;
     note: string;
+    reflections?: JourneyReflectionEntry[];
   };
+  letter: LetterState;
 }
 
 type ModalPayload =
-  | { kind: "reflection"; title: string; subtitle: string; note: string; status: string }
+  | {
+      kind: "reflection";
+      title: string;
+      subtitle: string;
+      note: string;
+      status: string;
+      entries?: JourneyReflectionEntry[];
+    }
   | { kind: "letter" };
 
-export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
+export function JourneyView({
+  months,
+  preworkshopSummary,
+  letter,
+}: JourneyViewProps) {
+  const router = useRouter();
   const [modal, setModal] = useState<ModalPayload | null>(null);
+  const [letterText, setLetterText] = useState("");
+  const [letterError, setLetterError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  // Reverse order so the winding trail rises from bottom (Pre-workshop -> 1.0) to top (2.0), matching /design sketch!
   const reversedMonths = [...months].reverse();
+
+  function handleSubmitLetter() {
+    setLetterError(null);
+    startTransition(async () => {
+      const res = await submitLetterAction(letterText);
+      if (!res.ok) {
+        setLetterError(res.error ?? "Could not save your letter.");
+        return;
+      }
+      setLetterText("");
+      setModal(null);
+      router.refresh();
+    });
+  }
+
+  const letterBadge =
+    letter.status === "can_write"
+      ? { label: "Write Now", sub: "One-time seal", tone: "text-leaf" }
+      : letter.status === "unlocked"
+      ? { label: "Unlocked", sub: "Tap to read", tone: "text-leaf" }
+      : letter.status === "sealed_until_w2"
+      ? {
+          label: "Sealed",
+          sub: `Opens ${formatLongDate(letter.workshop2Date)}`,
+          tone: "text-pending",
+        }
+      : {
+          label: "Locked",
+          sub: `Starts ${formatLongDate(letter.workshop1Date)}`,
+          tone: "text-mud-soft",
+        };
 
   return (
     <div className="px-4 pt-4 pb-6">
@@ -39,13 +93,13 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px]">
             R
           </span>
-          Reflection
+          Saved
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-pending text-cream font-bold text-[10px]">
             R
           </span>
-          In progress
+          Active
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-cream-dark border border-mud-soft text-mud font-bold text-[9px]">
@@ -57,14 +111,12 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
 
       {/* Scenic vertical winding path */}
       <div className="relative rounded-3xl bg-gradient-to-b from-[#E8F1DC] via-[#F4EFE2] to-[#EDE2CF] border border-line overflow-hidden py-6 px-3 shadow-[inset_0_0_24px_rgba(107,74,50,0.06)]">
-        {/* Continuous SVG Winding Dirt Path */}
         <svg
           viewBox="0 0 360 1320"
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         >
-          {/* Outer grassy shadow */}
           <path
             d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
             fill="none"
@@ -73,7 +125,6 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
             strokeLinecap="round"
             opacity="0.65"
           />
-          {/* Mud-brown trail edge */}
           <path
             d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
             fill="none"
@@ -82,7 +133,6 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
             strokeLinecap="round"
             opacity="0.22"
           />
-          {/* Warm cream trail surface */}
           <path
             d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
             fill="none"
@@ -90,7 +140,6 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
             strokeWidth="22"
             strokeLinecap="round"
           />
-          {/* Dashed center stepping line */}
           <path
             d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
             fill="none"
@@ -127,48 +176,53 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
               />
             </div>
             <p className="mt-2 rounded-full bg-card/90 border border-line px-3 py-0.5 text-[11px] font-semibold text-mud">
-              Letter to Self unlocks here
+              {letter.status === "unlocked"
+                ? "Your Letter to Self is unlocked!"
+                : `Letter unlocks ${formatLongDate(letter.workshop2Date)}`}
             </p>
           </div>
 
-          {/* 12 MONTHS with alternating "R" reflection flags & trees */}
+          {/* 12 MONTHS with alternating real "R" reflection flags & trees */}
           <div className="flex flex-col gap-4">
             {reversedMonths.map((month, idx) => {
               const isLeft = month.monthNumber % 2 === 1;
               const isCurrent = month.status === "current";
               const isCompleted = month.status === "completed";
+              const hasReflections = (month.reflections?.length ?? 0) > 0;
               const showTree = idx % 3 === 1;
               const treeVariant = (idx % 3) as 0 | 1 | 2;
 
-              const flagClasses = isCompleted
-                ? "bg-leaf text-cream border-leaf-dark"
-                : isCurrent
-                ? "bg-pending text-cream border-pending shadow-sm"
-                : "bg-card text-mud-soft border-line";
+              const flagClasses =
+                isCompleted || hasReflections
+                  ? "bg-leaf text-cream border-leaf-dark"
+                  : isCurrent
+                  ? "bg-pending text-cream border-pending shadow-sm"
+                  : "bg-card text-mud-soft border-line";
+
+              const openMonthModal = () =>
+                setModal({
+                  kind: "reflection",
+                  title: `${month.label}: ${month.reflectionTitle}`,
+                  subtitle: `${month.calendarLabel} • ${month.completedCount}/${month.totalCount} completed`,
+                  note: month.reflectionNote ?? month.reflectionPrompt,
+                  status: hasReflections
+                    ? `${month.completedCount} Saved Reflection${month.completedCount === 1 ? "" : "s"}`
+                    : isCurrent
+                    ? "Active Month — no reflections yet"
+                    : "Upcoming Month",
+                  entries: month.reflections,
+                });
 
               return (
                 <div
                   key={month.monthNumber}
                   className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[62px]"
                 >
-                  {/* Left lane */}
                   <div className="flex items-center justify-end pr-1">
                     {isLeft ? (
                       <button
                         type="button"
-                        onClick={() =>
-                          setModal({
-                            kind: "reflection",
-                            title: `${month.label}: ${month.reflectionTitle}`,
-                            subtitle: month.calendarLabel,
-                            note: month.reflectionNote ?? month.reflectionPrompt,
-                            status: isCompleted
-                              ? "Reflection Saved"
-                              : isCurrent
-                              ? "Current Month (Draft Preview)"
-                              : "Upcoming Month",
-                          })
-                        }
+                        onClick={openMonthModal}
                         className="tap-scale group flex items-center gap-2 rounded-2xl bg-card/95 border border-line px-2.5 py-1.5 shadow-xs hover:border-leaf-light cursor-pointer"
                       >
                         <div className="text-right">
@@ -186,7 +240,7 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                           R
                           <span
                             className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-2 w-0.5 ${
-                              isCompleted
+                              isCompleted || hasReflections
                                 ? "bg-leaf-dark"
                                 : isCurrent
                                 ? "bg-pending"
@@ -203,7 +257,6 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                     ) : null}
                   </div>
 
-                  {/* Center path milestone dot */}
                   <div className="flex items-center justify-center">
                     <span
                       className={`inline-flex h-7 w-7 items-center justify-center rounded-full border-2 text-[10px] font-bold shadow-xs ${
@@ -222,24 +275,11 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                     </span>
                   </div>
 
-                  {/* Right lane */}
                   <div className="flex items-center justify-start pl-1">
                     {!isLeft ? (
                       <button
                         type="button"
-                        onClick={() =>
-                          setModal({
-                            kind: "reflection",
-                            title: `${month.label}: ${month.reflectionTitle}`,
-                            subtitle: month.calendarLabel,
-                            note: month.reflectionNote ?? month.reflectionPrompt,
-                            status: isCompleted
-                              ? "Reflection Saved"
-                              : isCurrent
-                              ? "Current Month (Draft Preview)"
-                              : "Upcoming Month",
-                          })
-                        }
+                        onClick={openMonthModal}
                         className="tap-scale group flex items-center gap-2 rounded-2xl bg-card/95 border border-line px-2.5 py-1.5 shadow-xs hover:border-leaf-light cursor-pointer"
                       >
                         <span
@@ -249,7 +289,7 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                           R
                           <span
                             className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-2 w-0.5 ${
-                              isCompleted
+                              isCompleted || hasReflections
                                 ? "bg-leaf-dark"
                                 : isCurrent
                                 ? "bg-pending"
@@ -294,18 +334,29 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
             <div className="flex justify-start pl-1">
               <button
                 type="button"
-                onClick={() => setModal({ kind: "letter" })}
-                className="tap-scale rounded-2xl bg-card border border-mud/30 px-3 py-2 text-left shadow-xs hover:border-mud cursor-pointer"
+                onClick={() => {
+                  setLetterError(null);
+                  setModal({ kind: "letter" });
+                }}
+                className={`tap-scale rounded-2xl bg-card border px-3 py-2 text-left shadow-xs cursor-pointer ${
+                  letter.status === "can_write"
+                    ? "border-leaf ring-2 ring-leaf/20"
+                    : "border-mud/30 hover:border-mud"
+                }`}
               >
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-mud">
-                  <LockIcon className="h-3 w-3 text-pending" />
-                  Sealed
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${letterBadge.tone}`}
+                >
+                  {letter.status !== "can_write" && letter.status !== "unlocked" && (
+                    <LockIcon className="h-3 w-3" />
+                  )}
+                  {letterBadge.label}
                 </span>
                 <p className="text-[11.5px] font-bold text-mud leading-tight mt-0.5">
                   Letter to Self
                 </p>
                 <p className="text-[9.5px] text-ink-muted leading-tight">
-                  Opens at 2.0
+                  {letterBadge.sub}
                 </p>
               </button>
             </div>
@@ -321,20 +372,41 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                   title: preworkshopSummary.title,
                   subtitle: `${preworkshopSummary.completedCount} / ${preworkshopSummary.totalCount} items complete`,
                   note: preworkshopSummary.note,
-                  status: "Pre-workshop Complete",
+                  status:
+                    preworkshopSummary.status === "completed"
+                      ? "Pre-workshop Complete"
+                      : "Pre-workshop In Progress",
+                  entries: preworkshopSummary.reflections,
                 })
               }
-              className="tap-scale flex items-center gap-2.5 rounded-2xl bg-card border-2 border-leaf px-4 py-2.5 shadow-sm cursor-pointer"
+              className={`tap-scale flex items-center gap-2.5 rounded-2xl bg-card border-2 px-4 py-2.5 shadow-sm cursor-pointer ${
+                preworkshopSummary.status === "completed"
+                  ? "border-leaf"
+                  : "border-pending"
+              }`}
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-leaf text-cream">
+              <span
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-cream ${
+                  preworkshopSummary.status === "completed"
+                    ? "bg-leaf"
+                    : "bg-pending"
+                }`}
+              >
                 <SparkLeafIcon className="h-5 w-5" />
               </span>
               <div className="text-left">
                 <p className="font-serif text-sm font-bold text-mud leading-tight">
                   Pre-workshop
                 </p>
-                <p className="text-[11px] font-semibold text-leaf">
-                  Start of your journey ✓
+                <p
+                  className={`text-[11px] font-semibold ${
+                    preworkshopSummary.status === "completed"
+                      ? "text-leaf"
+                      : "text-pending"
+                  }`}
+                >
+                  {preworkshopSummary.completedCount}/{preworkshopSummary.totalCount}{" "}
+                  done
                 </p>
               </div>
             </button>
@@ -342,24 +414,39 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
         </div>
       </div>
 
-      {/* Bottom-sheet modal for Reflections & Letter preview */}
+      {/* Bottom-sheet modal for Reflections & Letter to Self */}
       {modal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
-          onClick={() => setModal(null)}
+          onClick={() => !isPending && setModal(null)}
         >
           <div
-            className="w-full max-w-[430px] rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl"
+            className="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 {modal.kind === "letter" ? (
                   <>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-pending-soft px-2.5 py-0.5 text-[11px] font-bold text-pending">
-                      <LockIcon className="h-3 w-3" /> Sealed until Workshop 2.0
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        letter.status === "can_write" || letter.status === "unlocked"
+                          ? "bg-leaf-pale text-leaf-dark"
+                          : "bg-pending-soft text-pending"
+                      }`}
+                    >
+                      {letter.status === "sealed_until_w2" && (
+                        <LockIcon className="h-3 w-3" />
+                      )}
+                      {letter.status === "can_write"
+                        ? "One-time letter (Workshop 1.0)"
+                        : letter.status === "unlocked"
+                        ? "Unlocked at Workshop 2.0"
+                        : letter.status === "sealed_until_w2"
+                        ? `Sealed until ${formatLongDate(letter.workshop2Date)}`
+                        : `Unlocks ${formatLongDate(letter.workshop1Date)}`}
                     </span>
                     <h3 className="mt-2 font-serif text-lg font-bold text-mud">
                       Letter to Self
@@ -373,7 +460,9 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                     <h3 className="mt-2 font-serif text-lg font-bold text-mud">
                       {modal.title}
                     </h3>
-                    <p className="text-xs text-ink-muted mt-0.5">{modal.subtitle}</p>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      {modal.subtitle}
+                    </p>
                   </>
                 )}
               </div>
@@ -381,29 +470,108 @@ export function JourneyView({ months, preworkshopSummary }: JourneyViewProps) {
                 type="button"
                 onClick={() => setModal(null)}
                 aria-label="Close"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-cream text-mud cursor-pointer"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-mud cursor-pointer"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 rounded-2xl bg-cream border border-line p-4">
-              {modal.kind === "letter" ? (
-                <p className="text-sm leading-relaxed text-ink">
-                  At Workshop 1.0, you will write one personal letter to your future self. Once saved, it cannot be read or edited until Workshop 2.0 — enforced directly by Supabase Row Level Security using database time (Stage 3).
-                </p>
+            {modal.kind === "letter" ? (
+              letter.status === "can_write" ? (
+                <div className="space-y-3">
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    Write honestly to your future self at Workshop 2.0.{" "}
+                    <strong className="text-mud">
+                      Once sealed, it cannot be read or edited until{" "}
+                      {formatLongDate(letter.workshop2Date)}
+                    </strong>{" "}
+                    — enforced directly by database Row Level Security.
+                  </p>
+                  <textarea
+                    rows={6}
+                    value={letterText}
+                    onChange={(e) => setLetterText(e.target.value)}
+                    placeholder="Dear future me, today at NIRMAN 1.0 I am hoping..."
+                    className="w-full rounded-2xl bg-cream border border-line p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                  />
+                  {letterError && (
+                    <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
+                      {letterError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={handleSubmitLetter}
+                    className="tap-scale w-full rounded-2xl bg-leaf hover:bg-leaf-dark py-3 text-sm font-bold text-cream disabled:opacity-60 cursor-pointer"
+                  >
+                    {isPending ? "Sealing letter..." : "Seal My Letter to Self"}
+                  </button>
+                </div>
+              ) : letter.status === "unlocked" && letter.content ? (
+                <div className="rounded-2xl bg-cream border border-line p-4 space-y-2">
+                  {letter.writtenAt && (
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-leaf-dark">
+                      Written on {formatLongDate(letter.writtenAt)}
+                    </p>
+                  )}
+                  <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                    {letter.content}
+                  </p>
+                </div>
+              ) : letter.status === "sealed_until_w2" ? (
+                <div className="rounded-2xl bg-pending-soft/70 border border-pending/30 p-4 text-sm leading-relaxed text-mud">
+                  Your letter is safely sealed inside the database. Row Level Security blocks reading or editing it until{" "}
+                  <strong>{formatLongDate(letter.workshop2Date)}</strong> (database time in IST).
+                </div>
               ) : (
+                <div className="rounded-2xl bg-cream border border-line p-4 text-sm leading-relaxed text-ink-muted">
+                  You will be able to write your one-time Letter to Self starting on{" "}
+                  <strong className="text-mud">
+                    {formatLongDate(letter.workshop1Date)}
+                  </strong>
+                  .
+                </div>
+              )
+            ) : modal.entries && modal.entries.length > 0 ? (
+              <div className="space-y-2.5">
+                {modal.entries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="rounded-2xl bg-cream border border-line p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
+                        {entry.type} • +{entry.points} pts
+                      </span>
+                      <span className="text-[10.5px] text-ink-muted">
+                        {formatLongDate(entry.submittedAt)}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-serif text-sm font-bold text-mud">
+                      {entry.title}
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                      {entry.note}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-cream border border-line p-4">
                 <p className="text-sm leading-relaxed text-ink">{modal.note}</p>
-              )}
-            </div>
+              </div>
+            )}
 
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="mt-4 w-full rounded-2xl bg-leaf py-3 text-sm font-bold text-cream cursor-pointer"
-            >
-              Close
-            </button>
+            {!(modal.kind === "letter" && letter.status === "can_write") && (
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="w-full rounded-2xl bg-leaf py-3 text-sm font-bold text-cream cursor-pointer"
+              >
+                Close
+              </button>
+            )}
           </div>
         </div>
       )}

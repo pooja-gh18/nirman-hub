@@ -1,5 +1,29 @@
+import { Suspense } from "react";
 import { LoginView } from "@/components/LoginView";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export default function LoginPage() {
-  return <LoginView />;
+async function LoginContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const params = await searchParams;
+  return (
+    <LoginView
+      supabaseConfigured={isSupabaseConfigured()}
+      errorCode={params.error ?? null}
+    />
+  );
+}
+
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
+  );
 }

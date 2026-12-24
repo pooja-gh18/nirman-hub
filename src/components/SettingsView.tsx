@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { signOutAction } from "@/app/actions/auth";
 import {
   ChevronRightIcon,
   GlobeIcon,
@@ -12,9 +14,15 @@ import type { YouthProfile } from "@/types/nirman";
 
 interface SettingsViewProps {
   profile: YouthProfile;
+  avatarUrl?: string | null;
+  supabaseConfigured: boolean;
 }
 
-export function SettingsView({ profile }: SettingsViewProps) {
+export function SettingsView({
+  profile,
+  avatarUrl,
+  supabaseConfigured,
+}: SettingsViewProps) {
   const langLabel =
     LANGUAGE_OPTIONS.find((l) => l.code === profile.language)?.label ?? "English";
 
@@ -23,10 +31,20 @@ export function SettingsView({ profile }: SettingsViewProps) {
       {/* Profile Card */}
       <div className="rounded-3xl bg-card border border-line p-4 flex items-center gap-3.5">
         <div className="h-14 w-14 shrink-0 rounded-full p-0.5 bg-gradient-to-br from-leaf-light to-leaf">
-          <div className="h-full w-full rounded-full bg-cream flex items-center justify-center">
-            <span className="font-serif text-lg font-bold text-mud">
-              {profile.avatarInitials}
-            </span>
+          <div className="relative h-full w-full rounded-full bg-cream flex items-center justify-center overflow-hidden">
+            {avatarUrl ? (
+              <Image
+                src={avatarUrl}
+                alt={profile.name}
+                fill
+                sizes="52px"
+                className="object-cover"
+              />
+            ) : (
+              <span className="font-serif text-lg font-bold text-mud">
+                {profile.avatarInitials}
+              </span>
+            )}
           </div>
         </div>
         <div className="min-w-0 flex-1">
@@ -50,7 +68,7 @@ export function SettingsView({ profile }: SettingsViewProps) {
             Phone
           </span>
           <span className="text-xs font-semibold text-ink-muted">
-            {profile.phone}
+            {profile.phone || "Not set"}
           </span>
         </div>
 
@@ -71,52 +89,45 @@ export function SettingsView({ profile }: SettingsViewProps) {
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-cream text-mud">
               <LockIcon className="h-4 w-4" />
             </span>
-            Privacy &amp; Data
+            Role
           </span>
-          <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[10px] font-semibold text-mud-soft">
-            RLS in Stage 2
+          <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
+            {profile.role}
           </span>
         </div>
-      </section>
 
-      {/* Handy Stage 1 screen switcher so beginners can preview Login & Setup */}
-      <section className="rounded-3xl bg-card border border-line overflow-hidden divide-y divide-line/80">
-        <p className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-mud-soft bg-cream/60">
-          Stage 1 Screen Previews
-        </p>
-        <Link
-          href="/login"
-          className="tap-scale px-4 py-3 flex items-center justify-between text-sm font-medium text-mud hover:bg-cream"
-        >
-          <span className="flex items-center gap-2.5">
-            <SparkLeafIcon className="h-4 w-4 text-leaf" />
-            Preview Login screen
-          </span>
-          <ChevronRightIcon className="h-4 w-4 text-mud-soft" />
-        </Link>
         <Link
           href="/setup"
           className="tap-scale px-4 py-3 flex items-center justify-between text-sm font-medium text-mud hover:bg-cream"
         >
           <span className="flex items-center gap-2.5">
             <SparkLeafIcon className="h-4 w-4 text-leaf" />
-            Preview Setup screen
+            Edit profile setup
           </span>
           <ChevronRightIcon className="h-4 w-4 text-mud-soft" />
         </Link>
       </section>
 
+      {!supabaseConfigured && (
+        <div className="rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-xs text-mud leading-relaxed">
+          Supabase keys are not configured yet. Add them to{" "}
+          <code className="font-mono">.env.local</code> to enable real Google login.
+        </div>
+      )}
+
       {/* Logout Button */}
-      <Link
-        href="/login"
-        className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-card border-2 border-mud/30 py-3.5 text-sm font-bold text-mud hover:bg-pending-soft hover:border-pending hover:text-mud-dark"
-      >
-        <LogoutIcon className="h-4.5 w-4.5" />
-        Logout
-      </Link>
+      <form action={signOutAction}>
+        <button
+          type="submit"
+          className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-card border-2 border-mud/30 py-3.5 text-sm font-bold text-mud hover:bg-pending-soft hover:border-pending hover:text-mud-dark cursor-pointer"
+        >
+          <LogoutIcon className="h-4.5 w-4.5" />
+          Logout
+        </button>
+      </form>
 
       <p className="text-center text-[11px] text-mud-soft">
-        NIRMAN - Youth for Purposeful Life • Stage 1
+        NIRMAN - Youth for Purposeful Life • Stage 2
       </p>
     </div>
   );

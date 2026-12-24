@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
+import { saveSetupAction, type SetupActionState } from "@/app/actions/auth";
 import {
   ArrowRightIcon,
   GlobeIcon,
@@ -9,26 +9,35 @@ import {
   NirmanEmblem,
   PhoneIcon,
 } from "@/components/Icons";
-import { DUMMY_BATCHES, LANGUAGE_OPTIONS } from "@/lib/dummy-data";
-import type { LanguageCode } from "@/types/nirman";
+import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
+import type { Batch, LanguageCode } from "@/types/nirman";
 
-export function SetupView() {
-  const router = useRouter();
-  const [phone, setPhone] = useState("+91 ");
-  const [batchId, setBatchId] = useState(DUMMY_BATCHES[0].id);
-  const [language, setLanguage] = useState<LanguageCode>("en");
-  const [error, setError] = useState<string | null>(null);
+interface SetupViewProps {
+  batches: Batch[];
+  initialPhone?: string;
+  initialBatchId?: string;
+  initialLanguage?: LanguageCode;
+  userName?: string;
+  supabaseConfigured: boolean;
+}
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 10) {
-      setError("Please enter a valid 10-digit phone number.");
-      return;
-    }
-    setError(null);
-    router.push("/");
-  }
+const INITIAL_STATE: SetupActionState = { error: null };
+
+export function SetupView({
+  batches,
+  initialPhone = "+91 ",
+  initialBatchId,
+  initialLanguage = "en",
+  userName,
+  supabaseConfigured,
+}: SetupViewProps) {
+  const [state, formAction, isPending] = useActionState(
+    saveSetupAction,
+    INITIAL_STATE
+  );
+  const [phone, setPhone] = useState(initialPhone || "+91 ");
+  const [batchId, setBatchId] = useState(initialBatchId || batches[0]?.id || "");
+  const [language, setLanguage] = useState<LanguageCode>(initialLanguage);
 
   return (
     <div className="min-h-dvh w-full bg-cream-dark flex justify-center">
@@ -38,15 +47,15 @@ export function SetupView() {
         <div className="relative z-10 text-center mt-2">
           <NirmanEmblem className="w-12 h-12" />
           <h1 className="mt-3 font-serif text-2xl font-bold text-mud">
-            Set up your profile
+            {userName ? `Welcome, ${userName.split(" ")[0]}` : "Set up your profile"}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Tell us your batch and preferred language to begin.
+            Tell us your phone, batch, and preferred language to begin.
           </p>
         </div>
 
         <form
-          onSubmit={handleSubmit}
+          action={formAction}
           className="relative z-10 mt-6 rounded-3xl bg-card border border-line p-5 shadow-[0_8px_24px_rgba(107,74,50,0.08)] space-y-5"
         >
           {/* Phone number */}
@@ -60,7 +69,9 @@ export function SetupView() {
             </label>
             <input
               id="phone"
+              name="phone"
               type="tel"
+              required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
@@ -71,23 +82,31 @@ export function SetupView() {
           {/* Batch selector */}
           <div>
             <label
-              htmlFor="batch"
+              htmlFor="batchId"
               className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
             >
               Choose Batch
             </label>
-            <select
-              id="batch"
-              value={batchId}
-              onChange={(e) => setBatchId(e.target.value)}
-              className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
-            >
-              {DUMMY_BATCHES.map((batch) => (
-                <option key={batch.id} value={batch.id}>
-                  {batch.name}
-                </option>
-              ))}
-            </select>
+            {batches.length === 0 ? (
+              <p className="rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-xs font-medium text-mud">
+                No batches found yet. Run the seed SQL migration (0002) in Supabase first.
+              </p>
+            ) : (
+              <select
+                id="batchId"
+                name="batchId"
+                required
+                value={batchId}
+                onChange={(e) => setBatchId(e.target.value)}
+                className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
+              >
+                {batches.map((batch) => (
+                  <option key={batch.id} value={batch.id}>
+                    {batch.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Language selector: English / Hindi / Marathi */}
@@ -96,6 +115,7 @@ export function SetupView() {
               <GlobeIcon className="h-3.5 w-3.5" />
               Preferred Language
             </p>
+            <input type="hidden" name="language" value={language} />
             <div className="grid grid-cols-3 gap-2">
               {LANGUAGE_OPTIONS.map((opt) => {
                 const isSelected = language === opt.code;
@@ -126,23 +146,26 @@ export function SetupView() {
             </div>
           </div>
 
-          {error && (
+          {state.error && (
             <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
-              {error}
+              {state.error}
             </p>
           )}
 
           <button
             type="submit"
-            className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3.5 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.25)] cursor-pointer"
+            disabled={isPending || batches.length === 0}
+            className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3.5 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.25)] disabled:opacity-60 cursor-pointer"
           >
-            Save &amp; Continue
+            {isPending ? "Saving..." : "Save & Continue"}
             <ArrowRightIcon className="h-4.5 w-4.5" />
           </button>
 
-          <p className="text-center text-[11px] text-ink-muted">
-            Stage 1 preview: profile details will be saved to Supabase in Stage 2.
-          </p>
+          {!supabaseConfigured && (
+            <p className="text-center text-[11px] text-ink-muted">
+              Demo mode: add Supabase keys in <code className="font-mono">.env.local</code> to save profiles.
+            </p>
+          )}
         </form>
       </div>
     </div>
