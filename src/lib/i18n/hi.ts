@@ -236,6 +236,12 @@ const hi: Translations = {
     errorSavePhoto: "फ़ोटो सहेजी नहीं जा सकी।",
     errorDeletePhoto: "फ़ोटो हटाई नहीं जा सकी।",
     errorProcessImage: "यह इमेज प्रोसेस नहीं हो सकी।",
+    viewerClose: "बंद करें",
+    viewerZoomIn: "ज़ूम इन",
+    viewerZoomOut: "ज़ूम आउट",
+    viewerReset: "रीसेट",
+    viewerPrev: "पिछली फ़ोटो",
+    viewerNext: "अगली फ़ोटो",
   },
   community: {
     pageTitle: "समुदाय",

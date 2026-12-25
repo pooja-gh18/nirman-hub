@@ -230,7 +230,7 @@ export function CalendarView({
   ).length;
 
   return (
-    <div className="px-4 py-4 space-y-5">
+    <div className="px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-serif text-lg font-bold text-mud">
@@ -258,59 +258,62 @@ export function CalendarView({
         </div>
       </div>
 
-      {canBuildPlan ? (
-        <button
-          type="button"
-          onClick={() => {
-            setShowPicker(true);
-            setPickerError(null);
-            setSelectedResource(null);
-          }}
-          className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.22)] cursor-pointer"
-        >
-          <PlusIcon className="h-4.5 w-4.5" />
-          {t.calendar.addResourceBtn}
-        </button>
-      ) : (
-        <div className="rounded-2xl bg-pending-soft/80 border border-pending/35 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-mud">
-          <LockIcon className="h-4 w-4 text-pending shrink-0" />
-          <span>
-            {fmt(t.calendar.lockedBanner, {
-              date: formatLongDate(workshop1Date),
-            })}
-          </span>
-        </div>
-      )}
-
-      {canBuildPlan && pendingPreCount > 0 && (
-        <div className="rounded-2xl bg-pending-soft/65 border border-pending/30 px-3.5 py-2 text-xs font-medium text-mud">
-          {fmt(
-            pendingPreCount === 1
-              ? t.calendar.unfinishedPreSingular
-              : t.calendar.unfinishedPrePlural,
-            { count: pendingPreCount }
+      {/* Side-by-side on laptop: activities left, sticky month grid right */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 lg:gap-6 items-start">
+        <div className="space-y-4 min-w-0">
+          {canBuildPlan ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowPicker(true);
+                setPickerError(null);
+                setSelectedResource(null);
+              }}
+              className="tap-scale w-full md:w-auto md:px-5 flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.22)] cursor-pointer"
+            >
+              <PlusIcon className="h-4.5 w-4.5" />
+              {t.calendar.addResourceBtn}
+            </button>
+          ) : (
+            <div className="rounded-2xl bg-pending-soft/80 border border-pending/35 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-mud">
+              <LockIcon className="h-4 w-4 text-pending shrink-0" />
+              <span>
+                {fmt(t.calendar.lockedBanner, {
+                  date: formatLongDate(workshop1Date),
+                })}
+              </span>
+            </div>
           )}
-        </div>
-      )}
 
-      {selectedDate && (
-        <div className="flex items-center justify-between rounded-xl bg-leaf-pale border border-leaf-light px-3 py-2 text-xs text-leaf-dark">
-          <span className="font-semibold">
-            {fmt(t.calendar.filteringDate, {
-              date: formatShortDate(selectedDate),
-            })}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedDate(null)}
-            className="font-bold underline cursor-pointer"
-          >
-            {t.calendar.showAll}
-          </button>
-        </div>
-      )}
+          {canBuildPlan && pendingPreCount > 0 && (
+            <div className="rounded-2xl bg-pending-soft/65 border border-pending/30 px-3.5 py-2 text-xs font-medium text-mud">
+              {fmt(
+                pendingPreCount === 1
+                  ? t.calendar.unfinishedPreSingular
+                  : t.calendar.unfinishedPrePlural,
+                { count: pendingPreCount }
+              )}
+            </div>
+          )}
 
-      <div className="space-y-2.5">
+          {selectedDate && (
+            <div className="flex items-center justify-between rounded-xl bg-leaf-pale border border-leaf-light px-3 py-2 text-xs text-leaf-dark">
+              <span className="font-semibold">
+                {fmt(t.calendar.filteringDate, {
+                  date: formatShortDate(selectedDate),
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedDate(null)}
+                className="font-bold underline cursor-pointer"
+              >
+                {t.calendar.showAll}
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 lg:gap-3">
         {visibleActivities.length === 0 ? (
           <div className="rounded-2xl bg-card border border-dashed border-line p-5 text-center">
             <p className="text-sm font-medium text-mud">
@@ -428,10 +431,11 @@ export function CalendarView({
             );
           })
         )}
-      </div>
+        </div>
+        </div>
 
-      {/* Month Grid Card */}
-      <section className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-4">
+        {/* Month Grid Card (sticky on laptop) */}
+        <section className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-4 lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2 mb-4">
           <button
             type="button"
@@ -540,17 +544,18 @@ export function CalendarView({
           </span>
         </div>
       </section>
+      </div>
 
       {/* Activity Detail & Reflection Modal */}
       {activeItem && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPendingAction && setActiveItem(null)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full max-w-[430px] md:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -695,13 +700,13 @@ export function CalendarView({
       {/* Add Resource to 12-Month Plan Modal */}
       {showPicker && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPendingAction && setShowPicker(false)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-t-3xl bg-card border-t border-line p-5 pb-7 shadow-2xl"
+            className="w-full max-w-[430px] md:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-line/70">

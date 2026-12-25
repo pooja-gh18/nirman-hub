@@ -19,6 +19,8 @@ import type { BatchmateProfile, CommunityGroupSummary } from "@/types/nirman";
 interface CommunityListViewProps {
   groups: CommunityGroupSummary[];
   batchmates: BatchmateProfile[];
+  activeGroupId?: string;
+  compact?: boolean;
 }
 
 function SmallAvatar({ person }: { person: BatchmateProfile }) {
@@ -43,6 +45,8 @@ function SmallAvatar({ person }: { person: BatchmateProfile }) {
 export function CommunityListView({
   groups,
   batchmates,
+  activeGroupId,
+  compact = false,
 }: CommunityListViewProps) {
   const router = useRouter();
   const { t } = useLanguage();
@@ -82,7 +86,7 @@ export function CommunityListView({
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
+    <div className={compact ? "p-3.5 space-y-3.5" : "px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-4"}>
       {/* Privacy reminder */}
       <div className="rounded-2xl bg-leaf-pale/80 border border-leaf-light px-3.5 py-2.5 flex items-center gap-2 text-xs text-leaf-dark">
         <LockIcon className="h-4 w-4 shrink-0" />
@@ -119,50 +123,65 @@ export function CommunityListView({
             </p>
           </div>
         ) : (
-          groups.map((group) => (
-            <Link
-              key={group.id}
-              href={`/community/${group.id}`}
-              className="tap-scale flex items-center justify-between gap-3 rounded-2xl bg-card border border-line p-4 hover:border-leaf-light"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-leaf-pale text-leaf-dark">
-                  <CommunityIcon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-serif text-[15px] font-bold text-mud truncate">
-                      {group.name}
-                    </p>
-                    {group.isCreator && (
-                      <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[9.5px] font-bold text-mud-soft shrink-0">
-                        {t.community.creatorBadge}
-                      </span>
-                    )}
+          <div className={compact ? "space-y-2" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5"}>
+            {groups.map((group) => {
+              const isActive = activeGroupId === group.id;
+              return (
+                <Link
+                  key={group.id}
+                  href={`/community/${group.id}`}
+                  className={`tap-scale flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition-colors ${
+                    isActive
+                      ? "bg-leaf-pale border-leaf"
+                      : "bg-card border-line hover:border-leaf-light"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                        isActive
+                          ? "bg-leaf text-cream"
+                          : "bg-leaf-pale text-leaf-dark"
+                      }`}
+                    >
+                      <CommunityIcon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-serif text-[15px] font-bold text-mud truncate">
+                          {group.name}
+                        </p>
+                        {group.isCreator && (
+                          <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[9.5px] font-bold text-mud-soft shrink-0">
+                            {t.community.creatorBadge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink-muted">
+                        {group.memberCount === 1
+                          ? t.community.memberSingular
+                          : fmt(t.community.membersCount, { count: group.memberCount })}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-ink-muted">
-                    {group.memberCount === 1
-                      ? t.community.memberSingular
-                      : fmt(t.community.membersCount, { count: group.memberCount })}
-                  </p>
-                </div>
-              </div>
-              <ChevronRightIcon className="h-4.5 w-4.5 text-mud-soft shrink-0" />
-            </Link>
-          ))
+                  <ChevronRightIcon className="h-4.5 w-4.5 text-mud-soft shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
         )}
       </section>
 
       {/* Create Group Modal */}
       {showCreate && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setShowCreate(false)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full max-w-[430px] md:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

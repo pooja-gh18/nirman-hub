@@ -236,6 +236,12 @@ const mr: Translations = {
     errorSavePhoto: "फोटो जतन करता आला नाही.",
     errorDeletePhoto: "फोटो हटवता आला नाही.",
     errorProcessImage: "हा फोटो प्रोसेस करता आला नाही.",
+    viewerClose: "बंद करा",
+    viewerZoomIn: "झूम इन",
+    viewerZoomOut: "झूम आउट",
+    viewerReset: "रीसेट",
+    viewerPrev: "मागील फोटो",
+    viewerNext: "पुढील फोटो",
   },
   community: {
     pageTitle: "समुदाय",

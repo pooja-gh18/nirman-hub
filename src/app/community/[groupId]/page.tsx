@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CommunityChatView } from "@/components/CommunityChatView";
-import { getGroupChatData } from "@/lib/community";
+import { CommunityListView } from "@/components/CommunityListView";
+import { getCommunityOverview, getGroupChatData } from "@/lib/community";
 
 async function GroupChatContent({
   params,
@@ -10,7 +11,10 @@ async function GroupChatContent({
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
-  const data = await getGroupChatData(groupId);
+  const [data, overview] = await Promise.all([
+    getGroupChatData(groupId),
+    getCommunityOverview(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -26,14 +30,27 @@ async function GroupChatContent({
   }
 
   return (
-    <AppShell showHeader={false} hideBottomNav={true} language={data.language}>
-      <CommunityChatView
-        group={data.group}
-        userId={data.userId}
-        initialMembers={data.members}
-        availableBatchmates={data.availableBatchmates}
-        initialMessages={data.messages}
-      />
+    <AppShell showHeader={false} hideBottomNav={true} language={data.language} fullBleed={true}>
+      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] h-dvh overflow-hidden">
+        <aside className="hidden lg:block h-dvh overflow-y-auto border-r border-line bg-cream/60">
+          <CommunityListView
+            groups={overview.groups}
+            batchmates={overview.batchmates}
+            activeGroupId={data.group.id}
+            compact={true}
+          />
+        </aside>
+
+        <div className="min-w-0 h-dvh overflow-hidden">
+          <CommunityChatView
+            group={data.group}
+            userId={data.userId}
+            initialMembers={data.members}
+            availableBatchmates={data.availableBatchmates}
+            initialMessages={data.messages}
+          />
+        </div>
+      </div>
     </AppShell>
   );
 }

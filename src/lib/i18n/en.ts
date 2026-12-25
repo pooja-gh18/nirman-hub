@@ -235,6 +235,12 @@ const en = {
     errorSavePhoto: "Could not save photo.",
     errorDeletePhoto: "Could not delete photo.",
     errorProcessImage: "Could not process this image.",
+    viewerClose: "Close viewer",
+    viewerZoomIn: "Zoom in",
+    viewerZoomOut: "Zoom out",
+    viewerReset: "Reset",
+    viewerPrev: "Previous photo",
+    viewerNext: "Next photo",
   },
   community: {
     pageTitle: "Community",

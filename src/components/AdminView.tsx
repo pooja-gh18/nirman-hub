@@ -267,7 +267,7 @@ export function AdminView({
   }
 
   return (
-    <div className="px-4 py-4 space-y-5">
+    <div className="px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-5">
       {/* Privacy Banner */}
       <div className="rounded-2xl bg-leaf-pale/80 border border-leaf-light px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-leaf-dark">
         <LockIcon className="h-4 w-4 shrink-0" />
@@ -288,6 +288,8 @@ export function AdminView({
         </div>
       )}
 
+      {/* 1 & 2. Batches & Pre-workshop side-by-side on laptop */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-start">
       {/* 1. Batch Selector + Create / Edit */}
       <section className="rounded-3xl bg-card border border-line p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -409,6 +411,7 @@ export function AdminView({
           )}
         </section>
       )}
+      </div>
 
       {/* 3. Batch Summary & Individual Youth Progress + CSV */}
       {activeBatch && (
@@ -461,7 +464,7 @@ export function AdminView({
           </div>
 
           {/* Individual Youth List */}
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 lg:gap-3">
             {youthProgress.length === 0 ? (
               <p className="rounded-2xl bg-cream border border-dashed border-line p-4 text-center text-xs text-ink-muted">
                 No youth enrolled in this batch yet.
@@ -535,13 +538,13 @@ export function AdminView({
       {/* Create / Edit Batch Modal */}
       {batchModalMode && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setBatchModalMode(null)}
         >
           <div
-            className="w-full max-w-[430px] rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full max-w-[430px] md:max-w-md rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -625,13 +628,13 @@ export function AdminView({
       {/* Pre-workshop Resource Picker Modal */}
       {showResourcePicker && activeBatch && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setShowResourcePicker(false)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[90dvh] flex flex-col rounded-t-3xl bg-card border-t border-line p-5 pb-7 shadow-2xl"
+            className="w-full max-w-[430px] md:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-line/70">

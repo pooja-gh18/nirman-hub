@@ -106,8 +106,8 @@ export function JourneyView({
         };
 
   return (
-    <div className="px-4 pt-4 pb-6">
-      <div className="mb-4 rounded-2xl bg-card border border-line px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-ink-muted">
+    <div className="px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-6 max-w-3xl mx-auto">
+      <div className="sticky top-[62px] lg:top-[68px] z-20 mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-ink-muted shadow-xs">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px]">
             R
@@ -151,21 +151,13 @@ export function JourneyView({
             strokeLinecap="round"
             opacity="0.22"
           />
+          {/* Warm cream trail surface */}
           <path
             d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
             fill="none"
             stroke="#F7F2E8"
             strokeWidth="22"
             strokeLinecap="round"
-          />
-          <path
-            d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
-            fill="none"
-            stroke="#6B4A32"
-            strokeWidth="2.5"
-            strokeDasharray="6 10"
-            strokeLinecap="round"
-            opacity="0.45"
           />
         </svg>
 
@@ -454,13 +446,13 @@ export function JourneyView({
 
       {modal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setModal(null)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full max-w-[430px] md:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

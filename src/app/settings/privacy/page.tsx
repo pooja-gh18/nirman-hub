@@ -18,7 +18,7 @@ async function PrivacyContent() {
 
   return (
     <AppShell pageKey="privacy" backHref="/settings" language={result.profile.language}>
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-4 max-w-2xl">
         <section className="rounded-3xl bg-card border border-line p-5 space-y-3">
           <span className="inline-block rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
             {t.privacy.draftBadge}

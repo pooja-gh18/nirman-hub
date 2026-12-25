@@ -188,7 +188,7 @@ export function SettingsView({
   }
 
   return (
-    <div className="px-4 py-4 space-y-4">
+    <div className="px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-4">
       {feedback && (
         <div
           className={`rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
@@ -201,9 +201,10 @@ export function SettingsView({
         </div>
       )}
 
-      {/* Profile Picture & Banner Media Card */}
-      <section className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
-        <div className="relative h-28 w-full bg-mud overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+      {/* Left column on laptop: Profile Picture & Banner Media Card */}
+      <section className="lg:col-span-5 rounded-3xl bg-card border border-line overflow-hidden shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
+        <div className="relative h-28 lg:h-44 w-full bg-mud overflow-hidden">
           {bannerUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -315,10 +316,12 @@ export function SettingsView({
         </p>
       </section>
 
+      {/* Right column on laptop: Name, Language, Contact, Links & Logout */}
+      <div className="lg:col-span-7 space-y-4">
       {/* Edit Name & Language Form */}
       <form
         onSubmit={handleSaveProfile}
-        className="rounded-3xl bg-card border border-line p-4 space-y-4"
+        className="rounded-3xl bg-card border border-line p-4 lg:p-5 space-y-4"
       >
         <div>
           <label
@@ -455,6 +458,8 @@ export function SettingsView({
       <p className="text-center text-[11px] text-mud-soft">
         {t.settings.footerLine}
       </p>
+      </div>
+      </div>
     </div>
   );
 }

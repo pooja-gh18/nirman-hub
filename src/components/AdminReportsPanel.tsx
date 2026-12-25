@@ -61,7 +61,7 @@ export function AdminReportsPanel({ reports }: AdminReportsPanelProps) {
           <span>No open reported messages right now.</span>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 lg:gap-3">
           {reports.map((rep) => (
             <div
               key={rep.reportId}

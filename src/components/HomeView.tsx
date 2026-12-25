@@ -60,8 +60,8 @@ export function HomeView({
 
   return (
     <div className="flex flex-col">
-      {/* Campus or custom banner with Community icon top right */}
-      <div className="relative h-48 w-full overflow-hidden bg-mud">
+      {/* Full-width campus or custom banner */}
+      <div className="relative h-48 md:h-56 lg:h-64 w-full overflow-hidden bg-mud">
         {bannerUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -75,13 +75,13 @@ export function HomeView({
             alt={t.common.brand}
             fill
             priority
-            sizes="(max-width: 430px) 100vw, 430px"
+            sizes="100vw"
             className="object-cover"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />
 
-        <div className="absolute top-3.5 left-4">
+        <div className="absolute top-3.5 left-4 lg:top-5 lg:left-8">
           <NirmanLogo hasLogoImage={hasLogoImage} variant="pill" />
         </div>
 
@@ -89,38 +89,48 @@ export function HomeView({
           href="/community"
           aria-label={t.nav.community}
           title={t.nav.communityComingSoon}
-          className="tap-scale absolute top-3 right-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream/90 backdrop-blur-sm text-mud shadow-sm border border-line/70 hover:bg-leaf-pale"
+          className="tap-scale lg:hidden absolute top-3 right-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream/90 backdrop-blur-sm text-mud shadow-sm border border-line/70 hover:bg-leaf-pale"
         >
           <CommunityIcon className="h-5 w-5" />
         </Link>
       </div>
 
-      {/* Overlapping profile identity card */}
-      <div className="px-4 -mt-12 relative z-10">
-        <div className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.08)] p-4 flex items-center gap-4">
-          <DesertRoseAvatar
-            avatarUrl={avatarUrl}
-            initials={profile.avatarInitials}
-            alt={profile.name}
-            size="lg"
-          />
+      {/* Main Home Content Container */}
+      <div className="w-full px-4 md:px-6 lg:px-8 -mt-12 lg:-mt-14 relative z-10 space-y-4 lg:space-y-6 pb-4">
+        {/* Overlapping profile identity card */}
+        <div className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.08)] p-4 lg:p-5 flex flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <DesertRoseAvatar
+              avatarUrl={avatarUrl}
+              initials={profile.avatarInitials}
+              alt={profile.name}
+              size="lg"
+            />
 
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-[21px] font-bold text-mud leading-snug truncate">
-              {profile.name}
-            </h1>
-            <p className="text-sm font-medium text-leaf">{t.common.youthSubtitle}</p>
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-semibold text-leaf-dark">
-              <span className="h-1.5 w-1.5 rounded-full bg-leaf" />
-              {profile.batchName}
+            <div className="min-w-0">
+              <h1 className="font-serif text-[21px] lg:text-2xl font-bold text-mud leading-snug truncate">
+                {profile.name}
+              </h1>
+              <p className="text-sm font-medium text-leaf">{t.common.youthSubtitle}</p>
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-semibold text-leaf-dark">
+                <span className="h-1.5 w-1.5 rounded-full bg-leaf" />
+                {profile.batchName}
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Progress Section */}
-      <section className="px-4 mt-4">
-        <div className="relative overflow-hidden rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-5">
+          <Link
+            href="/calendar"
+            className="hidden lg:inline-flex tap-scale shrink-0 items-center gap-2.5 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream px-6 py-3.5 shadow-[0_8px_20px_rgba(63,107,53,0.28)]"
+          >
+            <SparkLeafIcon className="h-5 w-5 text-leaf-light" />
+            <span className="text-sm font-bold tracking-wide">{ctaLabel}</span>
+            <ArrowRightIcon className="h-4.5 w-4.5" />
+          </Link>
+        </div>
+
+        {/* Progress Section — row layout on laptop */}
+        <section className="relative overflow-hidden rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-5 lg:p-6">
           <LeafSprig className="pointer-events-none absolute -top-1 -right-2 w-20 h-10 text-leaf-light opacity-60" />
 
           <div className="flex items-end justify-between gap-2 relative">
@@ -128,7 +138,7 @@ export function HomeView({
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-mud-soft">
                 {t.home.progressEyebrow}
               </p>
-              <h2 className="font-serif text-lg font-semibold text-mud mt-0.5">
+              <h2 className="font-serif text-lg lg:text-xl font-semibold text-mud mt-0.5">
                 {t.home.progressTitle}
               </h2>
             </div>
@@ -145,37 +155,90 @@ export function HomeView({
             )}
           </div>
 
-          <div className="mt-4 rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 text-cream flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-cream/18 ring-1 ring-cream/25">
-                <AwardIcon className="h-6 w-6 text-leaf-light" />
-              </span>
-              <div>
-                <p className="text-xs font-medium text-leaf-pale">
-                  {t.home.totalPoints}
-                </p>
-                <p className="text-2xl font-bold leading-none mt-1">
-                  {stats.points}{" "}
-                  <span className="text-sm font-medium text-leaf-pale">
-                    {t.common.pts}
+          <div className="mt-4 grid grid-cols-1 lg:grid-cols-4 gap-3 lg:gap-4 items-stretch">
+            {/* Points summary card */}
+            <div className="rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 text-cream flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream/18 ring-1 ring-cream/25">
+                    <AwardIcon className="h-6 w-6 text-leaf-light" />
                   </span>
+                  <div>
+                    <p className="text-xs font-medium text-leaf-pale">
+                      {t.home.totalPoints}
+                    </p>
+                    <p className="text-2xl font-bold leading-none mt-1">
+                      {stats.points}{" "}
+                      <span className="text-sm font-medium text-leaf-pale">
+                        {t.common.pts}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right lg:hidden">
+                  <p className="text-[11px] font-medium text-leaf-pale">
+                    {t.home.completed}
+                  </p>
+                  <p className="text-sm font-bold mt-0.5">
+                    {fmt(t.home.doneCount, {
+                      done: stats.totalCompleted,
+                      total: stats.totalPlanned,
+                    })}
+                  </p>
+                </div>
+              </div>
+              <p className="hidden lg:block mt-3 text-xs font-medium text-leaf-pale">
+                {t.home.completed}:{" "}
+                <strong className="text-cream">
+                  {fmt(t.home.doneCount, {
+                    done: stats.totalCompleted,
+                    total: stats.totalPlanned,
+                  })}
+                </strong>
+              </p>
+            </div>
+
+            {/* Books / Movies / Articles stat cards (single row on laptop!) */}
+            <div className="lg:col-span-3 grid grid-cols-3 gap-2.5 md:gap-3 lg:gap-4">
+              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
+                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
+                  <BookIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+                </span>
+                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
+                  {stats.booksCompleted}
+                </p>
+                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
+                  {t.home.books}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
+                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-pending-soft text-pending">
+                  <MovieIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+                </span>
+                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
+                  {stats.moviesCompleted}
+                </p>
+                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
+                  {t.home.movies}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
+                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-[#EFE6DA] text-mud">
+                  <ArticleIcon className="h-4 w-4 lg:h-5 lg:w-5" />
+                </span>
+                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
+                  {stats.articlesCompleted}
+                </p>
+                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
+                  {t.home.articles}
                 </p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-[11px] font-medium text-leaf-pale">
-                {t.home.completed}
-              </p>
-              <p className="text-sm font-bold mt-0.5">
-                {fmt(t.home.doneCount, {
-                  done: stats.totalCompleted,
-                  total: stats.totalPlanned,
-                })}
-              </p>
-            </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3 lg:mt-4">
             <div className="h-2 w-full rounded-full bg-cream-dark overflow-hidden">
               <div
                 className="h-full rounded-full bg-leaf transition-all"
@@ -184,46 +247,8 @@ export function HomeView({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-cream border border-line/80 p-3 text-center">
-              <span className="mx-auto inline-flex h-8 w-8 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
-                <BookIcon className="h-4 w-4" />
-              </span>
-              <p className="mt-2 text-xl font-bold text-mud leading-none">
-                {stats.booksCompleted}
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-ink-muted">
-                {t.home.books}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-cream border border-line/80 p-3 text-center">
-              <span className="mx-auto inline-flex h-8 w-8 items-center justify-center rounded-xl bg-pending-soft text-pending">
-                <MovieIcon className="h-4 w-4" />
-              </span>
-              <p className="mt-2 text-xl font-bold text-mud leading-none">
-                {stats.moviesCompleted}
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-ink-muted">
-                {t.home.movies}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-cream border border-line/80 p-3 text-center">
-              <span className="mx-auto inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#EFE6DA] text-mud">
-                <ArticleIcon className="h-4 w-4" />
-              </span>
-              <p className="mt-2 text-xl font-bold text-mud leading-none">
-                {stats.articlesCompleted}
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-ink-muted">
-                {t.home.articles}
-              </p>
-            </div>
-          </div>
-
           {stats.videosCompleted > 0 && (
-            <p className="mt-2.5 text-center text-[11px] font-medium text-ink-muted">
+            <p className="mt-2.5 text-center lg:text-left text-[11px] font-medium text-ink-muted">
               {fmt(t.home.extraVideos, {
                 count: stats.videosCompleted,
                 label:
@@ -233,70 +258,67 @@ export function HomeView({
               })}
             </p>
           )}
-        </div>
-      </section>
+        </section>
 
-      {/* Primary Start / Continue Learning button */}
-      <div className="px-4 mt-4">
-        <Link
-          href="/calendar"
-          className="tap-scale w-full flex items-center justify-between rounded-2xl bg-leaf hover:bg-leaf-dark text-cream px-5 py-4 shadow-[0_8px_20px_rgba(63,107,53,0.28)]"
-        >
-          <span className="flex items-center gap-2.5">
-            <SparkLeafIcon className="h-5 w-5 text-leaf-light" />
-            <span className="text-base font-bold tracking-wide">{ctaLabel}</span>
-          </span>
-          <ArrowRightIcon className="h-5 w-5" />
-        </Link>
-      </div>
-
-      {/* Gentle Letter to Self prompt once Workshop 1.0 starts */}
-      {letter?.status === "can_write" && (
-        <div className="px-4 mt-3">
-          <Link
-            href="/journey"
-            className="tap-scale flex items-center justify-between gap-3 rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-mud"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <LockIcon className="h-4 w-4 text-pending shrink-0" />
-              <span className="text-xs font-bold truncate">
-                {t.home.letterPrompt}
-              </span>
-            </span>
-            <ArrowRightIcon className="h-4 w-4 text-pending shrink-0" />
-          </Link>
-        </div>
-      )}
-
-      {/* Next upcoming activity preview */}
-      {nextActivity && (
-        <section className="px-4 mt-4 mb-2">
+        {/* Primary CTA on phone/tablet */}
+        <div className="lg:hidden">
           <Link
             href="/calendar"
-            className="tap-scale block rounded-2xl bg-card border border-line p-4 hover:border-leaf-light"
+            className="tap-scale w-full flex items-center justify-between rounded-2xl bg-leaf hover:bg-leaf-dark text-cream px-5 py-4 shadow-[0_8px_20px_rgba(63,107,53,0.28)]"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-pending">
-                <span className="h-2 w-2 rounded-full bg-pending" />
-                {t.home.upNext}
-              </span>
-              {nextActivity.scheduledDate && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-pending-soft px-2.5 py-0.5 text-[11px] font-semibold text-pending">
-                  <CalendarIcon className="h-3 w-3" />
-                  {formatShortDate(nextActivity.scheduledDate)}
-                </span>
-              )}
-            </div>
-            <p className="mt-2 font-serif text-[15px] font-semibold text-mud">
-              {nextActivity.title}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {t.common.resourceTypes[nextActivity.type]} •{" "}
-              {fmt(t.home.pointsOnReflection, { points: nextActivity.points })}
-            </p>
+            <span className="flex items-center gap-2.5">
+              <SparkLeafIcon className="h-5 w-5 text-leaf-light" />
+              <span className="text-base font-bold tracking-wide">{ctaLabel}</span>
+            </span>
+            <ArrowRightIcon className="h-5 w-5" />
           </Link>
-        </section>
-      )}
+        </div>
+
+        {/* Lower cards: 2 columns on tablet & laptop */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {letter?.status === "can_write" && (
+            <Link
+              href="/journey"
+              className="tap-scale flex items-center justify-between gap-3 rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3.5 text-mud"
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <LockIcon className="h-4.5 w-4.5 text-pending shrink-0" />
+                <span className="text-xs md:text-sm font-bold truncate">
+                  {t.home.letterPrompt}
+                </span>
+              </span>
+              <ArrowRightIcon className="h-4 w-4 text-pending shrink-0" />
+            </Link>
+          )}
+
+          {nextActivity && (
+            <Link
+              href="/calendar"
+              className="tap-scale block rounded-2xl bg-card border border-line p-4 hover:border-leaf-light"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-pending">
+                  <span className="h-2 w-2 rounded-full bg-pending" />
+                  {t.home.upNext}
+                </span>
+                {nextActivity.scheduledDate && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-pending-soft px-2.5 py-0.5 text-[11px] font-semibold text-pending">
+                    <CalendarIcon className="h-3 w-3" />
+                    {formatShortDate(nextActivity.scheduledDate)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 font-serif text-[15px] font-semibold text-mud">
+                {nextActivity.title}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {t.common.resourceTypes[nextActivity.type]} •{" "}
+                {fmt(t.home.pointsOnReflection, { points: nextActivity.points })}
+              </p>
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

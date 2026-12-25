@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { GoogleGIcon, LeafSprig } from "@/components/Icons";
@@ -62,12 +63,34 @@ export function LoginView({
   }
 
   return (
-    <div className="min-h-dvh w-full bg-cream-dark flex justify-center">
-      <div className="nirman-surface relative w-full max-w-[430px] min-h-dvh flex flex-col justify-between px-6 py-10 shadow-[0_0_40px_rgba(107,74,50,0.14)] overflow-hidden">
+    <div className="min-h-dvh w-full bg-cream-dark flex justify-center lg:grid lg:grid-cols-2 overflow-x-clip">
+      {/* Left half campus photo on laptop */}
+      <div className="hidden lg:block relative min-h-dvh w-full overflow-hidden bg-mud">
+        <Image
+          src="/campus.jpg"
+          alt={t.common.brand}
+          fill
+          priority
+          sizes="50vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/65 via-mud-dark/15 to-transparent" />
+        <div className="absolute bottom-10 left-10 right-10 text-cream max-w-md">
+          <p className="font-serif text-3xl font-bold leading-tight">
+            {t.common.brand}
+          </p>
+          <p className="mt-2 text-sm text-cream/90 leading-relaxed">
+            {t.login.footerTagline}
+          </p>
+        </div>
+      </div>
+
+      {/* Right half (full centered mobile frame on < lg) */}
+      <div className="nirman-surface relative w-full max-w-[430px] md:max-w-lg lg:max-w-none min-h-dvh flex flex-col justify-between px-6 py-10 shadow-[0_0_40px_rgba(107,74,50,0.14)] lg:shadow-none overflow-hidden">
         <LeafSprig className="pointer-events-none absolute -top-1 -right-4 w-32 h-16 text-leaf-light opacity-55 rotate-12" />
         <LeafSprig className="pointer-events-none absolute bottom-10 -left-6 w-32 h-16 text-leaf-light opacity-45 -rotate-12 scale-x-[-1]" />
 
-        <div className="my-auto flex flex-col gap-10 relative z-10">
+        <div className="my-auto mx-auto w-full max-w-[400px] flex flex-col gap-10 relative z-10">
           <div className="flex justify-center">
             <NirmanLogo hasLogoImage={hasLogoImage} variant="plain" size="lg" />
           </div>

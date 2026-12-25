@@ -528,13 +528,13 @@ export function CommunityChatView({
       {/* Members Drawer */}
       {showMembers && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setShowMembers(false)}
         >
           <div
-            className="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-4"
+            className="w-full max-w-[430px] md:max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -666,13 +666,13 @@ export function CommunityChatView({
       {/* Report Modal */}
       {reportTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
           role="dialog"
           aria-modal="true"
           onClick={() => !isPending && setReportTarget(null)}
         >
           <div
-            className="w-full max-w-[430px] rounded-t-3xl bg-card border-t border-line p-5 pb-8 shadow-2xl space-y-3"
+            className="w-full max-w-[430px] md:max-w-md rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

@@ -14,6 +14,7 @@ import {
   TrashIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
+import { PhotoLightbox } from "@/components/PhotoLightbox";
 import { formatLongDate } from "@/lib/dates";
 import { fmt, getTranslations } from "@/lib/i18n";
 import { compressImageForUpload } from "@/lib/image-compress";
@@ -50,6 +51,7 @@ export function BatchPhotosPanel({
   const [caption, setCaption] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -120,7 +122,7 @@ export function BatchPhotosPanel({
 
   if (!canUploadAndView) {
     return (
-      <div className={isAdminMode ? "" : "px-4 py-6"}>
+      <div className={isAdminMode ? "" : "px-4 md:px-6 lg:px-8 py-6 max-w-xl mx-auto"}>
         <div className="relative overflow-hidden rounded-3xl bg-card border border-line p-6 text-center shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
           <LeafSprig className="pointer-events-none mx-auto mb-2 w-20 h-9 text-leaf-light" />
           <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-pending-soft text-pending">
@@ -143,51 +145,57 @@ export function BatchPhotosPanel({
   }
 
   return (
-    <div className={isAdminMode ? "space-y-4" : "px-4 py-4 space-y-4"}>
+    <div
+      className={
+        isAdminMode ? "space-y-4" : "px-4 md:px-6 lg:px-8 py-4 lg:py-6 space-y-5"
+      }
+    >
       <div className="rounded-3xl bg-card border border-line p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="font-serif text-base font-bold text-mud">
-              {isAdminMode ? "Batch Photo Memories" : t.photos.emptyTitle}
-            </h2>
-            <p className="text-[11px] text-ink-muted">
-              {fmt(t.photos.metaLine, { batch: batchName })}
-            </p>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:gap-4 space-y-3 lg:space-y-0">
+          <div className="flex items-center justify-between gap-2 lg:shrink-0">
+            <div>
+              <h2 className="font-serif text-base font-bold text-mud">
+                {isAdminMode ? "Batch Photo Memories" : t.photos.emptyTitle}
+              </h2>
+              <p className="text-[11px] text-ink-muted">
+                {fmt(t.photos.metaLine, { batch: batchName })}
+              </p>
+            </div>
+            <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
+              {photos.length}{" "}
+              {photos.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
+            </span>
           </div>
-          <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark">
-            {photos.length}{" "}
-            {photos.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
-          </span>
+
+          <input
+            type="text"
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder={t.photos.captionPlaceholder}
+            maxLength={140}
+            className="w-full lg:flex-1 lg:min-w-0 rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          />
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileChange}
+            disabled={uploading || isPending}
+            className="hidden"
+            id={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
+          />
+
+          <label
+            htmlFor={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
+            className={`tap-scale w-full lg:w-auto lg:shrink-0 lg:px-5 flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 lg:py-2.5 text-sm font-bold cursor-pointer ${
+              uploading || isPending ? "opacity-60 pointer-events-none" : ""
+            }`}
+          >
+            <PlusIcon className="h-4.5 w-4.5" />
+            {uploading ? t.photos.uploading : t.photos.uploadBtn}
+          </label>
         </div>
-
-        <input
-          type="text"
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder={t.photos.captionPlaceholder}
-          maxLength={140}
-          className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
-        />
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleFileChange}
-          disabled={uploading || isPending}
-          className="hidden"
-          id={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
-        />
-
-        <label
-          htmlFor={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
-          className={`tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 text-sm font-bold cursor-pointer ${
-            uploading || isPending ? "opacity-60 pointer-events-none" : ""
-          }`}
-        >
-          <PlusIcon className="h-4.5 w-4.5" />
-          {uploading ? t.photos.uploading : t.photos.uploadBtn}
-        </label>
 
         {error && (
           <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
@@ -212,20 +220,27 @@ export function BatchPhotosPanel({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {photos.map((photo) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:gap-4">
+          {photos.map((photo, idx) => (
             <article
               key={photo.id}
-              className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_4px_16px_rgba(107,74,50,0.06)]"
+              className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_4px_16px_rgba(107,74,50,0.06)] flex flex-col"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.signedUrl}
-                alt={photo.caption || photo.uploaderName}
-                className="w-full max-h-80 object-cover bg-cream"
-                loading="lazy"
-              />
-              <div className="p-3.5 flex items-start justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(idx)}
+                className="block w-full bg-cream cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-leaf"
+                aria-label={photo.caption || photo.uploaderName}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.signedUrl}
+                  alt={photo.caption || photo.uploaderName}
+                  className="w-full h-64 md:h-56 object-cover bg-cream"
+                  loading="lazy"
+                />
+              </button>
+              <div className="p-3.5 flex-1 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {photo.caption && (
                     <p className="text-sm font-medium text-ink leading-snug">
@@ -256,6 +271,24 @@ export function BatchPhotosPanel({
             </article>
           ))}
         </div>
+      )}
+
+      {lightboxIndex !== null && (
+        <PhotoLightbox
+          photos={photos}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          labels={{
+            close: t.photos.viewerClose,
+            zoomIn: t.photos.viewerZoomIn,
+            zoomOut: t.photos.viewerZoomOut,
+            reset: t.photos.viewerReset,
+            prev: t.photos.viewerPrev,
+            next: t.photos.viewerNext,
+            uploadedBy: t.photos.uploadedBy,
+          }}
+        />
       )}
     </div>
   );
