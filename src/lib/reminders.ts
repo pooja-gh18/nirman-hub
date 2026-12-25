@@ -69,10 +69,9 @@ function buildReminderHtml(params: {
         <div style="margin-top:4px;font-size:15px;font-weight:700;color:#6B4A32;">
           ${escapeHtml(item.title)}
         </div>
-        ${
-          item.link
-            ? `<div style="margin-top:6px;"><a href="${escapeHtml(item.link)}" style="font-size:12px;color:#3F6B35;font-weight:600;">Open resource &rarr;</a></div>`
-            : ""
+        ${item.link
+          ? `<div style="margin-top:6px;"><a href="${escapeHtml(item.link)}" style="font-size:12px;color:#3F6B35;font-weight:600;">Open resource &rarr;</a></div>`
+          : ""
         }
       </li>`
     )
@@ -88,11 +87,10 @@ function buildReminderHtml(params: {
         Namaste ${escapeHtml(firstName)},
       </h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#6F5B49;">
-        ${
-          isTestSample
-            ? `This is a test reminder for <strong>${escapeHtml(todayIST)} (IST)</strong>. You had no activities scheduled for today, so here is a sample preview:`
-            : `Here ${items.length === 1 ? "is your pending activity" : `are your ${items.length} pending activities`} scheduled for today (<strong>${escapeHtml(todayIST)} IST</strong>):`
-        }
+        ${isTestSample
+      ? `This is a test reminder for <strong>${escapeHtml(todayIST)} (IST)</strong>. You had no activities scheduled for today, so here is a sample preview:`
+      : `Here ${items.length === 1 ? "is your pending activity" : `are your ${items.length} pending activities`} scheduled for today (<strong>${escapeHtml(todayIST)} IST</strong>):`
+    }
       </p>
       <ul style="list-style:none;padding:0;margin:0 0 20px;">
         ${listHtml}
@@ -273,23 +271,22 @@ export async function runDailyReminders(options?: {
 
     const itemsToSend: PendingReminderItem[] = useSampleForForceTest
       ? [
-          {
-            title: "Sample Reminder: Nirman Booklet",
-            type: "book",
-            link: null,
-            phase: "preworkshop",
-          },
-        ]
+        {
+          title: "Sample Reminder: Nirman Booklet",
+          type: "book",
+          link: null,
+          phase: "preworkshop",
+        },
+      ]
       : pendingItems;
 
     const subject = useSampleForForceTest
       ? `NIRMAN Test Reminder (${todayIST} IST)`
-      : `NIRMAN Reminder (${todayIST}): ${itemsToSend.length} pending ${
-          itemsToSend.length === 1 ? "activity" : "activities"
-        } today`;
+      : `NIRMAN Reminder (${todayIST}): ${itemsToSend.length} pending ${itemsToSend.length === 1 ? "activity" : "activities"
+      } today`;
 
     const { error: sendError } = await resend.emails.send({
-      from: fromEmail,
+      from: 'NIRMAN <onboarding@resend.dev>',
       to: email,
       subject,
       html: buildReminderHtml({
