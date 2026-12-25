@@ -28,6 +28,7 @@ interface HomeViewProps {
   stats: HomeStats;
   nextActivity: ActivityItem | null;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
   isDemoData?: boolean;
   phase?: JourneyPhase;
   letter?: LetterState;
@@ -39,6 +40,7 @@ export function HomeView({
   stats,
   nextActivity,
   avatarUrl,
+  bannerUrl,
   isDemoData = false,
   phase = "active_plan",
   letter,
@@ -53,16 +55,25 @@ export function HomeView({
 
   return (
     <div className="flex flex-col">
-      {/* Campus banner with Community icon top right */}
+      {/* Campus or custom banner with Community icon top right */}
       <div className="relative h-48 w-full overflow-hidden bg-mud">
-        <Image
-          src="/campus.jpg"
-          alt="NIRMAN rural campus nestled among green trees"
-          fill
-          priority
-          sizes="(max-width: 430px) 100vw, 430px"
-          className="object-cover"
-        />
+        {bannerUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={bannerUrl}
+            alt={`${profile.name} banner`}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <Image
+            src="/campus.jpg"
+            alt="NIRMAN rural campus nestled among green trees"
+            fill
+            priority
+            sizes="(max-width: 430px) 100vw, 430px"
+            className="object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />
 
         <div className="absolute top-3.5 left-4">

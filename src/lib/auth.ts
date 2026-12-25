@@ -44,6 +44,7 @@ export interface ProfileResult {
   setupCompleted: boolean;
   profile: YouthProfile;
   avatarUrl: string | null;
+  bannerUrl: string | null;
 }
 
 export async function getCurrentProfileResult(): Promise<ProfileResult> {
@@ -54,6 +55,7 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
       setupCompleted: true,
       profile: DUMMY_PROFILE,
       avatarUrl: null,
+      bannerUrl: null,
     };
   }
 
@@ -70,13 +72,14 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
       setupCompleted: false,
       profile: DUMMY_PROFILE,
       avatarUrl: null,
+      bannerUrl: null,
     };
   }
 
   const { data: row } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, avatar_url, phone, batch_id, language, role, setup_completed, batches(name)"
+      "id, full_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(name)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -86,11 +89,27 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
     (user.user_metadata?.name as string | undefined) ??
     "Nirman Youth";
   const displayName = row?.full_name || metaName;
-  const avatarUrl =
-    row?.avatar_url ||
-    (user.user_metadata?.avatar_url as string | undefined) ||
-    (user.user_metadata?.picture as string | undefined) ||
-    null;
+
+  let avatarUrl: string | null = row?.avatar_url ?? null;
+  let bannerUrl: string | null = null;
+
+  if (row?.avatar_path) {
+    const { data: signedAvatar } = await supabase.storage
+      .from("profile-media")
+      .createSignedUrl(row.avatar_path, 3600);
+    if (signedAvatar?.signedUrl) {
+      avatarUrl = signedAvatar.signedUrl;
+    }
+  }
+
+  if (row?.banner_path) {
+    const { data: signedBanner } = await supabase.storage
+      .from("profile-media")
+      .createSignedUrl(row.banner_path, 3600);
+    if (signedBanner?.signedUrl) {
+      bannerUrl = signedBanner.signedUrl;
+    }
+  }
 
   // Supabase returns joined many-to-one relation as object (or array depending on schema inference)
   const batchRel = row?.batches as
@@ -107,6 +126,7 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
     authenticated: true,
     setupCompleted: Boolean(row?.setup_completed),
     avatarUrl,
+    bannerUrl,
     profile: {
       id: user.id,
       name: displayName,

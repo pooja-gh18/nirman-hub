@@ -21,6 +21,7 @@ async function SettingsContent() {
     <SettingsView
       profile={result.profile}
       avatarUrl={result.avatarUrl}
+      bannerUrl={result.bannerUrl}
       supabaseConfigured={result.configured}
     />
   );

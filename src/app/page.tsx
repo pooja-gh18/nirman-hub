@@ -25,6 +25,7 @@ async function HomeContent() {
     <HomeView
       profile={data.profile}
       avatarUrl={data.avatarUrl}
+      bannerUrl={data.bannerUrl}
       stats={data.stats}
       nextActivity={nextActivity}
       isDemoData={!data.configured}

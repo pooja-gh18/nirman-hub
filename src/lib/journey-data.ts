@@ -70,6 +70,7 @@ export interface UserJourneyBundle {
   setupCompleted: boolean;
   profile: YouthProfile;
   avatarUrl: string | null;
+  bannerUrl: string | null;
   batch: Batch | null;
   todayIST: string;
   phase: JourneyPhase;
@@ -100,6 +101,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       setupCompleted: true,
       profile: profileRes.profile,
       avatarUrl: null,
+      bannerUrl: null,
       batch: {
         id: "batch-14",
         name: "NIRMAN Batch 14",
@@ -134,6 +136,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       setupCompleted: false,
       profile: profileRes.profile,
       avatarUrl: null,
+      bannerUrl: null,
       batch: null,
       todayIST,
       phase: "preworkshop",
@@ -447,6 +450,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     setupCompleted: profileRes.setupCompleted,
     profile: profileRes.profile,
     avatarUrl: profileRes.avatarUrl,
+    bannerUrl: profileRes.bannerUrl,
     batch,
     todayIST,
     phase,

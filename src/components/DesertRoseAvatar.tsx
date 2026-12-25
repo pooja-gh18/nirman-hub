@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useId } from "react";
 import { SparkLeafIcon } from "@/components/Icons";
 
@@ -25,7 +24,6 @@ export function DesertRoseAvatar({
   const outerClass = isLarge ? "h-24 w-24" : "h-16 w-16";
   const innerClass = isLarge ? "h-16 w-16" : "h-11 w-11";
   const initialsClass = isLarge ? "text-xl" : "text-base";
-  const imageSizes = isLarge ? "64px" : "44px";
 
   return (
     <div className={`relative shrink-0 flex items-center justify-center ${outerClass}`}>
@@ -68,12 +66,12 @@ export function DesertRoseAvatar({
         className={`relative z-10 ${innerClass} rounded-full bg-cream border-2 border-card overflow-hidden flex items-center justify-center shadow-xs`}
       >
         {avatarUrl ? (
-          <Image
+          /* Signed private Storage URLs & Google avatars both work cleanly with <img> */
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
             src={avatarUrl}
             alt={alt}
-            fill
-            sizes={imageSizes}
-            className="object-cover"
+            className="h-full w-full object-cover"
           />
         ) : (
           <span
