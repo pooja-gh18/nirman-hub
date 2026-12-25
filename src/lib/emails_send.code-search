@@ -1,0 +1,9 @@
+# Query: emails.send
+# ContextLines: 1
+
+1 result - 1 file
+
+src\lib\reminders.ts:
+  290  
+  291:     const { error: sendError } = await resend.emails.send({
+  292        from: 'NIRMAN <onboarding@resend.dev>',
