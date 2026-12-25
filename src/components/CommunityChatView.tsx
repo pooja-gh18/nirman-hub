@@ -84,6 +84,7 @@ export function CommunityChatView({
   const [reportReason, setReportReason] = useState("");
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const memberMapRef = useRef<Map<string, BatchmateProfile>>(new Map());
 
   const memberMap = useMemo(() => {
     const map = new Map<string, BatchmateProfile>();
@@ -93,67 +94,103 @@ export function CommunityChatView({
     return map;
   }, [initialMembers]);
 
+  useEffect(() => {
+    memberMapRef.current = memberMap;
+  }, [memberMap]);
+
   // Real-time subscription using Supabase Realtime (RLS enforces group membership!)
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase
-      .channel(`community-group-${group.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "community_messages",
-          filter: `group_id=eq.${group.id}`,
-        },
-        (payload) => {
-          const row = payload.new as {
-            id: string;
-            group_id: string;
-            sender_id: string;
-            content: string;
-            created_at: string;
-          };
-          const sender = memberMap.get(row.sender_id);
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === row.id)) return prev;
-            return [
-              ...prev,
-              {
-                id: row.id,
-                groupId: row.group_id,
-                senderId: row.sender_id,
-                senderName: sender?.fullName ?? "Nirman Youth",
-                senderAvatarUrl: sender?.avatarUrl ?? null,
-                senderInitials: sender?.initials ?? "NY",
-                content: row.content,
-                createdAt: row.created_at,
-                isOwn: row.sender_id === userId,
-              },
-            ];
-          });
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "DELETE",
-          schema: "public",
-          table: "community_messages",
-          filter: `group_id=eq.${group.id}`,
-        },
-        (payload) => {
-          const oldRow = payload.old as { id?: string };
-          if (!oldRow?.id) return;
-          setMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
-        }
-      )
-      .subscribe();
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function subscribe() {
+      // Ensure Realtime has the signed-in user's JWT before subscribing so RLS allows events
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (cancelled) return;
+
+      if (session?.access_token) {
+        supabase.realtime.setAuth(session.access_token);
+      }
+
+      channel = supabase
+        .channel(`community-group-${group.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "community_messages",
+            filter: `group_id=eq.${group.id}`,
+          },
+          (payload) => {
+            const row = payload.new as {
+              id: string;
+              group_id: string;
+              sender_id: string;
+              content: string;
+              created_at: string;
+            };
+            const sender = memberMapRef.current.get(row.sender_id);
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === row.id)) return prev;
+              return [
+                ...prev,
+                {
+                  id: row.id,
+                  groupId: row.group_id,
+                  senderId: row.sender_id,
+                  senderName: sender?.fullName ?? "Nirman Youth",
+                  senderAvatarUrl: sender?.avatarUrl ?? null,
+                  senderInitials: sender?.initials ?? "NY",
+                  content: row.content,
+                  createdAt: row.created_at,
+                  isOwn: row.sender_id === userId,
+                },
+              ];
+            });
+          }
+        )
+        // Note: DELETE events may contain only the primary key (`id`) under default
+        // REPLICA IDENTITY, so do NOT filter DELETE by `group_id`.
+        .on(
+          "postgres_changes",
+          {
+            event: "DELETE",
+            schema: "public",
+            table: "community_messages",
+          },
+          (payload) => {
+            const oldRow = payload.old as { id?: string };
+            if (!oldRow?.id) return;
+            setMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
+          }
+        )
+        .subscribe();
+    }
+
+    subscribe();
+
+    // Keep Realtime auth token synced if the session refreshes while chat is open
+    const {
+      data: { subscription: authSub },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (nextSession?.access_token) {
+        supabase.realtime.setAuth(nextSession.access_token);
+      }
+    });
 
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      authSub.unsubscribe();
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
-  }, [group.id, memberMap, userId]);
+  }, [group.id, userId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
