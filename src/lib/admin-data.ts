@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
+import { getAdminReportedMessages } from "@/lib/community";
 import { getTodayIST } from "@/lib/dates";
 import { getAdminBatchPhotos } from "@/lib/photos";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -7,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   AdminBatchSummary,
   AdminPreworkshopItem,
+  AdminReportedMessage,
   AdminYouthProgress,
   BatchPhotoItem,
   LanguageCode,
@@ -25,6 +27,7 @@ export interface AdminDashboardData {
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
   batchPhotos: BatchPhotoItem[];
+  reportedMessages: AdminReportedMessage[];
   resources: ResourceItem[];
 }
 
@@ -65,6 +68,7 @@ export async function getAdminDashboardData(
       preworkshopItems: [],
       youthProgress: [],
       batchPhotos: [],
+      reportedMessages: [],
       resources: [],
     };
   }
@@ -84,6 +88,7 @@ export async function getAdminDashboardData(
       preworkshopItems: [],
       youthProgress: [],
       batchPhotos: [],
+      reportedMessages: [],
       resources: [],
     };
   }
@@ -100,19 +105,21 @@ export async function getAdminDashboardData(
       preworkshopItems: [],
       youthProgress: [],
       batchPhotos: [],
+      reportedMessages: [],
       resources: [],
     };
   }
 
   const supabase = await createClient();
 
-  const [batchRes, resourcesRes] = await Promise.all([
+  const [batchRes, resourcesRes, reportedMessages] = await Promise.all([
     supabase.rpc("admin_get_batch_progress"),
     supabase
       .from("resources")
       .select("id, type, title, link")
       .order("type", { ascending: true })
       .order("title", { ascending: true }),
+    getAdminReportedMessages(),
   ]);
 
   const batches: AdminBatchSummary[] = (batchRes.data ?? []).map(
@@ -239,6 +246,7 @@ export async function getAdminDashboardData(
     preworkshopItems,
     youthProgress,
     batchPhotos,
+    reportedMessages,
     resources,
   };
 }

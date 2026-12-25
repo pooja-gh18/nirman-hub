@@ -148,3 +148,44 @@ export interface BatchPhotoItem {
   createdAt: string;
   canDelete: boolean;
 }
+
+export interface BatchmateProfile {
+  userId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  initials: string;
+}
+
+export interface CommunityGroupSummary {
+  id: string;
+  name: string;
+  batchId: string;
+  createdBy: string;
+  isCreator: boolean;
+  memberCount: number;
+  createdAt: string;
+}
+
+export interface CommunityMessage {
+  id: string;
+  groupId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatarUrl: string | null;
+  senderInitials: string;
+  content: string;
+  createdAt: string;
+  isOwn: boolean;
+}
+
+export interface AdminReportedMessage {
+  reportId: string;
+  messageId: string | null;
+  groupName: string;
+  messageContent: string;
+  senderName: string;
+  reporterName: string;
+  reason: string;
+  status: string;
+  reportedAt: string;
+}

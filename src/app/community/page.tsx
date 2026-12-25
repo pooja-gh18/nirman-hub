@@ -1,25 +1,25 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { ComingSoonView } from "@/components/ComingSoonView";
-import { getCurrentProfileResult } from "@/lib/auth";
+import { CommunityListView } from "@/components/CommunityListView";
+import { getCommunityOverview } from "@/lib/community";
 
 async function CommunityContent() {
-  const result = await getCurrentProfileResult();
+  const data = await getCommunityOverview();
 
-  if (result.configured && !result.authenticated) {
+  if (data.configured && !data.authenticated) {
     redirect("/login");
   }
-  if (result.configured && result.authenticated && result.profile.role === "admin") {
+  if (data.configured && data.authenticated && data.isAdmin) {
     redirect("/admin");
   }
-  if (result.configured && result.authenticated && !result.setupCompleted) {
+  if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
   }
 
   return (
-    <AppShell pageKey="community" backHref="/" language={result.profile.language}>
-      <ComingSoonView />
+    <AppShell pageKey="community" backHref="/" language={data.language}>
+      <CommunityListView groups={data.groups} batchmates={data.batchmates} />
     </AppShell>
   );
 }

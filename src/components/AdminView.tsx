@@ -8,6 +8,7 @@ import {
   removePreworkshopItemAction,
   updateBatchAction,
 } from "@/app/actions/admin";
+import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
 import {
   ArticleIcon,
@@ -27,6 +28,7 @@ import { formatLongDate } from "@/lib/dates";
 import type {
   AdminBatchSummary,
   AdminPreworkshopItem,
+  AdminReportedMessage,
   AdminYouthProgress,
   BatchPhotoItem,
   ResourceItem,
@@ -39,6 +41,7 @@ interface AdminViewProps {
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
   batchPhotos: BatchPhotoItem[];
+  reportedMessages: AdminReportedMessage[];
   adminUserId: string;
   todayIST: string;
   resources: ResourceItem[];
@@ -73,8 +76,8 @@ export function AdminView({
   preworkshopItems,
   youthProgress,
   batchPhotos,
+  reportedMessages,
   adminUserId,
-  todayIST,
   resources,
 }: AdminViewProps) {
   const router = useRouter();
@@ -525,6 +528,9 @@ export function AdminView({
           isAdminMode={true}
         />
       )}
+
+      {/* 5. Reported Community Messages (moderation only) */}
+      <AdminReportsPanel reports={reportedMessages} />
 
       {/* Create / Edit Batch Modal */}
       {batchModalMode && (
