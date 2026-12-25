@@ -10,6 +10,12 @@ async function SettingsContent() {
   if (result.configured && !result.authenticated) {
     redirect("/login");
   }
+  if (result.configured && result.authenticated && result.profile.role === "admin") {
+    redirect("/admin");
+  }
+  if (result.configured && result.authenticated && !result.setupCompleted) {
+    redirect("/setup");
+  }
 
   return (
     <SettingsView

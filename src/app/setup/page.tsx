@@ -13,6 +13,9 @@ async function SetupContent() {
   if (configured && !authenticated) {
     redirect("/login");
   }
+  if (configured && authenticated && profile.role === "admin") {
+    redirect("/admin");
+  }
 
   return (
     <SetupView

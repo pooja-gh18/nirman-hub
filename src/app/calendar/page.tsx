@@ -10,6 +10,9 @@ async function CalendarContent() {
   if (data.configured && !data.authenticated) {
     redirect("/login");
   }
+  if (data.configured && data.authenticated && data.profile.role === "admin") {
+    redirect("/admin");
+  }
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
   }

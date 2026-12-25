@@ -22,11 +22,16 @@ export async function GET(request: NextRequest) {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("setup_completed")
+          .select("role, setup_completed")
           .eq("id", user.id)
           .maybeSingle();
 
-        const destination = profile?.setup_completed ? "/" : "/setup";
+        const destination =
+          profile?.role === "admin"
+            ? "/admin"
+            : profile?.setup_completed
+            ? "/"
+            : "/setup";
         return NextResponse.redirect(`${origin}${destination}`);
       }
     }
