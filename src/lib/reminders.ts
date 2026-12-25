@@ -287,7 +287,7 @@ export async function runDailyReminders(options?: {
       } today`;
 
     const { error: sendError } = await resend.emails.send({
-      from: 'NIRMAN <onboarding@resend.dev>',
+      from: fromEmail,
       to: email,
       subject,
       html: buildReminderHtml({

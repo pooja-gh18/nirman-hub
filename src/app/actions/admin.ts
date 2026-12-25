@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import type { AdminYouthReflection, ResourceType } from "@/types/nirman";
 
 export interface AdminActionResult {
   ok: boolean;
@@ -177,4 +178,51 @@ export async function removePreworkshopItemAction(
 
   revalidateAdminPaths();
   return { ok: true };
+}
+
+export async function getYouthReflectionsForAdminAction(
+  userId: string
+): Promise<{
+  ok: boolean;
+  error?: string;
+  reflections: AdminYouthReflection[];
+}> {
+  if (!userId) {
+    return { ok: false, error: "Youth ID is required.", reflections: [] };
+  }
+
+  const auth = await requireAdminClient();
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, reflections: [] };
+  }
+
+  const { data, error } = await auth.supabase.rpc("admin_get_youth_reflections", {
+    p_user_id: userId,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Could not load reflections right now.",
+      reflections: [],
+    };
+  }
+
+  const reflections: AdminYouthReflection[] = (
+    (data ?? []) as {
+      reflection_id: string;
+      resource_title: string;
+      resource_type: string;
+      content: string;
+      completed_at: string;
+    }[]
+  ).map((r) => ({
+    reflectionId: r.reflection_id,
+    resourceTitle: r.resource_title,
+    resourceType: r.resource_type as ResourceType,
+    content: r.content,
+    completedAt: r.completed_at,
+  }));
+
+  return { ok: true, reflections };
 }

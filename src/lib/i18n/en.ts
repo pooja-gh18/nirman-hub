@@ -158,6 +158,8 @@ const en = {
     writeReflectionLabel: "Write Reflection to Complete",
     reflectionPlaceholder:
       "What stayed with you from this book, film, video, or article?",
+    reflectionAdminNotice:
+      "The NIRMAN admin can read reflections saved from now on to support your journey.",
     updateReflection: "Update Reflection",
     saveAndComplete: "Save & Complete (+10 pts)",
     removeFromPlan: "Remove from plan",
@@ -364,7 +366,7 @@ const en = {
       },
       {
         label: "Reflections:",
-        body: "Strictly private. Visible only to you. Admins can never read your reflection text.",
+        body: "Visible to you and the NIRMAN admin (read-only). Only reflections created after this update are visible to the admin.",
       },
       {
         label: "Letter to Self:",

@@ -1,5 +1,13 @@
+import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { runDailyReminders } from "@/lib/reminders";
+
+function safeSecretEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function isAuthorized(request: NextRequest): { ok: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -7,8 +15,9 @@ function isAuthorized(request: NextRequest): { ok: boolean; reason?: string } {
     return { ok: false, reason: "CRON_SECRET is not configured on the server." };
   }
 
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
+  const authHeader = request.headers.get("authorization") ?? "";
+  const expected = `Bearer ${cronSecret}`;
+  if (!safeSecretEqual(authHeader, expected)) {
     return { ok: false, reason: "Unauthorized" };
   }
 

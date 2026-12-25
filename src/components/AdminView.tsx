@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import {
   addPreworkshopItemAction,
   createBatchAction,
+  getYouthReflectionsForAdminAction,
   removePreworkshopItemAction,
   updateBatchAction,
 } from "@/app/actions/admin";
@@ -30,6 +31,7 @@ import type {
   AdminPreworkshopItem,
   AdminReportedMessage,
   AdminYouthProgress,
+  AdminYouthReflection,
   BatchPhotoItem,
   ResourceItem,
   ResourceType,
@@ -98,6 +100,31 @@ export function AdminView({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedResource, setSelectedResource] = useState<ResourceItem | null>(null);
   const [dueDate, setDueDate] = useState("");
+
+  // Read-only reflections modal for an individual youth
+  const [reflectionYouth, setReflectionYouth] = useState<AdminYouthProgress | null>(null);
+  const [youthReflections, setYouthReflections] = useState<AdminYouthReflection[]>([]);
+  const [loadingReflections, setLoadingReflections] = useState(false);
+  const [reflectionError, setReflectionError] = useState<string | null>(null);
+
+  async function openYouthReflections(youth: AdminYouthProgress) {
+    setReflectionYouth(youth);
+    setYouthReflections([]);
+    setReflectionError(null);
+    setLoadingReflections(true);
+    try {
+      const res = await getYouthReflectionsForAdminAction(youth.userId);
+      if (!res.ok) {
+        setReflectionError(res.error ?? "Could not load reflections.");
+      } else {
+        setYouthReflections(res.reflections);
+      }
+    } catch {
+      setReflectionError("Could not load reflections.");
+    } finally {
+      setLoadingReflections(false);
+    }
+  }
 
   const activeBatch = useMemo(
     () => batches.find((b) => b.batchId === selectedBatchId) ?? null,
@@ -512,6 +539,14 @@ export function AdminView({
                     Books: {y.booksCount} • Movies: {y.moviesCount} • Articles:{" "}
                     {y.articlesCount} • Videos: {y.videosCount}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openYouthReflections(y)}
+                    className="tap-scale w-full rounded-xl bg-card border border-line py-1.5 text-[11px] font-bold text-leaf-dark hover:bg-leaf-pale hover:border-leaf-light cursor-pointer"
+                  >
+                    View Reflections
+                  </button>
                 </div>
               ))
             )}
@@ -534,6 +569,86 @@ export function AdminView({
 
       {/* 5. Reported Community Messages (moderation only) */}
       <AdminReportsPanel reports={reportedMessages} />
+
+      {/* Individual Youth Reflections Modal (read-only; only post-0010 reflections) */}
+      {reflectionYouth && (
+        <div
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setReflectionYouth(null)}
+        >
+          <div
+            className="w-full max-w-[430px] md:max-w-xl max-h-[88dvh] flex flex-col rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-7 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-line/70">
+              <div className="min-w-0">
+                <h3 className="font-serif text-lg font-bold text-mud truncate">
+                  {reflectionYouth.fullName}
+                </h3>
+                <p className="text-xs text-ink-muted">
+                  Read-only reflections (created after the visibility update). Letters and private chats stay hidden.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReflectionYouth(null)}
+                aria-label="Close"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-mud cursor-pointer"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="pt-3 overflow-y-auto space-y-2.5 flex-1 min-h-0">
+              {loadingReflections ? (
+                <p className="py-8 text-center text-xs text-ink-muted">
+                  Loading reflections...
+                </p>
+              ) : reflectionError ? (
+                <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
+                  {reflectionError}
+                </p>
+              ) : youthReflections.length === 0 ? (
+                <p className="py-8 text-center text-xs text-ink-muted">
+                  No visible reflections for this youth yet.
+                </p>
+              ) : (
+                youthReflections.map((refl) => (
+                  <div
+                    key={refl.reflectionId}
+                    className="rounded-2xl bg-cream border border-line p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span className="font-bold uppercase tracking-wider text-leaf-dark">
+                        {refl.resourceType}
+                      </span>
+                      <span className="text-ink-muted">
+                        {formatLongDate(refl.completedAt.slice(0, 10))}
+                      </span>
+                    </div>
+                    <p className="font-serif text-sm font-bold text-mud">
+                      {refl.resourceTitle}
+                    </p>
+                    <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                      {refl.content}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setReflectionYouth(null)}
+              className="mt-4 w-full rounded-2xl bg-leaf py-2.5 text-sm font-bold text-cream cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Batch Modal */}
       {batchModalMode && (

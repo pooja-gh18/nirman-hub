@@ -189,3 +189,11 @@ export interface AdminReportedMessage {
   status: string;
   reportedAt: string;
 }
+
+export interface AdminYouthReflection {
+  reflectionId: string;
+  resourceTitle: string;
+  resourceType: ResourceType;
+  content: string;
+  completedAt: string;
+}

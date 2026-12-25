@@ -656,6 +656,9 @@ export function CalendarView({
                 placeholder={t.calendar.reflectionPlaceholder}
                 className="w-full rounded-2xl bg-cream border border-line p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
               />
+              <p className="text-[11px] leading-snug text-ink-muted">
+                {t.calendar.reflectionAdminNotice}
+              </p>
             </div>
 
             {modalError && (

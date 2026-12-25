@@ -220,11 +220,12 @@ export async function reportMessageAction(input: {
   }
 
   const supabase = await createClient();
+  // Snapshot fields are filled authoritatively by the DB trigger `trg_fill_report_snapshot`
   const { error } = await supabase.from("community_message_reports").insert({
     message_id: input.messageId,
-    group_name_snapshot: input.groupName.slice(0, 60),
-    message_content_snapshot: input.messageContent.slice(0, 1000),
-    sender_name_snapshot: input.senderName.slice(0, 80),
+    group_name_snapshot: "",
+    message_content_snapshot: "",
+    sender_name_snapshot: "",
     reporter_id: profileRes.profile.id,
     reason: input.reason.trim().slice(0, 300) || "Inappropriate message",
   });
