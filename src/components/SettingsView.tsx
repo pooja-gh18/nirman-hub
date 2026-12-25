@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { signOutAction } from "@/app/actions/auth";
+import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
 import {
   ChevronRightIcon,
   GlobeIcon,
@@ -30,23 +30,13 @@ export function SettingsView({
     <div className="px-4 py-4 space-y-4">
       {/* Profile Card */}
       <div className="rounded-3xl bg-card border border-line p-4 flex items-center gap-3.5">
-        <div className="h-14 w-14 shrink-0 rounded-full p-0.5 bg-gradient-to-br from-leaf-light to-leaf">
-          <div className="relative h-full w-full rounded-full bg-cream flex items-center justify-center overflow-hidden">
-            {avatarUrl ? (
-              <Image
-                src={avatarUrl}
-                alt={profile.name}
-                fill
-                sizes="52px"
-                className="object-cover"
-              />
-            ) : (
-              <span className="font-serif text-lg font-bold text-mud">
-                {profile.avatarInitials}
-              </span>
-            )}
-          </div>
-        </div>
+        <DesertRoseAvatar
+          avatarUrl={avatarUrl}
+          initials={profile.avatarInitials}
+          alt={profile.name}
+          size="md"
+          showLeafBadge={false}
+        />
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-lg font-bold text-mud truncate">
             {profile.name}

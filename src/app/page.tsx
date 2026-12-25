@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { HomeView } from "@/components/HomeView";
+import { hasPublicLogo } from "@/lib/assets";
 import { getUserJourneyData } from "@/lib/journey-data";
 
 async function HomeContent() {
@@ -26,6 +27,7 @@ async function HomeContent() {
       isDemoData={!data.configured}
       phase={data.phase}
       letter={data.letter}
+      hasLogoImage={hasPublicLogo()}
     />
   );
 }

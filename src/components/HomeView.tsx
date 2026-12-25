@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
+import { NirmanLogo } from "@/components/NirmanLogo";
 import {
   ArrowRightIcon,
   ArticleIcon,
@@ -29,6 +31,7 @@ interface HomeViewProps {
   isDemoData?: boolean;
   phase?: JourneyPhase;
   letter?: LetterState;
+  hasLogoImage?: boolean;
 }
 
 export function HomeView({
@@ -39,6 +42,7 @@ export function HomeView({
   isDemoData = false,
   phase = "active_plan",
   letter,
+  hasLogoImage = false,
 }: HomeViewProps) {
   const hasStarted = stats.totalCompleted > 0;
   const ctaLabel = hasStarted ? "Continue Learning" : "Start Learning";
@@ -61,11 +65,8 @@ export function HomeView({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />
 
-        <div className="absolute top-3.5 left-4 flex items-center gap-1.5 rounded-full bg-cream/90 backdrop-blur-sm px-3 py-1 shadow-sm">
-          <SparkLeafIcon className="h-3.5 w-3.5 text-leaf" />
-          <span className="font-serif text-[12px] font-semibold tracking-wide text-mud">
-            NIRMAN
-          </span>
+        <div className="absolute top-3.5 left-4">
+          <NirmanLogo hasLogoImage={hasLogoImage} variant="pill" />
         </div>
 
         <Link
@@ -81,31 +82,12 @@ export function HomeView({
       {/* Overlapping profile identity card */}
       <div className="px-4 -mt-12 relative z-10">
         <div className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.08)] p-4 flex items-center gap-4">
-          <div className="relative shrink-0">
-            <div className="h-20 w-20 rounded-full p-1 bg-gradient-to-br from-leaf-light via-leaf to-mud shadow-sm">
-              <div className="h-full w-full rounded-full bg-cream flex items-center justify-center border-2 border-card overflow-hidden relative">
-                {avatarUrl ? (
-                  <Image
-                    src={avatarUrl}
-                    alt={profile.name}
-                    fill
-                    sizes="76px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="font-serif text-2xl font-bold text-mud tracking-tight">
-                    {profile.avatarInitials}
-                  </span>
-                )}
-              </div>
-            </div>
-            <span
-              className="absolute -bottom-1 -right-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-leaf text-cream border-2 border-card shadow-xs"
-              aria-hidden="true"
-            >
-              <SparkLeafIcon className="h-3.5 w-3.5" />
-            </span>
-          </div>
+          <DesertRoseAvatar
+            avatarUrl={avatarUrl}
+            initials={profile.avatarInitials}
+            alt={profile.name}
+            size="lg"
+          />
 
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-[21px] font-bold text-mud leading-snug truncate">

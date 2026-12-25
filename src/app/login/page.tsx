@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { LoginView } from "@/components/LoginView";
+import { hasPublicLogo } from "@/lib/assets";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 async function LoginContent({
@@ -12,6 +13,7 @@ async function LoginContent({
     <LoginView
       supabaseConfigured={isSupabaseConfigured()}
       errorCode={params.error ?? null}
+      hasLogoImage={hasPublicLogo()}
     />
   );
 }

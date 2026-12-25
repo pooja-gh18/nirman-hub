@@ -6,9 +6,9 @@ import {
   ArrowRightIcon,
   GlobeIcon,
   LeafSprig,
-  NirmanEmblem,
   PhoneIcon,
 } from "@/components/Icons";
+import { NirmanLogo } from "@/components/NirmanLogo";
 import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
 import type { Batch, LanguageCode } from "@/types/nirman";
 
@@ -19,6 +19,7 @@ interface SetupViewProps {
   initialLanguage?: LanguageCode;
   userName?: string;
   supabaseConfigured: boolean;
+  hasLogoImage?: boolean;
 }
 
 const INITIAL_STATE: SetupActionState = { error: null };
@@ -30,6 +31,7 @@ export function SetupView({
   initialLanguage = "en",
   userName,
   supabaseConfigured,
+  hasLogoImage = false,
 }: SetupViewProps) {
   const [state, formAction, isPending] = useActionState(
     saveSetupAction,
@@ -41,23 +43,25 @@ export function SetupView({
 
   return (
     <div className="min-h-dvh w-full bg-cream-dark flex justify-center">
-      <div className="nirman-surface relative w-full max-w-[430px] min-h-dvh flex flex-col px-5 py-8 shadow-[0_0_40px_rgba(107,74,50,0.14)] overflow-hidden">
+      <div className="nirman-surface relative w-full max-w-[430px] min-h-dvh flex flex-col justify-between px-5 py-8 shadow-[0_0_40px_rgba(107,74,50,0.14)] overflow-hidden">
         <LeafSprig className="pointer-events-none absolute -top-1 -right-4 w-28 h-14 text-leaf-light opacity-55" />
 
-        <div className="relative z-10 text-center mt-2">
-          <NirmanEmblem className="w-12 h-12" />
-          <h1 className="mt-3 font-serif text-2xl font-bold text-mud">
-            {userName ? `Welcome, ${userName.split(" ")[0]}` : "Set up your profile"}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Tell us your phone, batch, and preferred language to begin.
-          </p>
-        </div>
+        <div className="my-auto flex flex-col gap-10 relative z-10">
+          <div className="flex justify-center">
+            <NirmanLogo hasLogoImage={hasLogoImage} variant="plain" size="lg" />
+          </div>
 
-        <form
-          action={formAction}
-          className="relative z-10 mt-6 rounded-3xl bg-card border border-line p-5 shadow-[0_8px_24px_rgba(107,74,50,0.08)] space-y-5"
-        >
+          <div className="rounded-3xl bg-card border border-line p-5 shadow-[0_8px_24px_rgba(107,74,50,0.08)] space-y-5">
+            <div className="text-center">
+              <h1 className="font-serif text-2xl font-bold text-mud">
+                {userName ? `Welcome, ${userName.split(" ")[0]}` : "Set up your profile"}
+              </h1>
+              <p className="mt-1 text-sm text-ink-muted">
+                Tell us your phone, batch, and preferred language to begin.
+              </p>
+            </div>
+
+            <form action={formAction} className="space-y-5">
           {/* Phone number */}
           <div>
             <label
@@ -166,7 +170,9 @@ export function SetupView({
               Demo mode: add Supabase keys in <code className="font-mono">.env.local</code> to save profiles.
             </p>
           )}
-        </form>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );

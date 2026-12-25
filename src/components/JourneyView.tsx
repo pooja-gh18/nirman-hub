@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { submitLetterAction } from "@/app/actions/journey";
 import {
   CheckIcon,
@@ -51,6 +51,11 @@ export function JourneyView({
   const [letterText, setLetterText] = useState("");
   const [letterError, setLetterError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+  }, []);
 
   const reversedMonths = [...months].reverse();
 
@@ -413,6 +418,9 @@ export function JourneyView({
           </div>
         </div>
       </div>
+
+      {/* Anchor for opening Journey scrolled to the start (bottom) */}
+      <div ref={bottomRef} className="h-1" aria-hidden="true" />
 
       {/* Bottom-sheet modal for Reflections & Letter to Self */}
       {modal && (
