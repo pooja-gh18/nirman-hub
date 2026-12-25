@@ -124,6 +124,16 @@ export function LoginView({
                 {t.login.missingEnvHint} <code className="font-mono">.env.local</code>.
               </p>
             )}
+
+            <p className="mt-5 pt-4 border-t border-line/70 text-center text-xs text-ink-muted">
+              {t.login.newHerePrompt}{" "}
+              <Link
+                href="/signup"
+                className="font-bold text-leaf hover:underline"
+              >
+                {t.login.createAccountLink}
+              </Link>
+            </p>
           </div>
         </div>
 

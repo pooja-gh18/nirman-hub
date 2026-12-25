@@ -14,6 +14,34 @@ function makeInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+export interface PublicBatchOption {
+  id: string;
+  name: string;
+}
+
+/**
+ * Returns ONLY batch id and name for unauthenticated /signup visitors.
+ * Calls the SECURITY DEFINER RPC `get_public_batches()`.
+ */
+export async function getPublicBatches(): Promise<PublicBatchOption[]> {
+  if (!isSupabaseConfigured()) {
+    return DUMMY_BATCHES.map((b) => ({ id: b.id, name: b.name }));
+  }
+
+  await io();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_public_batches");
+
+  if (error || !data) {
+    return [];
+  }
+
+  return (data as { id: string; name: string }[]).map((row) => ({
+    id: row.id,
+    name: row.name,
+  }));
+}
+
 export async function getBatches(): Promise<Batch[]> {
   if (!isSupabaseConfigured()) {
     return DUMMY_BATCHES;

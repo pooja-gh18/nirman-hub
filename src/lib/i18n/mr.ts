@@ -55,6 +55,19 @@ const mr: Translations = {
       "आधी .env.local मध्ये NEXT_PUBLIC_SUPABASE_URL आणि NEXT_PUBLIC_SUPABASE_ANON_KEY टाका, मग npm run dev पुन्हा सुरू करा.",
     errorStartOauth:
       "Google साइन-इन सुरू होऊ शकले नाही. कृपया सेटअप तपासा आणि पुन्हा प्रयत्न करा.",
+    newHerePrompt: "इथे नवीन आहात?",
+    createAccountLink: "खाते तयार करा",
+  },
+  signup: {
+    title: "खाते तयार करा",
+    subtitle: "सुरू करण्यासाठी साइन अप करा",
+    signUpWithGoogle: "Google ने साइन अप करा",
+    openingGoogle: "Google उघडत आहे...",
+    alreadyHaveAccount: "आधीपासून खाते आहे?",
+    logInLink: "लॉग इन करा",
+    newAccountNotice:
+      "हे Google खाते इथे नवीन आहे. तुमचे खाते पूर्ण करण्यासाठी खालील माहिती भरा.",
+    completeProfileBtn: "पूर्ण करा आणि पुढे जा",
   },
   setup: {
     welcomeName: "स्वागत आहे, {name}",

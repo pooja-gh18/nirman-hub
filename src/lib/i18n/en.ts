@@ -53,6 +53,19 @@ const en = {
       "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local first, then restart npm run dev.",
     errorStartOauth:
       "Could not start Google sign-in. Please check your setup and try again.",
+    newHerePrompt: "New here?",
+    createAccountLink: "Create account",
+  },
+  signup: {
+    title: "Create account",
+    subtitle: "sign up to get started",
+    signUpWithGoogle: "Sign up with Google",
+    openingGoogle: "Opening Google...",
+    alreadyHaveAccount: "Already have an account?",
+    logInLink: "Log in",
+    newAccountNotice:
+      "This Google account is new here. Complete your details below to finish creating your account.",
+    completeProfileBtn: "Complete & Continue",
   },
   setup: {
     welcomeName: "Welcome, {name}",

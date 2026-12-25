@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth/callback", "/api/cron"];
 
 export async function proxy(request: NextRequest) {
   const env = getSupabaseEnv();
