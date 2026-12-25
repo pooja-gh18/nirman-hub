@@ -96,6 +96,19 @@ export function SettingsView({
           </span>
           <ChevronRightIcon className="h-4 w-4 text-mud-soft" />
         </Link>
+
+        {profile.role === "admin" && (
+          <Link
+            href="/admin"
+            className="tap-scale px-4 py-3 flex items-center justify-between text-sm font-bold text-leaf-dark bg-leaf-pale/45 hover:bg-leaf-pale"
+          >
+            <span className="flex items-center gap-2.5">
+              <LockIcon className="h-4 w-4 text-leaf" />
+              Admin Dashboard
+            </span>
+            <ChevronRightIcon className="h-4 w-4 text-leaf" />
+          </Link>
+        )}
       </section>
 
       {!supabaseConfigured && (

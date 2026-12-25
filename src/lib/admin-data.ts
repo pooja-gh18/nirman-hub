@@ -1,0 +1,222 @@
+import { io } from "next/cache";
+import { getCurrentProfileResult } from "@/lib/auth";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  AdminBatchSummary,
+  AdminPreworkshopItem,
+  AdminYouthProgress,
+  LanguageCode,
+  ResourceItem,
+  ResourceType,
+} from "@/types/nirman";
+
+export interface AdminDashboardData {
+  configured: boolean;
+  authenticated: boolean;
+  isAdmin: boolean;
+  batches: AdminBatchSummary[];
+  selectedBatchId: string | null;
+  preworkshopItems: AdminPreworkshopItem[];
+  youthProgress: AdminYouthProgress[];
+  resources: ResourceItem[];
+}
+
+type JoinedResource = {
+  id: string;
+  type: ResourceType;
+  title: string;
+  link: string | null;
+};
+
+function unwrapResource(rel: unknown): JoinedResource | null {
+  if (!rel) return null;
+  const obj = Array.isArray(rel) ? rel[0] : rel;
+  if (!obj || typeof obj !== "object") return null;
+  const r = obj as Partial<JoinedResource>;
+  if (!r.id || !r.type || !r.title) return null;
+  return {
+    id: r.id,
+    type: r.type,
+    title: r.title,
+    link: r.link ?? null,
+  };
+}
+
+export async function getAdminDashboardData(
+  requestedBatchId?: string | null
+): Promise<AdminDashboardData> {
+  if (!isSupabaseConfigured()) {
+    return {
+      configured: false,
+      authenticated: false,
+      isAdmin: false,
+      batches: [],
+      selectedBatchId: null,
+      preworkshopItems: [],
+      youthProgress: [],
+      resources: [],
+    };
+  }
+
+  await io();
+  const profileRes = await getCurrentProfileResult();
+
+  if (!profileRes.authenticated) {
+    return {
+      configured: true,
+      authenticated: false,
+      isAdmin: false,
+      batches: [],
+      selectedBatchId: null,
+      preworkshopItems: [],
+      youthProgress: [],
+      resources: [],
+    };
+  }
+
+  if (profileRes.profile.role !== "admin") {
+    return {
+      configured: true,
+      authenticated: true,
+      isAdmin: false,
+      batches: [],
+      selectedBatchId: null,
+      preworkshopItems: [],
+      youthProgress: [],
+      resources: [],
+    };
+  }
+
+  const supabase = await createClient();
+
+  const [batchRes, resourcesRes] = await Promise.all([
+    supabase.rpc("admin_get_batch_progress"),
+    supabase
+      .from("resources")
+      .select("id, type, title, link")
+      .order("type", { ascending: true })
+      .order("title", { ascending: true }),
+  ]);
+
+  const batches: AdminBatchSummary[] = (batchRes.data ?? []).map(
+    (b: {
+      batch_id: string;
+      batch_name: string;
+      workshop1_date: string;
+      workshop2_date: string;
+      youth_count: number;
+      total_completions: number;
+      total_points: number;
+      books_count: number;
+      movies_count: number;
+      articles_count: number;
+      videos_count: number;
+    }) => ({
+      batchId: b.batch_id,
+      batchName: b.batch_name,
+      workshop1Date: b.workshop1_date,
+      workshop2Date: b.workshop2_date,
+      youthCount: Number(b.youth_count ?? 0),
+      totalCompletions: Number(b.total_completions ?? 0),
+      totalPoints: Number(b.total_points ?? 0),
+      booksCount: Number(b.books_count ?? 0),
+      moviesCount: Number(b.movies_count ?? 0),
+      articlesCount: Number(b.articles_count ?? 0),
+      videosCount: Number(b.videos_count ?? 0),
+    })
+  );
+
+  const selectedBatchId =
+    batches.find((b) => b.batchId === requestedBatchId)?.batchId ??
+    batches[0]?.batchId ??
+    null;
+
+  let preworkshopItems: AdminPreworkshopItem[] = [];
+  let youthProgress: AdminYouthProgress[] = [];
+
+  if (selectedBatchId) {
+    const [preRes, youthRes] = await Promise.all([
+      supabase
+        .from("preworkshop_items")
+        .select(
+          "id, batch_id, resource_id, due_date, sort_order, resources(id, type, title, link)"
+        )
+        .eq("batch_id", selectedBatchId)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      supabase.rpc("admin_get_youth_progress", {
+        p_batch_id: selectedBatchId,
+      }),
+    ]);
+
+    preworkshopItems = (preRes.data ?? [])
+      .map((row) => {
+        const res = unwrapResource(row.resources);
+        if (!res) return null;
+        return {
+          id: row.id,
+          batchId: row.batch_id,
+          resourceId: row.resource_id,
+          type: res.type,
+          title: res.title,
+          link: res.link,
+          dueDate: row.due_date ?? null,
+          sortOrder: row.sort_order ?? 0,
+        };
+      })
+      .filter((x): x is AdminPreworkshopItem => x !== null);
+
+    youthProgress = (youthRes.data ?? []).map(
+      (y: {
+        user_id: string;
+        full_name: string | null;
+        email: string | null;
+        phone: string | null;
+        language: string | null;
+        setup_completed: boolean;
+        planned_count: number;
+        completed_count: number;
+        points: number;
+        books_count: number;
+        movies_count: number;
+        articles_count: number;
+        videos_count: number;
+        has_written_letter: boolean;
+      }) => ({
+        userId: y.user_id,
+        fullName: y.full_name || "Unnamed Youth",
+        email: y.email || "",
+        phone: y.phone || "",
+        language: ((y.language as LanguageCode | null) ?? "en") as LanguageCode,
+        setupCompleted: Boolean(y.setup_completed),
+        plannedCount: Number(y.planned_count ?? 0),
+        completedCount: Number(y.completed_count ?? 0),
+        points: Number(y.points ?? 0),
+        booksCount: Number(y.books_count ?? 0),
+        moviesCount: Number(y.movies_count ?? 0),
+        articlesCount: Number(y.articles_count ?? 0),
+        videosCount: Number(y.videos_count ?? 0),
+        hasWrittenLetter: Boolean(y.has_written_letter),
+      })
+    );
+  }
+
+  const resources: ResourceItem[] = (resourcesRes.data ?? []).map((r) => ({
+    id: r.id,
+    type: r.type as ResourceType,
+    title: r.title,
+    link: r.link ?? null,
+  }));
+
+  return {
+    configured: true,
+    authenticated: true,
+    isAdmin: true,
+    batches,
+    selectedBatchId,
+    preworkshopItems,
+    youthProgress,
+    resources,
+  };
+}

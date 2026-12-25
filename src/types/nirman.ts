@@ -93,3 +93,45 @@ export interface HomeStats {
   totalPlanned: number;
   pendingPreworkshopCount: number;
 }
+
+export interface AdminBatchSummary {
+  batchId: string;
+  batchName: string;
+  workshop1Date: string;
+  workshop2Date: string;
+  youthCount: number;
+  totalCompletions: number;
+  totalPoints: number;
+  booksCount: number;
+  moviesCount: number;
+  articlesCount: number;
+  videosCount: number;
+}
+
+export interface AdminPreworkshopItem {
+  id: string;
+  batchId: string;
+  resourceId: string;
+  type: ResourceType;
+  title: string;
+  link: string | null;
+  dueDate: string | null;
+  sortOrder: number;
+}
+
+export interface AdminYouthProgress {
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  language: LanguageCode;
+  setupCompleted: boolean;
+  plannedCount: number;
+  completedCount: number;
+  points: number;
+  booksCount: number;
+  moviesCount: number;
+  articlesCount: number;
+  videosCount: number;
+  hasWrittenLetter: boolean;
+}
