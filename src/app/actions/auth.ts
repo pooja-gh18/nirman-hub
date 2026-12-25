@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEVICE_LANG_COOKIE, getTranslations } from "@/lib/i18n";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/types/nirman";
@@ -19,17 +21,25 @@ export async function saveSetupAction(
   const rawPhone = String(formData.get("phone") ?? "").trim();
   const batchId = String(formData.get("batchId") ?? "").trim();
   const language = String(formData.get("language") ?? "en") as LanguageCode;
+  const t = getTranslations(ALLOWED_LANGUAGES.includes(language) ? language : "en");
 
   const digits = rawPhone.replace(/\D/g, "");
   if (digits.length < 10) {
-    return { error: "Please enter a valid 10-digit phone number." };
+    return { error: t.setup.errorInvalidPhone };
   }
   if (!batchId) {
-    return { error: "Please choose your NIRMAN batch." };
+    return { error: t.setup.errorMissingBatch };
   }
   if (!ALLOWED_LANGUAGES.includes(language)) {
-    return { error: "Please choose a supported language." };
+    return { error: t.setup.errorInvalidLanguage };
   }
+
+  const cookieStore = await cookies();
+  cookieStore.set(DEVICE_LANG_COOKIE, language, {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+  });
 
   // Stage 1 / pre-env fallback
   if (!isSupabaseConfigured()) {
@@ -72,7 +82,7 @@ export async function saveSetupAction(
     );
 
   if (error) {
-    return { error: "Could not save your profile right now. Please try again." };
+    return { error: t.setup.errorSaveFailed };
   }
 
   revalidatePath("/");

@@ -7,6 +7,7 @@ import { useRef, useState, useTransition } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import {
   setProfileMediaAction,
+  updateLanguageOnlyAction,
   updateProfileSettingsAction,
 } from "@/app/actions/settings";
 import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
@@ -20,6 +21,7 @@ import {
   SparkLeafIcon,
   TrashIcon,
 } from "@/components/Icons";
+import { useLanguage } from "@/components/LanguageProvider";
 import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
 import { compressImageForUpload } from "@/lib/image-compress";
 import { createClient } from "@/lib/supabase/client";
@@ -39,12 +41,12 @@ export function SettingsView({
   supabaseConfigured,
 }: SettingsViewProps) {
   const router = useRouter();
+  const { language, t, setLanguage } = useLanguage();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isPending, startTransition] = useTransition();
   const [fullName, setFullName] = useState(profile.name);
-  const [language, setLanguage] = useState<LanguageCode>(profile.language);
   const [uploadingKind, setUploadingKind] = useState<"avatar" | "banner" | null>(
     null
   );
@@ -55,6 +57,21 @@ export function SettingsView({
 
   const busy = isPending || uploadingKind !== null;
 
+  function handleLanguageSelect(nextLang: LanguageCode) {
+    if (nextLang === language) return;
+    setFeedback(null);
+    // Update UI & device cookie immediately!
+    setLanguage(nextLang);
+    startTransition(async () => {
+      const res = await updateLanguageOnlyAction(nextLang);
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error ?? t.settings.errorSaveSettings });
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   function handleSaveProfile(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFeedback(null);
@@ -64,10 +81,10 @@ export function SettingsView({
         language,
       });
       if (!res.ok) {
-        setFeedback({ type: "err", text: res.error ?? "Could not save settings." });
+        setFeedback({ type: "err", text: res.error ?? t.settings.errorSaveSettings });
         return;
       }
-      setFeedback({ type: "ok", text: "Profile settings saved." });
+      setFeedback({ type: "ok", text: t.settings.savedProfileMsg });
       router.refresh();
     });
   }
@@ -79,10 +96,7 @@ export function SettingsView({
     const file = e.target.files?.[0];
     if (!file) return;
     if (!supabaseConfigured) {
-      setFeedback({
-        type: "err",
-        text: "Supabase is not configured yet.",
-      });
+      setFeedback({ type: "err", text: t.settings.missingEnvNotice });
       return;
     }
 
@@ -105,7 +119,7 @@ export function SettingsView({
       if (uploadError) {
         setFeedback({
           type: "err",
-          text: uploadError.message || "Could not upload image.",
+          text: uploadError.message || t.settings.errorUpdateImage,
         });
         return;
       }
@@ -118,7 +132,7 @@ export function SettingsView({
       if (!saved.ok) {
         setFeedback({
           type: "err",
-          text: saved.error ?? "Could not save image.",
+          text: saved.error ?? t.settings.errorUpdateImage,
         });
         return;
       }
@@ -127,15 +141,15 @@ export function SettingsView({
         type: "ok",
         text:
           kind === "avatar"
-            ? "Profile picture updated!"
-            : "Banner image updated!",
+            ? t.settings.updatedAvatarMsg
+            : t.settings.updatedBannerMsg,
       });
       router.refresh();
     } catch (err) {
       setFeedback({
         type: "err",
         text:
-          err instanceof Error ? err.message : "Could not process this image.",
+          err instanceof Error ? err.message : t.settings.errorProcessImage,
       });
     } finally {
       setUploadingKind(null);
@@ -158,7 +172,7 @@ export function SettingsView({
       if (!res.ok) {
         setFeedback({
           type: "err",
-          text: res.error ?? "Could not remove image.",
+          text: res.error ?? t.settings.errorRemoveImage,
         });
         return;
       }
@@ -166,8 +180,8 @@ export function SettingsView({
         type: "ok",
         text:
           kind === "avatar"
-            ? "Profile picture restored to default."
-            : "Banner restored to default campus image.",
+            ? t.settings.removedAvatarMsg
+            : t.settings.removedBannerMsg,
       });
       router.refresh();
     });
@@ -189,19 +203,18 @@ export function SettingsView({
 
       {/* Profile Picture & Banner Media Card */}
       <section className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
-        {/* Banner Preview */}
         <div className="relative h-28 w-full bg-mud overflow-hidden">
           {bannerUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={bannerUrl}
-              alt="Your banner"
+              alt={profile.name}
               className="h-full w-full object-cover"
             />
           ) : (
             <Image
               src="/campus.jpg"
-              alt="Default NIRMAN campus banner"
+              alt={t.common.brand}
               fill
               sizes="430px"
               className="object-cover"
@@ -227,18 +240,18 @@ export function SettingsView({
             >
               <PhotosIcon className="h-3.5 w-3.5 text-leaf" />
               {uploadingKind === "banner"
-                ? "Uploading..."
+                ? t.settings.uploading
                 : bannerUrl
-                ? "Change Banner"
-                : "Upload Banner"}
+                ? t.settings.changeBanner
+                : t.settings.uploadBanner}
             </label>
             {bannerUrl && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleRemoveMedia("banner")}
-                aria-label="Remove banner"
-                title="Restore default banner"
+                aria-label={t.settings.removeBanner}
+                title={t.settings.removeBanner}
                 className="tap-scale inline-flex h-6.5 w-6.5 items-center justify-center rounded-full bg-cream/95 text-mud shadow-sm hover:bg-pending-soft hover:text-pending cursor-pointer disabled:opacity-60"
               >
                 <TrashIcon className="h-3.5 w-3.5" />
@@ -247,7 +260,6 @@ export function SettingsView({
           </div>
         </div>
 
-        {/* Profile Picture with Desert Rose Flower Frame */}
         <div className="px-4 pt-3 pb-4 flex items-center gap-3.5">
           <DesertRoseAvatar
             avatarUrl={avatarUrl}
@@ -280,10 +292,10 @@ export function SettingsView({
                 }`}
               >
                 {uploadingKind === "avatar"
-                  ? "Uploading..."
+                  ? t.settings.uploading
                   : avatarUrl
-                  ? "Change Photo"
-                  : "Upload Photo"}
+                  ? t.settings.changePhoto
+                  : t.settings.uploadPhoto}
               </label>
               {avatarUrl && (
                 <button
@@ -292,14 +304,14 @@ export function SettingsView({
                   onClick={() => handleRemoveMedia("avatar")}
                   className="tap-scale inline-flex items-center gap-1 rounded-full bg-cream border border-line px-2.5 py-1 text-[11px] font-semibold text-mud hover:bg-pending-soft hover:text-pending cursor-pointer disabled:opacity-60"
                 >
-                  Remove
+                  {t.common.remove}
                 </button>
               )}
             </div>
           </div>
         </div>
         <p className="px-4 pb-3 text-[10.5px] text-ink-muted">
-          Images are compressed automatically (max 5 MB). Removing restores the default.
+          {t.settings.mediaHint}
         </p>
       </section>
 
@@ -313,7 +325,7 @@ export function SettingsView({
             htmlFor="settings-name"
             className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
           >
-            Display Name
+            {t.settings.displayNameLabel}
           </label>
           <input
             id="settings-name"
@@ -330,7 +342,7 @@ export function SettingsView({
         <div>
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5">
             <GlobeIcon className="h-3.5 w-3.5" />
-            Language Preference
+            {t.settings.languageLabel}
           </p>
           <div className="grid grid-cols-3 gap-2">
             {LANGUAGE_OPTIONS.map((opt) => {
@@ -339,7 +351,7 @@ export function SettingsView({
                 <button
                   key={opt.code}
                   type="button"
-                  onClick={() => setLanguage(opt.code)}
+                  onClick={() => handleLanguageSelect(opt.code)}
                   className={`tap-scale rounded-2xl border px-2 py-2.5 text-center transition-colors cursor-pointer ${
                     isSelected
                       ? "bg-leaf text-cream border-leaf shadow-xs"
@@ -361,7 +373,7 @@ export function SettingsView({
             })}
           </div>
           <p className="mt-1.5 text-[10.5px] text-ink-muted">
-            Saves your preference now; app translation will be added next.
+            {t.settings.languageHint}
           </p>
         </div>
 
@@ -370,7 +382,7 @@ export function SettingsView({
           disabled={busy}
           className="tap-scale w-full rounded-2xl bg-leaf hover:bg-leaf-dark py-3 text-sm font-bold text-cream disabled:opacity-60 cursor-pointer"
         >
-          {isPending ? "Saving..." : "Save Changes"}
+          {isPending ? t.common.saving : t.settings.saveChanges}
         </button>
       </form>
 
@@ -381,10 +393,10 @@ export function SettingsView({
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
               <PhoneIcon className="h-4 w-4" />
             </span>
-            Phone
+            {t.settings.phoneLabel}
           </span>
           <span className="text-xs font-semibold text-ink-muted">
-            {profile.phone || "Not set"}
+            {profile.phone || t.settings.notSet}
           </span>
         </div>
 
@@ -393,7 +405,7 @@ export function SettingsView({
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-cream text-mud">
               <LockIcon className="h-4 w-4" />
             </span>
-            Batch
+            {t.settings.batchLabel}
           </span>
           <span className="text-xs font-semibold text-ink-muted">
             {profile.batchName}
@@ -406,7 +418,7 @@ export function SettingsView({
         >
           <span className="flex items-center gap-2.5">
             <LockIcon className="h-4 w-4 text-leaf" />
-            Privacy Policy
+            {t.settings.privacyLink}
           </span>
           <ChevronRightIcon className="h-4 w-4 text-mud-soft" />
         </Link>
@@ -417,7 +429,7 @@ export function SettingsView({
         >
           <span className="flex items-center gap-2.5">
             <SparkLeafIcon className="h-4 w-4 text-leaf" />
-            Help &amp; Support
+            {t.settings.helpLink}
           </span>
           <ChevronRightIcon className="h-4 w-4 text-mud-soft" />
         </Link>
@@ -425,8 +437,7 @@ export function SettingsView({
 
       {!supabaseConfigured && (
         <div className="rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-xs text-mud leading-relaxed">
-          Supabase keys are not configured yet. Add them to{" "}
-          <code className="font-mono">.env.local</code> to save changes.
+          {t.settings.missingEnvNotice}
         </div>
       )}
 
@@ -437,12 +448,12 @@ export function SettingsView({
           className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-card border-2 border-mud/30 py-3.5 text-sm font-bold text-mud hover:bg-pending-soft hover:border-pending hover:text-mud-dark cursor-pointer"
         >
           <LogoutIcon className="h-4.5 w-4.5" />
-          Logout
+          {t.common.logout}
         </button>
       </form>
 
       <p className="text-center text-[11px] text-mud-soft">
-        NIRMAN - Youth for Purposeful Life
+        {t.settings.footerLine}
       </p>
     </div>
   );

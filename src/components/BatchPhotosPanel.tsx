@@ -13,7 +13,9 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@/components/Icons";
+import { useLanguage } from "@/components/LanguageProvider";
 import { formatLongDate } from "@/lib/dates";
+import { fmt, getTranslations } from "@/lib/i18n";
 import { compressImageForUpload } from "@/lib/image-compress";
 import { createClient } from "@/lib/supabase/client";
 import type { BatchPhotoItem } from "@/types/nirman";
@@ -38,6 +40,10 @@ export function BatchPhotosPanel({
   isAdminMode = false,
 }: BatchPhotosPanelProps) {
   const router = useRouter();
+  const langCtx = useLanguage();
+  // Keep admin panel strictly in English
+  const t = isAdminMode ? getTranslations("en") : langCtx.t;
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isPending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
@@ -67,7 +73,7 @@ export function BatchPhotosPanel({
         });
 
       if (uploadError) {
-        setError(uploadError.message || "Could not upload photo to storage.");
+        setError(uploadError.message || t.photos.errorUploadStorage);
         setUploading(false);
         return;
       }
@@ -80,18 +86,18 @@ export function BatchPhotosPanel({
       });
 
       if (!saved.ok) {
-        setError(saved.error ?? "Could not save photo.");
+        setError(saved.error ?? t.photos.errorSavePhoto);
         setUploading(false);
         return;
       }
 
       setCaption("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      setStatusMsg("Photo uploaded!");
+      setStatusMsg(t.photos.uploadedMsg);
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not process this image."
+        err instanceof Error ? err.message : t.photos.errorProcessImage
       );
     } finally {
       setUploading(false);
@@ -104,15 +110,14 @@ export function BatchPhotosPanel({
     startTransition(async () => {
       const res = await deleteBatchPhotoAction(photoId);
       if (!res.ok) {
-        setError(res.error ?? "Could not delete photo.");
+        setError(res.error ?? t.photos.errorDeletePhoto);
         return;
       }
-      setStatusMsg("Photo deleted.");
+      setStatusMsg(t.photos.deletedMsg);
       router.refresh();
     });
   }
 
-  // Before workshop1_date -> empty with friendly message
   if (!canUploadAndView) {
     return (
       <div className={isAdminMode ? "" : "px-4 py-6"}>
@@ -122,17 +127,15 @@ export function BatchPhotosPanel({
             <LockIcon className="h-6 w-6" />
           </span>
           <h2 className="mt-3 font-serif text-xl font-bold text-mud">
-            Your Sweet Memories
+            {t.photos.emptyTitle}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            {workshop1Date ? (
-              <>
-                Photo memories for <strong>{batchName}</strong> will open on{" "}
-                <strong>{formatLongDate(workshop1Date)}</strong> at Workshop 1.0!
-              </>
-            ) : (
-              "Photo memories will open once your batch's Workshop 1.0 date arrives."
-            )}
+            {workshop1Date
+              ? fmt(t.photos.lockedWithDate, {
+                  batch: batchName,
+                  date: formatLongDate(workshop1Date),
+                })
+              : t.photos.lockedNoDate}
           </p>
         </div>
       </div>
@@ -141,19 +144,19 @@ export function BatchPhotosPanel({
 
   return (
     <div className={isAdminMode ? "space-y-4" : "px-4 py-4 space-y-4"}>
-      {/* Upload Card */}
       <div className="rounded-3xl bg-card border border-line p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-base font-bold text-mud">
-              {isAdminMode ? "Batch Photo Memories" : "Your Sweet Memories"}
+              {isAdminMode ? "Batch Photo Memories" : t.photos.emptyTitle}
             </h2>
             <p className="text-[11px] text-ink-muted">
-              {batchName} • Auto-compressed (max 5 MB)
+              {fmt(t.photos.metaLine, { batch: batchName })}
             </p>
           </div>
           <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark">
-            {photos.length} {photos.length === 1 ? "photo" : "photos"}
+            {photos.length}{" "}
+            {photos.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
           </span>
         </div>
 
@@ -161,7 +164,7 @@ export function BatchPhotosPanel({
           type="text"
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder="Add an optional caption..."
+          placeholder={t.photos.captionPlaceholder}
           maxLength={140}
           className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
         />
@@ -183,7 +186,7 @@ export function BatchPhotosPanel({
           }`}
         >
           <PlusIcon className="h-4.5 w-4.5" />
-          {uploading ? "Compressing & uploading..." : "Upload Photo"}
+          {uploading ? t.photos.uploading : t.photos.uploadBtn}
         </label>
 
         {error && (
@@ -198,13 +201,14 @@ export function BatchPhotosPanel({
         )}
       </div>
 
-      {/* Photos Feed */}
       {photos.length === 0 ? (
         <div className="rounded-3xl bg-card border border-dashed border-line p-6 text-center text-mud-soft">
           <PhotosIcon className="mx-auto h-8 w-8 opacity-55" />
-          <p className="mt-2 text-sm font-medium text-mud">No photos yet</p>
+          <p className="mt-2 text-sm font-medium text-mud">
+            {t.photos.noPhotosTitle}
+          </p>
           <p className="mt-1 text-xs text-ink-muted">
-            Upload the first memory for {batchName}.
+            {fmt(t.photos.noPhotosSub, { batch: batchName })}
           </p>
         </div>
       ) : (
@@ -214,11 +218,10 @@ export function BatchPhotosPanel({
               key={photo.id}
               className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_4px_16px_rgba(107,74,50,0.06)]"
             >
-              {/* Signed private Storage URLs work reliably with native <img> */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photo.signedUrl}
-                alt={photo.caption || `Memory from ${photo.uploaderName}`}
+                alt={photo.caption || photo.uploaderName}
                 className="w-full max-h-80 object-cover bg-cream"
                 loading="lazy"
               />
@@ -230,8 +233,10 @@ export function BatchPhotosPanel({
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-ink-muted">
-                    By <strong className="text-mud">{photo.uploaderName}</strong> •{" "}
-                    {formatLongDate(photo.createdAt)}
+                    {fmt(t.photos.uploadedBy, {
+                      name: photo.uploaderName,
+                      date: formatLongDate(photo.createdAt),
+                    })}
                   </p>
                 </div>
 
@@ -240,8 +245,8 @@ export function BatchPhotosPanel({
                     type="button"
                     disabled={isPending || uploading}
                     onClick={() => handleDelete(photo.id)}
-                    aria-label="Delete photo"
-                    title="Delete photo"
+                    aria-label={t.photos.deletePhoto}
+                    title={t.photos.deletePhoto}
                     className="tap-scale inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cream border border-line text-mud hover:bg-pending-soft hover:text-pending cursor-pointer"
                   >
                     <TrashIcon className="h-4 w-4" />

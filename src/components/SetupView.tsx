@@ -10,6 +10,7 @@ import {
 } from "@/components/Icons";
 import { NirmanLogo } from "@/components/NirmanLogo";
 import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
+import { fmt, getTranslations, setDeviceLanguageCookie } from "@/lib/i18n";
 import type { Batch, LanguageCode } from "@/types/nirman";
 
 interface SetupViewProps {
@@ -41,6 +42,13 @@ export function SetupView({
   const [batchId, setBatchId] = useState(initialBatchId || batches[0]?.id || "");
   const [language, setLanguage] = useState<LanguageCode>(initialLanguage);
 
+  const t = getTranslations(language);
+
+  function handleSelectLanguage(code: LanguageCode) {
+    setLanguage(code);
+    setDeviceLanguageCookie(code);
+  }
+
   return (
     <div className="min-h-dvh w-full bg-cream-dark flex justify-center">
       <div className="nirman-surface relative w-full max-w-[430px] min-h-dvh flex flex-col justify-between px-5 py-8 shadow-[0_0_40px_rgba(107,74,50,0.14)] overflow-hidden">
@@ -54,122 +62,122 @@ export function SetupView({
           <div className="rounded-3xl bg-card border border-line p-5 shadow-[0_8px_24px_rgba(107,74,50,0.08)] space-y-5">
             <div className="text-center">
               <h1 className="font-serif text-2xl font-bold text-mud">
-                {userName ? `Welcome, ${userName.split(" ")[0]}` : "Set up your profile"}
+                {userName
+                  ? fmt(t.setup.welcomeName, { name: userName.split(" ")[0] })
+                  : t.setup.title}
               </h1>
-              <p className="mt-1 text-sm text-ink-muted">
-                Tell us your phone, batch, and preferred language to begin.
-              </p>
+              <p className="mt-1 text-sm text-ink-muted">{t.setup.subtitle}</p>
             </div>
 
             <form action={formAction} className="space-y-5">
-          {/* Phone number */}
-          <div>
-            <label
-              htmlFor="phone"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
-            >
-              <PhoneIcon className="h-3.5 w-3.5" />
-              Phone Number
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98765 43210"
-              className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
-            />
-          </div>
+              {/* Phone number */}
+              <div>
+                <label
+                  htmlFor="phone"
+                  className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
+                >
+                  <PhoneIcon className="h-3.5 w-3.5" />
+                  {t.setup.phoneLabel}
+                </label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder={t.setup.phonePlaceholder}
+                  className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                />
+              </div>
 
-          {/* Batch selector */}
-          <div>
-            <label
-              htmlFor="batchId"
-              className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
-            >
-              Choose Batch
-            </label>
-            {batches.length === 0 ? (
-              <p className="rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-xs font-medium text-mud">
-                No batches found yet. Run the seed SQL migration (0002) in Supabase first.
-              </p>
-            ) : (
-              <select
-                id="batchId"
-                name="batchId"
-                required
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
-              >
-                {batches.map((batch) => (
-                  <option key={batch.id} value={batch.id}>
-                    {batch.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          {/* Language selector: English / Hindi / Marathi */}
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2">
-              <GlobeIcon className="h-3.5 w-3.5" />
-              Preferred Language
-            </p>
-            <input type="hidden" name="language" value={language} />
-            <div className="grid grid-cols-3 gap-2">
-              {LANGUAGE_OPTIONS.map((opt) => {
-                const isSelected = language === opt.code;
-                return (
-                  <button
-                    key={opt.code}
-                    type="button"
-                    onClick={() => setLanguage(opt.code)}
-                    className={`tap-scale rounded-2xl border px-2 py-3 text-center transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-leaf text-cream border-leaf shadow-xs"
-                        : "bg-cream text-mud border-line hover:border-leaf-light"
-                    }`}
+              {/* Batch selector */}
+              <div>
+                <label
+                  htmlFor="batchId"
+                  className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
+                >
+                  {t.setup.batchLabel}
+                </label>
+                {batches.length === 0 ? (
+                  <p className="rounded-2xl bg-pending-soft border border-pending/40 px-4 py-3 text-xs font-medium text-mud">
+                    {t.setup.noBatches}
+                  </p>
+                ) : (
+                  <select
+                    id="batchId"
+                    name="batchId"
+                    required
+                    value={batchId}
+                    onChange={(e) => setBatchId(e.target.value)}
+                    className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
                   >
-                    <span className="block text-xs font-bold leading-tight">
-                      {opt.label}
-                    </span>
-                    <span
-                      className={`block text-[11px] mt-0.5 ${
-                        isSelected ? "text-leaf-pale" : "text-ink-muted"
-                      }`}
-                    >
-                      {opt.native}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    {batches.map((batch) => (
+                      <option key={batch.id} value={batch.id}>
+                        {batch.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
 
-          {state.error && (
-            <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
-              {state.error}
-            </p>
-          )}
+              {/* Language selector: English / Hindi / Marathi */}
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2">
+                  <GlobeIcon className="h-3.5 w-3.5" />
+                  {t.setup.languageLabel}
+                </p>
+                <input type="hidden" name="language" value={language} />
+                <div className="grid grid-cols-3 gap-2">
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const isSelected = language === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => handleSelectLanguage(opt.code)}
+                        className={`tap-scale rounded-2xl border px-2 py-3 text-center transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-leaf text-cream border-leaf shadow-xs"
+                            : "bg-cream text-mud border-line hover:border-leaf-light"
+                        }`}
+                      >
+                        <span className="block text-xs font-bold leading-tight">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`block text-[11px] mt-0.5 ${
+                            isSelected ? "text-leaf-pale" : "text-ink-muted"
+                          }`}
+                        >
+                          {opt.native}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <button
-            type="submit"
-            disabled={isPending || batches.length === 0}
-            className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3.5 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.25)] disabled:opacity-60 cursor-pointer"
-          >
-            {isPending ? "Saving..." : "Save & Continue"}
-            <ArrowRightIcon className="h-4.5 w-4.5" />
-          </button>
+              {state.error && (
+                <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
+                  {state.error}
+                </p>
+              )}
 
-          {!supabaseConfigured && (
-            <p className="text-center text-[11px] text-ink-muted">
-              Demo mode: add Supabase keys in <code className="font-mono">.env.local</code> to save profiles.
-            </p>
-          )}
+              <button
+                type="submit"
+                disabled={isPending || batches.length === 0}
+                className="tap-scale w-full flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3.5 text-sm font-bold shadow-[0_6px_16px_rgba(63,107,53,0.25)] disabled:opacity-60 cursor-pointer"
+              >
+                {isPending ? t.common.saving : t.setup.saveAndContinue}
+                <ArrowRightIcon className="h-4.5 w-4.5" />
+              </button>
+
+              {!supabaseConfigured && (
+                <p className="text-center text-[11px] text-ink-muted">
+                  {t.setup.demoHint}
+                </p>
+              )}
             </form>
           </div>
         </div>

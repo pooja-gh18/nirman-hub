@@ -10,7 +10,9 @@ import {
   SparkLeafIcon,
   TreeIllustration,
 } from "@/components/Icons";
+import { useLanguage } from "@/components/LanguageProvider";
 import { formatLongDate } from "@/lib/dates";
+import { fmt } from "@/lib/i18n";
 import type {
   JourneyMonth,
   JourneyReflectionEntry,
@@ -47,6 +49,7 @@ export function JourneyView({
   letter,
 }: JourneyViewProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [modal, setModal] = useState<ModalPayload | null>(null);
   const [letterText, setLetterText] = useState("");
   const [letterError, setLetterError] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export function JourneyView({
     startTransition(async () => {
       const res = await submitLetterAction(letterText);
       if (!res.ok) {
-        setLetterError(res.error ?? "Could not save your letter.");
+        setLetterError(res.error ?? t.journey.errorSaveLetter);
         return;
       }
       setLetterText("");
@@ -75,46 +78,56 @@ export function JourneyView({
 
   const letterBadge =
     letter.status === "can_write"
-      ? { label: "Write Now", sub: "One-time seal", tone: "text-leaf" }
+      ? {
+          label: t.journey.letterWriteNow,
+          sub: t.journey.letterOneTimeSeal,
+          tone: "text-leaf",
+        }
       : letter.status === "unlocked"
-      ? { label: "Unlocked", sub: "Tap to read", tone: "text-leaf" }
+      ? {
+          label: t.journey.letterUnlocked,
+          sub: t.journey.letterTapToRead,
+          tone: "text-leaf",
+        }
       : letter.status === "sealed_until_w2"
       ? {
-          label: "Sealed",
-          sub: `Opens ${formatLongDate(letter.workshop2Date)}`,
+          label: t.journey.letterSealed,
+          sub: fmt(t.journey.letterOpensOn, {
+            date: formatLongDate(letter.workshop2Date),
+          }),
           tone: "text-pending",
         }
       : {
-          label: "Locked",
-          sub: `Starts ${formatLongDate(letter.workshop1Date)}`,
+          label: t.journey.letterLocked,
+          sub: fmt(t.journey.letterStartsOn, {
+            date: formatLongDate(letter.workshop1Date),
+          }),
           tone: "text-mud-soft",
         };
 
   return (
     <div className="px-4 pt-4 pb-6">
-      {/* Legend strip */}
       <div className="mb-4 rounded-2xl bg-card border border-line px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-ink-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px]">
             R
           </span>
-          Saved
+          {t.journey.legendSaved}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-pending text-cream font-bold text-[10px]">
             R
           </span>
-          Active
+          {t.journey.legendActive}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-cream-dark border border-mud-soft text-mud font-bold text-[9px]">
             1.0
           </span>
-          Milestone
+          {t.journey.legendMilestone}
         </span>
       </div>
 
-      {/* Scenic vertical winding path */}
       <div className="relative rounded-3xl bg-gradient-to-b from-[#E8F1DC] via-[#F4EFE2] to-[#EDE2CF] border border-line overflow-hidden py-6 px-3 shadow-[inset_0_0_24px_rgba(107,74,50,0.06)]">
         <svg
           viewBox="0 0 360 1320"
@@ -160,7 +173,7 @@ export function JourneyView({
           {/* TOP MILESTONE: Workshop 2.0 */}
           <div className="relative flex flex-col items-center py-2">
             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-leaf-dark mb-1">
-              ∞ Keep Growing
+              ∞ {t.journey.keepGrowing}
             </span>
             <div className="relative flex items-center justify-center w-full">
               <TreeIllustration
@@ -172,7 +185,7 @@ export function JourneyView({
                   2.0
                 </span>
                 <span className="text-[9px] font-bold uppercase tracking-wider text-mud-soft mt-0.5">
-                  Workshop
+                  {t.journey.workshopLabel}
                 </span>
               </div>
               <TreeIllustration
@@ -182,12 +195,13 @@ export function JourneyView({
             </div>
             <p className="mt-2 rounded-full bg-card/90 border border-line px-3 py-0.5 text-[11px] font-semibold text-mud">
               {letter.status === "unlocked"
-                ? "Your Letter to Self is unlocked!"
-                : `Letter unlocks ${formatLongDate(letter.workshop2Date)}`}
+                ? t.journey.letterUnlockedBanner
+                : fmt(t.journey.letterUnlocksBanner, {
+                    date: formatLongDate(letter.workshop2Date),
+                  })}
             </p>
           </div>
 
-          {/* 12 MONTHS with alternating real "R" reflection flags & trees */}
           <div className="flex flex-col gap-4">
             {reversedMonths.map((month, idx) => {
               const isLeft = month.monthNumber % 2 === 1;
@@ -196,6 +210,9 @@ export function JourneyView({
               const hasReflections = (month.reflections?.length ?? 0) > 0;
               const showTree = idx % 3 === 1;
               const treeVariant = (idx % 3) as 0 | 1 | 2;
+              const monthLabel = fmt(t.journey.monthLabel, {
+                n: month.monthNumber,
+              });
 
               const flagClasses =
                 isCompleted || hasReflections
@@ -207,14 +224,22 @@ export function JourneyView({
               const openMonthModal = () =>
                 setModal({
                   kind: "reflection",
-                  title: `${month.label}: ${month.reflectionTitle}`,
-                  subtitle: `${month.calendarLabel} • ${month.completedCount}/${month.totalCount} completed`,
+                  title: `${monthLabel}: ${month.calendarLabel}`,
+                  subtitle: fmt(t.journey.completedSlashTotal, {
+                    done: month.completedCount,
+                    total: month.totalCount,
+                  }),
                   note: month.reflectionNote ?? month.reflectionPrompt,
                   status: hasReflections
-                    ? `${month.completedCount} Saved Reflection${month.completedCount === 1 ? "" : "s"}`
+                    ? fmt(
+                        month.completedCount === 1
+                          ? t.journey.savedReflectionsSingular
+                          : t.journey.savedReflectionsPlural,
+                        { count: month.completedCount }
+                      )
                     : isCurrent
-                    ? "Active Month — no reflections yet"
-                    : "Upcoming Month",
+                    ? t.journey.activeMonthNoReflections
+                    : t.journey.upcomingMonth,
                   entries: month.reflections,
                 });
 
@@ -232,14 +257,14 @@ export function JourneyView({
                       >
                         <div className="text-right">
                           <p className="text-[11px] font-bold text-mud leading-tight">
-                            {month.label}
+                            {monthLabel}
                           </p>
                           <p className="text-[9.5px] text-ink-muted leading-tight">
                             {month.calendarLabel}
                           </p>
                         </div>
                         <span
-                          title="Open reflection flag"
+                          title={t.journey.openFlagTitle}
                           className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-serif text-sm font-bold ${flagClasses}`}
                         >
                           R
@@ -288,7 +313,7 @@ export function JourneyView({
                         className="tap-scale group flex items-center gap-2 rounded-2xl bg-card/95 border border-line px-2.5 py-1.5 shadow-xs hover:border-leaf-light cursor-pointer"
                       >
                         <span
-                          title="Open reflection flag"
+                          title={t.journey.openFlagTitle}
                           className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-serif text-sm font-bold ${flagClasses}`}
                         >
                           R
@@ -304,7 +329,7 @@ export function JourneyView({
                         </span>
                         <div className="text-left">
                           <p className="text-[11px] font-bold text-mud leading-tight">
-                            {month.label}
+                            {monthLabel}
                           </p>
                           <p className="text-[9.5px] text-ink-muted leading-tight">
                             {month.calendarLabel}
@@ -332,7 +357,7 @@ export function JourneyView({
             <div className="h-18 w-18 rounded-full bg-mud text-cream border-4 border-card shadow-md flex flex-col items-center justify-center">
               <span className="font-serif text-lg font-bold leading-none">1.0</span>
               <span className="text-[8.5px] font-semibold uppercase tracking-wider text-cream/85 mt-0.5">
-                Workshop
+                {t.journey.workshopLabel}
               </span>
             </div>
 
@@ -358,7 +383,7 @@ export function JourneyView({
                   {letterBadge.label}
                 </span>
                 <p className="text-[11.5px] font-bold text-mud leading-tight mt-0.5">
-                  Letter to Self
+                  {t.journey.letterTitle}
                 </p>
                 <p className="text-[9.5px] text-ink-muted leading-tight">
                   {letterBadge.sub}
@@ -374,13 +399,16 @@ export function JourneyView({
               onClick={() =>
                 setModal({
                   kind: "reflection",
-                  title: preworkshopSummary.title,
-                  subtitle: `${preworkshopSummary.completedCount} / ${preworkshopSummary.totalCount} items complete`,
+                  title: t.journey.preworkshopTitle,
+                  subtitle: fmt(t.journey.preworkshopDoneCount, {
+                    done: preworkshopSummary.completedCount,
+                    total: preworkshopSummary.totalCount,
+                  }),
                   note: preworkshopSummary.note,
                   status:
                     preworkshopSummary.status === "completed"
-                      ? "Pre-workshop Complete"
-                      : "Pre-workshop In Progress",
+                      ? t.journey.preworkshopComplete
+                      : t.journey.preworkshopInProgress,
                   entries: preworkshopSummary.reflections,
                 })
               }
@@ -401,7 +429,7 @@ export function JourneyView({
               </span>
               <div className="text-left">
                 <p className="font-serif text-sm font-bold text-mud leading-tight">
-                  Pre-workshop
+                  {t.journey.preworkshopTitle}
                 </p>
                 <p
                   className={`text-[11px] font-semibold ${
@@ -410,8 +438,10 @@ export function JourneyView({
                       : "text-pending"
                   }`}
                 >
-                  {preworkshopSummary.completedCount}/{preworkshopSummary.totalCount}{" "}
-                  done
+                  {fmt(t.journey.doneSlashTotal, {
+                    done: preworkshopSummary.completedCount,
+                    total: preworkshopSummary.totalCount,
+                  })}
                 </p>
               </div>
             </button>
@@ -422,7 +452,6 @@ export function JourneyView({
       {/* Anchor for opening Journey scrolled to the start (bottom) */}
       <div ref={bottomRef} className="h-1" aria-hidden="true" />
 
-      {/* Bottom-sheet modal for Reflections & Letter to Self */}
       {modal && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
@@ -449,15 +478,19 @@ export function JourneyView({
                         <LockIcon className="h-3 w-3" />
                       )}
                       {letter.status === "can_write"
-                        ? "One-time letter (Workshop 1.0)"
+                        ? t.journey.letterBadgeWrite
                         : letter.status === "unlocked"
-                        ? "Unlocked at Workshop 2.0"
+                        ? t.journey.letterBadgeUnlocked
                         : letter.status === "sealed_until_w2"
-                        ? `Sealed until ${formatLongDate(letter.workshop2Date)}`
-                        : `Unlocks ${formatLongDate(letter.workshop1Date)}`}
+                        ? fmt(t.journey.letterBadgeSealed, {
+                            date: formatLongDate(letter.workshop2Date),
+                          })
+                        : fmt(t.journey.letterBadgeLocked, {
+                            date: formatLongDate(letter.workshop1Date),
+                          })}
                     </span>
                     <h3 className="mt-2 font-serif text-lg font-bold text-mud">
-                      Letter to Self
+                      {t.journey.letterTitle}
                     </h3>
                   </>
                 ) : (
@@ -477,7 +510,7 @@ export function JourneyView({
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                aria-label="Close"
+                aria-label={t.common.close}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-mud cursor-pointer"
               >
                 <CloseIcon className="h-4 w-4" />
@@ -488,18 +521,19 @@ export function JourneyView({
               letter.status === "can_write" ? (
                 <div className="space-y-3">
                   <p className="text-xs leading-relaxed text-ink-muted">
-                    Write honestly to your future self at Workshop 2.0.{" "}
+                    {t.journey.letterWriteIntroBefore}
                     <strong className="text-mud">
-                      Once sealed, it cannot be read or edited until{" "}
-                      {formatLongDate(letter.workshop2Date)}
-                    </strong>{" "}
-                    — enforced directly by database Row Level Security.
+                      {fmt(t.journey.letterWriteIntroStrong, {
+                        date: formatLongDate(letter.workshop2Date),
+                      })}
+                    </strong>
+                    {t.journey.letterWriteIntroAfter}
                   </p>
                   <textarea
                     rows={6}
                     value={letterText}
                     onChange={(e) => setLetterText(e.target.value)}
-                    placeholder="Dear future me, today at NIRMAN 1.0 I am hoping..."
+                    placeholder={t.journey.letterPlaceholder}
                     className="w-full rounded-2xl bg-cream border border-line p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
                   />
                   {letterError && (
@@ -513,14 +547,16 @@ export function JourneyView({
                     onClick={handleSubmitLetter}
                     className="tap-scale w-full rounded-2xl bg-leaf hover:bg-leaf-dark py-3 text-sm font-bold text-cream disabled:opacity-60 cursor-pointer"
                   >
-                    {isPending ? "Sealing letter..." : "Seal My Letter to Self"}
+                    {isPending ? t.journey.sealingLetter : t.journey.sealLetterBtn}
                   </button>
                 </div>
               ) : letter.status === "unlocked" && letter.content ? (
                 <div className="rounded-2xl bg-cream border border-line p-4 space-y-2">
                   {letter.writtenAt && (
                     <p className="text-[11px] font-bold uppercase tracking-wider text-leaf-dark">
-                      Written on {formatLongDate(letter.writtenAt)}
+                      {fmt(t.journey.letterWrittenOn, {
+                        date: formatLongDate(letter.writtenAt),
+                      })}
                     </p>
                   )}
                   <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
@@ -529,16 +565,15 @@ export function JourneyView({
                 </div>
               ) : letter.status === "sealed_until_w2" ? (
                 <div className="rounded-2xl bg-pending-soft/70 border border-pending/30 p-4 text-sm leading-relaxed text-mud">
-                  Your letter is safely sealed inside the database. Row Level Security blocks reading or editing it until{" "}
-                  <strong>{formatLongDate(letter.workshop2Date)}</strong> (database time in IST).
+                  {fmt(t.journey.letterSealedBody, {
+                    date: formatLongDate(letter.workshop2Date),
+                  })}
                 </div>
               ) : (
                 <div className="rounded-2xl bg-cream border border-line p-4 text-sm leading-relaxed text-ink-muted">
-                  You will be able to write your one-time Letter to Self starting on{" "}
-                  <strong className="text-mud">
-                    {formatLongDate(letter.workshop1Date)}
-                  </strong>
-                  .
+                  {fmt(t.journey.letterLockedBody, {
+                    date: formatLongDate(letter.workshop1Date),
+                  })}
                 </div>
               )
             ) : modal.entries && modal.entries.length > 0 ? (
@@ -550,7 +585,8 @@ export function JourneyView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
-                        {entry.type} • +{entry.points} pts
+                        {t.common.resourceTypes[entry.type]} • +{entry.points}{" "}
+                        {t.common.pts}
                       </span>
                       <span className="text-[10.5px] text-ink-muted">
                         {formatLongDate(entry.submittedAt)}
@@ -577,7 +613,7 @@ export function JourneyView({
                 onClick={() => setModal(null)}
                 className="w-full rounded-2xl bg-leaf py-3 text-sm font-bold text-cream cursor-pointer"
               >
-                Close
+                {t.common.close}
               </button>
             )}
           </div>

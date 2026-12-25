@@ -18,23 +18,20 @@ async function JourneyContent() {
   }
 
   return (
-    <JourneyView
-      months={data.journeyMonths}
-      preworkshopSummary={data.preworkshopSummary}
-      letter={data.letter}
-    />
+    <AppShell pageKey="journey" language={data.profile.language}>
+      <JourneyView
+        months={data.journeyMonths}
+        preworkshopSummary={data.preworkshopSummary}
+        letter={data.letter}
+      />
+    </AppShell>
   );
 }
 
 export default function JourneyPage() {
   return (
-    <AppShell
-      title="Your Journey"
-      subtitle="Pre-workshop → 1.0 → 12 Months → 2.0"
-    >
-      <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
-        <JourneyContent />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+      <JourneyContent />
+    </Suspense>
   );
 }

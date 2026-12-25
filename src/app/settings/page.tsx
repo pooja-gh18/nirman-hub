@@ -18,21 +18,21 @@ async function SettingsContent() {
   }
 
   return (
-    <SettingsView
-      profile={result.profile}
-      avatarUrl={result.avatarUrl}
-      bannerUrl={result.bannerUrl}
-      supabaseConfigured={result.configured}
-    />
+    <AppShell pageKey="settings" language={result.profile.language}>
+      <SettingsView
+        profile={result.profile}
+        avatarUrl={result.avatarUrl}
+        bannerUrl={result.bannerUrl}
+        supabaseConfigured={result.configured}
+      />
+    </AppShell>
   );
 }
 
 export default function SettingsPage() {
   return (
-    <AppShell title="Settings" subtitle="Account & preferences">
-      <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
-        <SettingsContent />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+      <SettingsContent />
+    </Suspense>
   );
 }

@@ -18,22 +18,22 @@ async function CalendarContent() {
   }
 
   return (
-    <CalendarView
-      activities={data.activities}
-      resources={data.resources}
-      todayIST={data.todayIST}
-      phase={data.phase}
-      workshop1Date={data.batch?.workshop1Date ?? null}
-    />
+    <AppShell pageKey="calendar" language={data.profile.language}>
+      <CalendarView
+        activities={data.activities}
+        resources={data.resources}
+        todayIST={data.todayIST}
+        phase={data.phase}
+        workshop1Date={data.batch?.workshop1Date ?? null}
+      />
+    </AppShell>
   );
 }
 
 export default function CalendarPage() {
   return (
-    <AppShell title="Calendar" subtitle="Your monthly action plan">
-      <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
-        <CalendarContent />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+      <CalendarContent />
+    </Suspense>
   );
 }

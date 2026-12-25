@@ -17,15 +17,17 @@ async function CommunityContent() {
     redirect("/setup");
   }
 
-  return <ComingSoonView variant="community" />;
+  return (
+    <AppShell pageKey="community" backHref="/" language={result.profile.language}>
+      <ComingSoonView />
+    </AppShell>
+  );
 }
 
 export default function CommunityPage() {
   return (
-    <AppShell title="Community" subtitle="Coming soon" backHref="/">
-      <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
-        <CommunityContent />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+      <CommunityContent />
+    </Suspense>
   );
 }

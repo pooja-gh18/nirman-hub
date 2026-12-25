@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { getCurrentProfileResult } from "@/lib/auth";
+import { DEVICE_LANG_COOKIE } from "@/lib/i18n";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/types/nirman";
@@ -52,7 +54,58 @@ export async function updateProfileSettingsAction(input: {
     return { ok: false, error: "Could not save settings. Please try again." };
   }
 
+  const cookieStore = await cookies();
+  cookieStore.set(DEVICE_LANG_COOKIE, input.language, {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+  });
+
   revalidateProfilePaths();
+  return { ok: true };
+}
+
+export async function updateLanguageOnlyAction(
+  language: LanguageCode
+): Promise<SettingsActionResult> {
+  if (!ALLOWED_LANGUAGES.includes(language)) {
+    return { ok: false, error: "Invalid language." };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(DEVICE_LANG_COOKIE, language, {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+  });
+
+  if (!isSupabaseConfigured()) {
+    return { ok: true };
+  }
+
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated) {
+    return { ok: false, error: "Please sign in first." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ language })
+    .eq("id", profileRes.profile.id);
+
+  if (error) {
+    return { ok: false, error: "Could not save language." };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/calendar");
+  revalidatePath("/journey");
+  revalidatePath("/photos");
+  revalidatePath("/community");
+  revalidatePath("/settings");
+  revalidatePath("/settings/privacy");
+  revalidatePath("/settings/help");
   return { ok: true };
 }
 

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LoginView } from "@/components/LoginView";
 import { hasPublicLogo } from "@/lib/assets";
+import { getDeviceLanguage } from "@/lib/i18n/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 async function LoginContent({
@@ -8,12 +9,16 @@ async function LoginContent({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, language] = await Promise.all([
+    searchParams,
+    getDeviceLanguage(),
+  ]);
   return (
     <LoginView
       supabaseConfigured={isSupabaseConfigured()}
       errorCode={params.error ?? null}
       hasLogoImage={hasPublicLogo()}
+      language={language}
     />
   );
 }

@@ -4,33 +4,36 @@ import Link from "next/link";
 import { useState } from "react";
 import { GoogleGIcon, LeafSprig } from "@/components/Icons";
 import { NirmanLogo } from "@/components/NirmanLogo";
+import { getTranslations } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+import type { LanguageCode } from "@/types/nirman";
 
 interface LoginViewProps {
   supabaseConfigured: boolean;
   errorCode?: string | null;
   hasLogoImage?: boolean;
+  language?: LanguageCode;
 }
 
 export function LoginView({
   supabaseConfigured,
   errorCode,
   hasLogoImage = false,
+  language = "en",
 }: LoginViewProps) {
+  const t = getTranslations(language);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     errorCode === "auth_failed"
-      ? "Google sign-in could not finish. Please try again."
+      ? t.login.errorAuthFailed
       : errorCode === "missing_env"
-      ? "Supabase environment variables are not set up yet."
+      ? t.login.errorMissingEnv
       : null
   );
 
   async function handleGoogleSignIn() {
     if (!supabaseConfigured) {
-      setError(
-        "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local first, then restart npm run dev."
-      );
+      setError(t.login.errorNeedEnvVars);
       return;
     }
 
@@ -53,7 +56,7 @@ export function LoginView({
         setLoading(false);
       }
     } catch {
-      setError("Could not start Google sign-in. Please check your setup and try again.");
+      setError(t.login.errorStartOauth);
       setLoading(false);
     }
   }
@@ -71,10 +74,10 @@ export function LoginView({
 
           <div className="rounded-3xl bg-card border border-line p-6 shadow-[0_10px_30px_rgba(107,74,50,0.08)]">
             <h2 className="font-serif text-xl font-bold text-mud text-center">
-              Welcome back
+              {t.login.welcomeTitle}
             </h2>
             <p className="mt-2 text-center text-sm leading-relaxed text-ink-muted">
-              Sign in with Google to continue your 12-month journey of books, films, articles, and reflections.
+              {t.login.description}
             </p>
 
             <button
@@ -84,7 +87,7 @@ export function LoginView({
               className="tap-scale mt-6 w-full flex items-center justify-center gap-3 rounded-2xl bg-white border border-line px-4 py-3.5 text-sm font-bold text-ink shadow-xs hover:bg-cream disabled:opacity-60 cursor-pointer"
             >
               <GoogleGIcon className="h-5 w-5" />
-              {loading ? "Opening Google..." : "Continue with Google"}
+              {loading ? t.login.openingGoogle : t.login.continueWithGoogle}
             </button>
 
             {error && (
@@ -95,7 +98,7 @@ export function LoginView({
 
             {!supabaseConfigured && (
               <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-muted">
-                Waiting for Supabase keys in <code className="font-mono">.env.local</code>.
+                {t.login.missingEnvHint} <code className="font-mono">.env.local</code>.
               </p>
             )}
           </div>
@@ -107,11 +110,11 @@ export function LoginView({
               href="/"
               className="inline-block text-xs font-bold text-leaf underline"
             >
-              Preview Home (demo mode)
+              {t.login.previewHome}
             </Link>
           )}
           <p className="text-[11px] text-mud-soft">
-            Rooted in reflection, empathy, and purposeful action.
+            {t.login.footerTagline}
           </p>
         </div>
       </div>

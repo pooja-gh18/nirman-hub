@@ -13,34 +13,71 @@ import {
   SettingsIcon,
   SparkLeafIcon,
 } from "@/components/Icons";
+import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
+import type { LanguageCode } from "@/types/nirman";
+
+export type AppShellPageKey =
+  | "calendar"
+  | "journey"
+  | "photos"
+  | "community"
+  | "settings"
+  | "privacy"
+  | "help";
 
 interface AppShellProps {
   children: ReactNode;
+  pageKey?: AppShellPageKey;
   title?: string;
   subtitle?: string;
   showHeader?: boolean;
   backHref?: string;
   hideBottomNav?: boolean;
+  language?: LanguageCode;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/calendar", label: "Calendar", Icon: CalendarIcon },
-  { href: "/journey", label: "Journey", Icon: JourneyIcon },
-  { href: "/photos", label: "Photos", Icon: PhotosIcon },
-  { href: "/settings", label: "Settings", Icon: SettingsIcon },
-];
-
-export function AppShell({
+function AppShellInner({
   children,
-  title = "NIRMAN",
+  pageKey,
+  title,
   subtitle,
   showHeader = true,
   backHref,
   hideBottomNav = false,
-}: AppShellProps) {
+}: Omit<AppShellProps, "language">) {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const isCommunityActive = pathname === "/community";
+
+  const resolvedTitle = (() => {
+    if (pageKey === "calendar") return t.calendar.pageTitle;
+    if (pageKey === "journey") return t.journey.pageTitle;
+    if (pageKey === "photos") return t.photos.pageTitle;
+    if (pageKey === "community") return t.community.pageTitle;
+    if (pageKey === "settings") return t.settings.pageTitle;
+    if (pageKey === "privacy") return t.privacy.pageTitle;
+    if (pageKey === "help") return t.help.pageTitle;
+    return title ?? t.common.brand;
+  })();
+
+  const resolvedSubtitle = (() => {
+    if (pageKey === "calendar") return t.calendar.pageSubtitle;
+    if (pageKey === "journey") return t.journey.pageSubtitle;
+    if (pageKey === "photos") return t.photos.pageSubtitle;
+    if (pageKey === "community") return t.community.pageSubtitle;
+    if (pageKey === "settings") return t.settings.pageSubtitle;
+    if (pageKey === "privacy") return t.privacy.pageSubtitle;
+    if (pageKey === "help") return t.help.pageSubtitle;
+    return subtitle;
+  })();
+
+  const navItems = [
+    { href: "/", label: t.nav.home, Icon: HomeIcon },
+    { href: "/calendar", label: t.nav.calendar, Icon: CalendarIcon },
+    { href: "/journey", label: t.nav.journey, Icon: JourneyIcon },
+    { href: "/photos", label: t.nav.photos, Icon: PhotosIcon },
+    { href: "/settings", label: t.nav.settings, Icon: SettingsIcon },
+  ];
 
   return (
     <div className="min-h-dvh w-full bg-cream-dark flex justify-center">
@@ -51,7 +88,7 @@ export function AppShell({
               {backHref ? (
                 <Link
                   href={backHref}
-                  aria-label="Go back"
+                  aria-label={t.common.goBack}
                   className="tap-scale inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card border border-line text-mud hover:bg-leaf-pale"
                 >
                   <ChevronLeftIcon className="h-5 w-5" />
@@ -63,11 +100,11 @@ export function AppShell({
               )}
               <div className="min-w-0">
                 <h1 className="font-serif text-[17px] font-semibold leading-tight text-mud truncate">
-                  {title}
+                  {resolvedTitle}
                 </h1>
-                {subtitle && (
+                {resolvedSubtitle && (
                   <p className="text-[11px] font-medium text-ink-muted truncate">
-                    {subtitle}
+                    {resolvedSubtitle}
                   </p>
                 )}
               </div>
@@ -75,8 +112,8 @@ export function AppShell({
 
             <Link
               href="/community"
-              aria-label="Community"
-              title="Community (Coming Soon)"
+              aria-label={t.nav.community}
+              title={t.nav.communityComingSoon}
               className={`tap-scale inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
                 isCommunityActive
                   ? "bg-leaf text-cream border-leaf"
@@ -92,11 +129,11 @@ export function AppShell({
 
         {!hideBottomNav && (
           <nav
-            aria-label="Main navigation"
+            aria-label={t.nav.mainAriaLabel}
             className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[430px] bg-card/95 backdrop-blur-md border-t border-line px-2 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
           >
             <ul className="grid grid-cols-5 gap-1">
-              {NAV_ITEMS.map(({ href, label, Icon }) => {
+              {navItems.map(({ href, label, Icon }) => {
                 const isActive =
                   href === "/" ? pathname === "/" : pathname.startsWith(href);
                 return (
@@ -126,5 +163,13 @@ export function AppShell({
         )}
       </div>
     </div>
+  );
+}
+
+export function AppShell({ language = "en", ...rest }: AppShellProps) {
+  return (
+    <LanguageProvider initialLanguage={language}>
+      <AppShellInner {...rest} />
+    </LanguageProvider>
   );
 }

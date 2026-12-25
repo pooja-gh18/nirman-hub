@@ -16,8 +16,8 @@
   --color-ink: #2f2318;
   --color-ink-muted: #6f5b49;
   --color-line: #e2d6c3;
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), var(--font-devanagari), ui-serif, Georgia, serif;
 }
 
 :root {
@@ -28,7 +28,7 @@ html,
 body {
   background-color: #ede5d5;
   color: #2f2318;
-  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-jakarta), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
