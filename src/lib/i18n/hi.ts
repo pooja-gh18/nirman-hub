@@ -266,6 +266,7 @@ const hi: Translations = {
     removeMember: "हटाएं",
     messagePlaceholder: "संदेश लिखें...",
     sendBtn: "भेजें",
+    newMessageBtn: "नया संदेश ↓",
     noMessages: "अभी कोई संदेश नहीं है। नमस्ते कहकर शुरुआत करें!",
     deleteMsg: "संदेश हटाएं",
     reportMsg: "रिपोर्ट करें",

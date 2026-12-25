@@ -265,6 +265,7 @@ const en = {
     removeMember: "Remove",
     messagePlaceholder: "Write a message...",
     sendBtn: "Send",
+    newMessageBtn: "New message ↓",
     noMessages: "No messages yet. Say hello to your group!",
     deleteMsg: "Delete message",
     reportMsg: "Report",

@@ -266,6 +266,7 @@ const mr: Translations = {
     removeMember: "काढा",
     messagePlaceholder: "संदेश लिहा...",
     sendBtn: "पाठवा",
+    newMessageBtn: "नवीन संदेश ↓",
     noMessages: "अजून कोणताही संदेश नाही. नमस्कार म्हणून सुरुवात करा!",
     deleteMsg: "संदेश हटवा",
     reportMsg: "तक्रार करा",

@@ -84,7 +84,33 @@ export function CommunityChatView({
   const [reportReason, setReportReason] = useState("");
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const memberMapRef = useRef<Map<string, BatchmateProfile>>(new Map());
+  const isNearBottomRef = useRef(true);
+  const shouldForceScrollRef = useRef(false);
+  const hasScrolledInitialRef = useRef(false);
+
+  const [hasNewMessage, setHasNewMessage] = useState(false);
+
+  function checkIsNearBottom(): boolean {
+    const el = listRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  }
+
+  function scrollToBottom(behavior: ScrollBehavior = "smooth") {
+    bottomRef.current?.scrollIntoView({ behavior, block: "end" });
+    isNearBottomRef.current = true;
+    setHasNewMessage(false);
+  }
+
+  function handleListScroll() {
+    const near = checkIsNearBottom();
+    isNearBottomRef.current = near;
+    if (near) {
+      setHasNewMessage(false);
+    }
+  }
 
   const memberMap = useMemo(() => {
     const map = new Map<string, BatchmateProfile>();
@@ -135,8 +161,14 @@ export function CommunityChatView({
               created_at: string;
             };
             const sender = memberMapRef.current.get(row.sender_id);
+            const isOwnMsg = row.sender_id === userId;
             setMessages((prev) => {
               if (prev.some((m) => m.id === row.id)) return prev;
+              if (isOwnMsg || isNearBottomRef.current) {
+                shouldForceScrollRef.current = true;
+              } else {
+                setHasNewMessage(true);
+              }
               return [
                 ...prev,
                 {
@@ -148,7 +180,7 @@ export function CommunityChatView({
                   senderInitials: sender?.initials ?? "NY",
                   content: row.content,
                   createdAt: row.created_at,
-                  isOwn: row.sender_id === userId,
+                  isOwn: isOwnMsg,
                 },
               ];
             });
@@ -192,9 +224,36 @@ export function CommunityChatView({
     };
   }, [group.id, userId]);
 
+  // Open at the latest message immediately on mount
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (!hasScrolledInitialRef.current) {
+      hasScrolledInitialRef.current = true;
+      bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+      isNearBottomRef.current = true;
+    }
+  }, []);
+
+  // Scroll smoothly only when requested (own send or incoming while near bottom)
+  useEffect(() => {
+    if (shouldForceScrollRef.current) {
+      shouldForceScrollRef.current = false;
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      isNearBottomRef.current = true;
+    }
   }, [messages.length]);
+
+  // Keep the latest message visible when the mobile keyboard opens/resizes viewport
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function handleResize() {
+      if (isNearBottomRef.current) {
+        bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+      }
+    }
+    vv.addEventListener("resize", handleResize);
+    return () => vv.removeEventListener("resize", handleResize);
+  }, []);
 
   function handleSend(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -202,6 +261,8 @@ export function CommunityChatView({
     if (!content) return;
     setFeedback(null);
     setDraft("");
+    shouldForceScrollRef.current = true;
+    scrollToBottom("smooth");
 
     startTransition(async () => {
       const res = await sendMessageAction({
@@ -309,9 +370,9 @@ export function CommunityChatView({
   }
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-64px)]">
+    <div className="flex flex-col h-dvh overflow-hidden">
       {/* Group header bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 py-2.5 bg-card border-b border-line">
+      <div className="shrink-0 z-20 flex items-center justify-between gap-2 px-4 py-2.5 bg-card border-b border-line">
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href="/community"
@@ -344,7 +405,7 @@ export function CommunityChatView({
 
       {feedback && (
         <div
-          className={`mx-4 mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
+          className={`shrink-0 mx-4 mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
             feedback.type === "ok"
               ? "bg-leaf-pale border-leaf-light text-leaf-dark"
               : "bg-pending-soft border-pending/40 text-pending"
@@ -354,8 +415,13 @@ export function CommunityChatView({
         </div>
       )}
 
-      {/* Messages area */}
-      <div className="flex-1 px-4 py-4 space-y-3 overflow-y-auto pb-24">
+      {/* Messages area wrapper with floating "New message" pill */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={listRef}
+          onScroll={handleListScroll}
+          className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3"
+        >
         {messages.length === 0 ? (
           <p className="py-12 text-center text-xs text-ink-muted">
             {t.community.noMessages}
@@ -419,17 +485,33 @@ export function CommunityChatView({
           ))
         )}
         <div ref={bottomRef} />
+        </div>
+
+        {hasNewMessage && (
+          <button
+            type="button"
+            onClick={() => scrollToBottom("smooth")}
+            className="tap-scale absolute bottom-3 left-1/2 -translate-x-1/2 z-20 rounded-full bg-leaf text-cream px-3.5 py-1.5 text-xs font-bold shadow-md border border-card cursor-pointer"
+          >
+            {t.community.newMessageBtn}
+          </button>
+        )}
       </div>
 
       {/* Composer */}
       <form
         onSubmit={handleSend}
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[430px] bg-card/95 backdrop-blur-md border-t border-line px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center gap-2"
+        className="shrink-0 z-30 w-full bg-card/95 backdrop-blur-md border-t border-line px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center gap-2"
       >
         <input
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onFocus={() => {
+            if (isNearBottomRef.current) {
+              setTimeout(() => scrollToBottom("auto"), 120);
+            }
+          }}
           placeholder={t.community.messagePlaceholder}
           maxLength={1000}
           className="flex-1 rounded-full bg-cream border border-line px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
