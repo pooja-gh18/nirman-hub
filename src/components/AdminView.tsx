@@ -8,6 +8,7 @@ import {
   removePreworkshopItemAction,
   updateBatchAction,
 } from "@/app/actions/admin";
+import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
 import {
   ArticleIcon,
   AwardIcon,
@@ -27,6 +28,7 @@ import type {
   AdminBatchSummary,
   AdminPreworkshopItem,
   AdminYouthProgress,
+  BatchPhotoItem,
   ResourceItem,
   ResourceType,
 } from "@/types/nirman";
@@ -36,6 +38,9 @@ interface AdminViewProps {
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
+  batchPhotos: BatchPhotoItem[];
+  adminUserId: string;
+  todayIST: string;
   resources: ResourceItem[];
 }
 
@@ -67,6 +72,9 @@ export function AdminView({
   selectedBatchId,
   preworkshopItems,
   youthProgress,
+  batchPhotos,
+  adminUserId,
+  todayIST,
   resources,
 }: AdminViewProps) {
   const router = useRouter();
@@ -503,6 +511,19 @@ export function AdminView({
             )}
           </div>
         </section>
+      )}
+
+      {/* 4. Batch Photo Memories (upload & moderate) */}
+      {activeBatch && (
+        <BatchPhotosPanel
+          batchId={activeBatch.batchId}
+          batchName={activeBatch.batchName}
+          userId={adminUserId}
+          workshop1Date={activeBatch.workshop1Date}
+          canUploadAndView={true}
+          photos={batchPhotos}
+          isAdminMode={true}
+        />
       )}
 
       {/* Create / Edit Batch Modal */}

@@ -1,11 +1,14 @@
 import { io } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
+import { getTodayIST } from "@/lib/dates";
+import { getAdminBatchPhotos } from "@/lib/photos";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type {
   AdminBatchSummary,
   AdminPreworkshopItem,
   AdminYouthProgress,
+  BatchPhotoItem,
   LanguageCode,
   ResourceItem,
   ResourceType,
@@ -15,10 +18,13 @@ export interface AdminDashboardData {
   configured: boolean;
   authenticated: boolean;
   isAdmin: boolean;
+  adminUserId: string;
+  todayIST: string;
   batches: AdminBatchSummary[];
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
+  batchPhotos: BatchPhotoItem[];
   resources: ResourceItem[];
 }
 
@@ -46,15 +52,19 @@ function unwrapResource(rel: unknown): JoinedResource | null {
 export async function getAdminDashboardData(
   requestedBatchId?: string | null
 ): Promise<AdminDashboardData> {
+  const todayIST = getTodayIST();
   if (!isSupabaseConfigured()) {
     return {
       configured: false,
       authenticated: false,
       isAdmin: false,
+      adminUserId: "",
+      todayIST,
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      batchPhotos: [],
       resources: [],
     };
   }
@@ -67,10 +77,13 @@ export async function getAdminDashboardData(
       configured: true,
       authenticated: false,
       isAdmin: false,
+      adminUserId: "",
+      todayIST,
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      batchPhotos: [],
       resources: [],
     };
   }
@@ -80,10 +93,13 @@ export async function getAdminDashboardData(
       configured: true,
       authenticated: true,
       isAdmin: false,
+      adminUserId: profileRes.profile.id,
+      todayIST,
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      batchPhotos: [],
       resources: [],
     };
   }
@@ -134,9 +150,10 @@ export async function getAdminDashboardData(
 
   let preworkshopItems: AdminPreworkshopItem[] = [];
   let youthProgress: AdminYouthProgress[] = [];
+  let batchPhotos: BatchPhotoItem[] = [];
 
   if (selectedBatchId) {
-    const [preRes, youthRes] = await Promise.all([
+    const [preRes, youthRes, photosRes] = await Promise.all([
       supabase
         .from("preworkshop_items")
         .select(
@@ -148,7 +165,9 @@ export async function getAdminDashboardData(
       supabase.rpc("admin_get_youth_progress", {
         p_batch_id: selectedBatchId,
       }),
+      getAdminBatchPhotos(selectedBatchId, profileRes.profile.id),
     ]);
+    batchPhotos = photosRes;
 
     preworkshopItems = (preRes.data ?? [])
       .map((row) => {
@@ -213,10 +232,13 @@ export async function getAdminDashboardData(
     configured: true,
     authenticated: true,
     isAdmin: true,
+    adminUserId: profileRes.profile.id,
+    todayIST,
     batches,
     selectedBatchId,
     preworkshopItems,
     youthProgress,
+    batchPhotos,
     resources,
   };
 }

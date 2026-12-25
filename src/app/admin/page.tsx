@@ -25,6 +25,9 @@ async function AdminContent({
       selectedBatchId={data.selectedBatchId}
       preworkshopItems={data.preworkshopItems}
       youthProgress={data.youthProgress}
+      batchPhotos={data.batchPhotos}
+      adminUserId={data.adminUserId}
+      todayIST={data.todayIST}
       resources={data.resources}
     />
   );

@@ -1,28 +1,37 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { ComingSoonView } from "@/components/ComingSoonView";
-import { getCurrentProfileResult } from "@/lib/auth";
+import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
+import { getYouthPhotosData } from "@/lib/photos";
 
 async function PhotosContent() {
-  const result = await getCurrentProfileResult();
+  const data = await getYouthPhotosData();
 
-  if (result.configured && !result.authenticated) {
+  if (data.configured && !data.authenticated) {
     redirect("/login");
   }
-  if (result.configured && result.authenticated && result.profile.role === "admin") {
+  if (data.configured && data.authenticated && data.isAdmin) {
     redirect("/admin");
   }
-  if (result.configured && result.authenticated && !result.setupCompleted) {
+  if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
   }
 
-  return <ComingSoonView variant="photos" />;
+  return (
+    <BatchPhotosPanel
+      batchId={data.batchId}
+      batchName={data.batchName}
+      userId={data.userId}
+      workshop1Date={data.workshop1Date}
+      canUploadAndView={data.canUploadAndView}
+      photos={data.photos}
+    />
+  );
 }
 
 export default function PhotosPage() {
   return (
-    <AppShell title="Photo Memories" subtitle="Coming soon">
+    <AppShell title="Photo Memories" subtitle="Batch gallery">
       <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
         <PhotosContent />
       </Suspense>

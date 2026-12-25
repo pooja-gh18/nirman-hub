@@ -135,3 +135,16 @@ export interface AdminYouthProgress {
   videosCount: number;
   hasWrittenLetter: boolean;
 }
+
+export interface BatchPhotoItem {
+  id: string;
+  batchId: string;
+  userId: string;
+  uploaderName: string;
+  storagePath: string;
+  signedUrl: string;
+  caption: string | null;
+  fileSize: number;
+  createdAt: string;
+  canDelete: boolean;
+}
