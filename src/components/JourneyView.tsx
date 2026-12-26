@@ -64,29 +64,85 @@ export function JourneyView({
   const [letterError, setLetterError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
+  const [bottomSpacerPx, setBottomSpacerPx] = useState<number | null>(null);
 
   useEffect(() => {
+    const prevRestoration =
+      typeof window !== "undefined" && "scrollRestoration" in window.history
+        ? window.history.scrollRestoration
+        : null;
+    if (prevRestoration !== null) {
+      window.history.scrollRestoration = "manual";
+    }
+
+    const measureTabBar = () => {
+      const nav = document.querySelector<HTMLElement>('nav[class*="fixed"]');
+      if (nav && nav.offsetParent !== null) {
+        // Rendered nav height already includes safe-area bottom padding
+        setBottomSpacerPx(Math.ceil(nav.getBoundingClientRect().height) + 12);
+      } else {
+        setBottomSpacerPx(null);
+      }
+    };
+
+    measureTabBar();
+
+    let stopped = false;
     const scrollToEnd = () => {
-      const target = Math.max(
-        document.documentElement.scrollHeight,
-        document.body.scrollHeight
-      );
-      window.scrollTo({ top: target, behavior: "auto" });
+      if (stopped) return;
       bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
     };
 
+    const stopAutoScroll = () => {
+      if (stopped) return;
+      stopped = true;
+      observer?.disconnect();
+      window.clearTimeout(stopTimer);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("touchstart", stopAutoScroll);
+      window.removeEventListener("wheel", stopAutoScroll);
+      window.removeEventListener("pointerdown", stopAutoScroll);
+    };
+
+    window.addEventListener("touchstart", stopAutoScroll, { passive: true });
+    window.addEventListener("wheel", stopAutoScroll, { passive: true });
+    window.addEventListener("pointerdown", stopAutoScroll, { passive: true });
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && sceneRef.current) {
+      observer = new ResizeObserver(() => {
+        if (!stopped) scrollToEnd();
+      });
+      observer.observe(sceneRef.current);
+    }
+
+    // Immediate + post-layout + delayed passes (handles Next.js navigation scroll-to-top)
     scrollToEnd();
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
       scrollToEnd();
       raf2 = requestAnimationFrame(scrollToEnd);
     });
-    const timer = window.setTimeout(scrollToEnd, 150);
+    const t1 = window.setTimeout(scrollToEnd, 120);
+    const t2 = window.setTimeout(scrollToEnd, 350);
+    const stopTimer = window.setTimeout(stopAutoScroll, 1000);
 
     return () => {
+      stopped = true;
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
-      window.clearTimeout(timer);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(stopTimer);
+      observer?.disconnect();
+      window.removeEventListener("touchstart", stopAutoScroll);
+      window.removeEventListener("wheel", stopAutoScroll);
+      window.removeEventListener("pointerdown", stopAutoScroll);
+      if (prevRestoration !== null) {
+        window.history.scrollRestoration = prevRestoration;
+      }
     };
   }, []);
 
@@ -142,7 +198,7 @@ export function JourneyView({
         };
 
   return (
-    <div className="px-0 md:px-6 lg:px-8 pt-2 md:pt-4 lg:pt-6 pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-6 w-full max-w-[926px] mx-auto">
+    <div className="px-0 md:px-6 lg:px-8 pt-2 md:pt-4 lg:pt-6 pb-0 md:pb-6 w-full max-w-[926px] mx-auto">
       {/* Sticky Saved / Active / Milestone legend bar */}
       <div className="sticky top-[62px] lg:top-[68px] z-30 mx-3 md:mx-0 mb-2 md:mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line border-b-2 border-b-[#D4C3A8] px-3.5 py-2 md:py-2.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted shadow-[0_6px_16px_rgba(107,74,50,0.12)]">
         <span className="inline-flex items-center gap-1.5">
@@ -167,7 +223,10 @@ export function JourneyView({
 
       {/* Full-width scene: taller 890:2400 on phones, 890:1780 on tablet/laptop */}
       <div className="relative w-full overflow-hidden md:rounded-3xl md:border md:border-line md:shadow-[0_14px_34px_rgba(107,74,50,0.16)] bg-[#DCE9C8]">
-        <div className="relative w-full aspect-[890/2400] md:aspect-[890/1780]">
+        <div
+          ref={sceneRef}
+          className="relative w-full aspect-[890/2400] md:aspect-[890/1780]"
+        >
           {/* Background illustration stretched vertically on phones to fill 890:2400 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -444,8 +503,19 @@ export function JourneyView({
         </div>
       </div>
 
-      {/* Anchor for opening Journey scrolled to the start (bottom) */}
-      <div ref={bottomRef} className="h-0" aria-hidden="true" />
+      {/* Phone bottom spacer matching landscape green: real tab bar height + safe area + 12px */}
+      <div
+        className="md:hidden w-full bg-[#DCE9C8]"
+        style={{
+          height: bottomSpacerPx
+            ? `${bottomSpacerPx}px`
+            : "calc(78px + env(safe-area-inset-bottom))",
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Anchor placed AFTER the spacer so scrolling to it reveals the full Pre-workshop card */}
+      <div ref={bottomRef} aria-hidden="true" />
 
       {modal && (
         <div
