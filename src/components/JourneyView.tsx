@@ -8,7 +8,6 @@ import {
   CloseIcon,
   LockIcon,
   SparkLeafIcon,
-  TreeIllustration,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
 import { formatLongDate } from "@/lib/dates";
@@ -43,6 +42,16 @@ type ModalPayload =
     }
   | { kind: "letter" };
 
+const CANVAS_W = 890;
+const CANVAS_H = 1780;
+
+const pctX = (x: number) => `${((x / CANVAS_W) * 100).toFixed(4)}%`;
+const pctY = (y: number) => `${((y / CANVAS_H) * 100).toFixed(4)}%`;
+
+// Soft raised 3D clay/card styles
+const CARD_3D_BASE =
+  "border-b-[3px] transition-all duration-150 active:translate-y-[2px] active:border-b";
+
 export function JourneyView({
   months,
   preworkshopSummary,
@@ -59,8 +68,6 @@ export function JourneyView({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
   }, []);
-
-  const reversedMonths = [...months].reverse();
 
   function handleSubmitLetter() {
     setLetterError(null);
@@ -81,13 +88,17 @@ export function JourneyView({
       ? {
           label: t.journey.letterWriteNow,
           sub: t.journey.letterOneTimeSeal,
-          tone: "text-leaf",
+          tone: "text-leaf-dark",
+          cardStyle:
+            "bg-[#F3FAF0] border-[#8CC077] border-b-[#3F6B35] shadow-[0_6px_14px_rgba(63,107,53,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]",
         }
       : letter.status === "unlocked"
       ? {
           label: t.journey.letterUnlocked,
           sub: t.journey.letterTapToRead,
-          tone: "text-leaf",
+          tone: "text-leaf-dark",
+          cardStyle:
+            "bg-[#F3FAF0] border-[#8CC077] border-b-[#3F6B35] shadow-[0_6px_14px_rgba(63,107,53,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]",
         }
       : letter.status === "sealed_until_w2"
       ? {
@@ -96,6 +107,8 @@ export function JourneyView({
             date: formatLongDate(letter.workshop2Date),
           }),
           tone: "text-pending",
+          cardStyle:
+            "bg-[#FFF9EE] border-[#E8C89B] border-b-[#B5824C] shadow-[0_6px_14px_rgba(107,74,50,0.22),inset_0_1px_0_rgba(255,255,255,0.95)]",
         }
       : {
           label: t.journey.letterLocked,
@@ -103,341 +116,315 @@ export function JourneyView({
             date: formatLongDate(letter.workshop1Date),
           }),
           tone: "text-mud-soft",
+          cardStyle:
+            "bg-[#FFFDF8] border-[#DFD2BD] border-b-[#B9A486] shadow-[0_6px_14px_rgba(107,74,50,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]",
         };
 
   return (
-    <div className="px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-6 max-w-3xl mx-auto">
-      <div className="sticky top-[62px] lg:top-[68px] z-20 mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line px-3.5 py-2.5 flex items-center justify-between text-[11px] font-medium text-ink-muted shadow-xs">
+    <div className="px-0 sm:px-4 md:px-6 lg:px-8 pt-3 sm:pt-4 lg:pt-6 pb-6 w-full max-w-[926px] mx-auto">
+      {/* Sticky Saved / Active / Milestone legend bar */}
+      <div className="sticky top-[62px] lg:top-[68px] z-30 mx-3 sm:mx-0 mb-3 sm:mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line border-b-2 border-b-[#D4C3A8] px-3.5 py-2.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted shadow-[0_6px_16px_rgba(107,74,50,0.12)]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px]">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px] shadow-[0_2px_0_#284721]">
             R
           </span>
           {t.journey.legendSaved}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-pending text-cream font-bold text-[10px]">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-pending text-cream font-bold text-[10px] shadow-[0_2px_0_#B46316]">
             R
           </span>
           {t.journey.legendActive}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-cream-dark border border-mud-soft text-mud font-bold text-[9px]">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FDE172] border border-[#D4A71E] text-[#5B3B0A] font-bold text-[9px] shadow-[0_2px_0_#B78A10]">
             1.0
           </span>
           {t.journey.legendMilestone}
         </span>
       </div>
 
-      <div className="relative rounded-3xl bg-gradient-to-b from-[#E8F1DC] via-[#F4EFE2] to-[#EDE2CF] border border-line overflow-hidden py-6 px-3 shadow-[inset_0_0_24px_rgba(107,74,50,0.06)]">
-        <svg
-          viewBox="0 0 360 1320"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          aria-hidden="true"
+      {/* Outer crop frame: crops empty sides on narrow phones with zero sideways scroll */}
+      <div className="relative w-full overflow-hidden sm:rounded-3xl sm:border sm:border-line sm:shadow-[0_14px_34px_rgba(107,74,50,0.16)] bg-[#DCE9C8]">
+        <div
+          className="relative left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 w-[620px] sm:w-full"
+          style={{ aspectRatio: "890 / 1780" }}
         >
-          <path
-            d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
-            fill="none"
-            stroke="#C9B79B"
-            strokeWidth="44"
-            strokeLinecap="round"
-            opacity="0.65"
+          {/* Background illustration containing the 3D path & scenery */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/journey/journey-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
           />
-          <path
-            d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
-            fill="none"
-            stroke="#6B4A32"
-            strokeWidth="30"
-            strokeLinecap="round"
-            opacity="0.22"
-          />
-          {/* Warm cream trail surface */}
-          <path
-            d="M180 1290 C 90 1240, 270 1160, 180 1090 C 80 1010, 280 940, 180 860 C 80 780, 280 700, 180 620 C 80 540, 280 460, 180 380 C 80 300, 280 220, 180 140 C 120 85, 220 45, 180 10"
-            fill="none"
-            stroke="#F7F2E8"
-            strokeWidth="22"
-            strokeLinecap="round"
-          />
-        </svg>
 
-        <div className="relative z-10 flex flex-col gap-5">
-          {/* TOP MILESTONE: Workshop 2.0 */}
-          <div className="relative flex flex-col items-center py-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-leaf-dark mb-1">
+          {/* "Keep growing" label: centre x 445, y 50 */}
+          <div
+            className="absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+            style={{ left: pctX(445), top: pctY(50) }}
+          >
+            <span className="inline-flex items-center gap-1 rounded-full bg-card/90 backdrop-blur-xs border border-line border-b-2 border-b-[#C9B79B] px-3 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] text-leaf-dark shadow-[0_4px_10px_rgba(47,82,39,0.16)]">
               ∞ {t.journey.keepGrowing}
             </span>
-            <div className="relative flex items-center justify-center w-full">
-              <TreeIllustration
-                variant={0}
-                className="w-12 h-14 absolute left-3 top-0 opacity-90"
-              />
-              <div className="h-20 w-20 rounded-full bg-card border-4 border-leaf shadow-md flex flex-col items-center justify-center">
-                <span className="font-serif text-xl font-bold text-leaf-dark leading-none">
+          </div>
+
+          {/* 2.0 Workshop House: x 361, y 62, size 210x158 */}
+          <div
+            className="absolute z-10"
+            style={{
+              left: pctX(361),
+              top: pctY(62),
+              width: pctX(210),
+              height: pctY(158),
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/journey/workshop-house.png"
+              alt={`2.0 ${t.journey.workshopLabel}`}
+              className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
+            />
+            <div
+              className="pointer-events-none absolute [container-type:size] flex items-center justify-center"
+              style={{ left: "29%", top: "20%", width: "31%", height: "24%" }}
+            >
+              <div className="h-full w-full rounded-[14cqh] bg-gradient-to-b from-[#FFE680] to-[#F3C132] border border-[#C99614] border-b-[2px] border-b-[#A17408] flex flex-col items-center justify-center text-center leading-none overflow-hidden px-[4cqw] shadow-[0_2px_6px_rgba(74,47,5,0.28)]">
+                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none">
                   2.0
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-wider text-mud-soft mt-0.5">
+                <span className="font-extrabold uppercase tracking-[0.04em] text-[#4A2F05] text-[20cqh] leading-tight whitespace-nowrap">
                   {t.journey.workshopLabel}
                 </span>
               </div>
-              <TreeIllustration
-                variant={1}
-                className="w-11 h-13 absolute right-4 top-1 opacity-90"
-              />
             </div>
-            <p className="mt-2 rounded-full bg-card/90 border border-line px-3 py-0.5 text-[11px] font-semibold text-mud">
+          </div>
+
+          {/* Unlock-date pill below 2.0 house at y 228 */}
+          <div
+            className="absolute z-10 -translate-x-1/2 whitespace-nowrap"
+            style={{ left: pctX(466), top: pctY(228) }}
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-card/95 border border-line border-b-2 border-b-[#C9B79B] px-3 py-1 text-[10px] sm:text-xs font-bold text-mud shadow-[0_5px_12px_rgba(107,74,50,0.18)]">
+              <LockIcon className="h-3 w-3 text-leaf shrink-0" />
               {letter.status === "unlocked"
                 ? t.journey.letterUnlockedBanner
                 : fmt(t.journey.letterUnlocksBanner, {
                     date: formatLongDate(letter.workshop2Date),
                   })}
-            </p>
+            </span>
           </div>
 
-          <div className="flex flex-col gap-4">
-            {reversedMonths.map((month, idx) => {
-              const isLeft = month.monthNumber % 2 === 1;
-              const isCurrent = month.status === "current";
-              const isCompleted = month.status === "completed";
-              const hasReflections = (month.reflections?.length ?? 0) > 0;
-              const showTree = idx % 3 === 1;
-              const treeVariant = (idx % 3) as 0 | 1 | 2;
-              const monthLabel = fmt(t.journey.monthLabel, {
-                n: month.monthNumber,
+          {/* 12 Month Markers: odd node centre x=385 (card left), even x=505 (card right) */}
+          {months.map((month) => {
+            const isOdd = month.monthNumber % 2 === 1;
+            const nodeX = isOdd ? 385 : 505;
+            const nodeY = 1430 - (month.monthNumber - 1) * 100;
+            const isCurrent = month.status === "current";
+            const isCompleted = month.status === "completed";
+            const hasReflections = (month.reflections?.length ?? 0) > 0;
+            const monthLabel = fmt(t.journey.monthLabel, {
+              n: month.monthNumber,
+            });
+
+            const nodeClasses =
+              isCompleted || hasReflections
+                ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35] border-[#284721] text-cream shadow-[0_5px_10px_rgba(40,71,33,0.34),inset_0_1px_0_rgba(255,255,255,0.35)]"
+                : isCurrent
+                ? "bg-gradient-to-b from-[#F59F47] to-[#E8892B] border-[#B46316] text-cream ring-4 ring-pending/25 shadow-[0_5px_12px_rgba(180,99,22,0.36),inset_0_1px_0_rgba(255,255,255,0.4)]"
+                : "bg-gradient-to-b from-[#FFFDF8] to-[#EFE6D6] border-[#C5B194] text-mud shadow-[0_4px_9px_rgba(107,74,50,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]";
+
+            const flagClasses =
+              isCompleted || hasReflections
+                ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35] border-b-2 border-[#284721] text-cream"
+                : isCurrent
+                ? "bg-gradient-to-b from-[#F59F47] to-[#E8892B] border-b-2 border-[#B46316] text-cream"
+                : "bg-[#EFE6D6] border-b-2 border-[#C5B194] text-mud-soft";
+
+            const cardClasses =
+              isCompleted || hasReflections
+                ? "bg-[#F6FBF3]/95 border-[#A8C686] border-b-[#3F6B35]"
+                : isCurrent
+                ? "bg-[#FFF9F0]/95 border-[#F2C18B] border-b-[#E8892B]"
+                : "bg-[#FFFDF8]/95 border-[#DFD2BD] border-b-[#BFA98A]";
+
+            const openMonthModal = () =>
+              setModal({
+                kind: "reflection",
+                title: `${monthLabel}: ${month.calendarLabel}`,
+                subtitle: fmt(t.journey.completedSlashTotal, {
+                  done: month.completedCount,
+                  total: month.totalCount,
+                }),
+                note: month.reflectionNote ?? month.reflectionPrompt,
+                status: hasReflections
+                  ? fmt(
+                      month.completedCount === 1
+                        ? t.journey.savedReflectionsSingular
+                        : t.journey.savedReflectionsPlural,
+                      { count: month.completedCount }
+                    )
+                  : isCurrent
+                  ? t.journey.activeMonthNoReflections
+                  : t.journey.upcomingMonth,
+                entries: month.reflections,
               });
 
-              const flagClasses =
-                isCompleted || hasReflections
-                  ? "bg-leaf text-cream border-leaf-dark"
-                  : isCurrent
-                  ? "bg-pending text-cream border-pending shadow-sm"
-                  : "bg-card text-mud-soft border-line";
-
-              const openMonthModal = () =>
-                setModal({
-                  kind: "reflection",
-                  title: `${monthLabel}: ${month.calendarLabel}`,
-                  subtitle: fmt(t.journey.completedSlashTotal, {
-                    done: month.completedCount,
-                    total: month.totalCount,
-                  }),
-                  note: month.reflectionNote ?? month.reflectionPrompt,
-                  status: hasReflections
-                    ? fmt(
-                        month.completedCount === 1
-                          ? t.journey.savedReflectionsSingular
-                          : t.journey.savedReflectionsPlural,
-                        { count: month.completedCount }
-                      )
-                    : isCurrent
-                    ? t.journey.activeMonthNoReflections
-                    : t.journey.upcomingMonth,
-                  entries: month.reflections,
-                });
-
-              return (
-                <div
-                  key={month.monthNumber}
-                  className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-[62px]"
-                >
-                  <div className="flex items-center justify-end pr-1">
-                    {isLeft ? (
-                      <button
-                        type="button"
-                        onClick={openMonthModal}
-                        className="tap-scale group flex items-center gap-2 rounded-2xl bg-card/95 border border-line px-2.5 py-1.5 shadow-xs hover:border-leaf-light cursor-pointer"
-                      >
-                        <div className="text-right">
-                          <p className="text-[11px] font-bold text-mud leading-tight">
-                            {monthLabel}
-                          </p>
-                          <p className="text-[9.5px] text-ink-muted leading-tight">
-                            {month.calendarLabel}
-                          </p>
-                        </div>
-                        <span
-                          title={t.journey.openFlagTitle}
-                          className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-serif text-sm font-bold ${flagClasses}`}
-                        >
-                          R
-                          <span
-                            className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-2 w-0.5 ${
-                              isCompleted || hasReflections
-                                ? "bg-leaf-dark"
-                                : isCurrent
-                                ? "bg-pending"
-                                : "bg-mud-soft/40"
-                            }`}
-                          />
-                        </span>
-                      </button>
-                    ) : showTree ? (
-                      <TreeIllustration
-                        variant={treeVariant}
-                        className="w-11 h-12 mr-2 opacity-90"
-                      />
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center justify-center">
-                    <span
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full border-2 text-[10px] font-bold shadow-xs ${
-                        isCompleted
-                          ? "bg-leaf border-card text-cream"
-                          : isCurrent
-                          ? "bg-pending border-card text-cream ring-4 ring-pending/20"
-                          : "bg-cream border-mud-soft/40 text-mud-soft"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <CheckIcon className="h-3.5 w-3.5" />
-                      ) : (
-                        month.monthNumber
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-start pl-1">
-                    {!isLeft ? (
-                      <button
-                        type="button"
-                        onClick={openMonthModal}
-                        className="tap-scale group flex items-center gap-2 rounded-2xl bg-card/95 border border-line px-2.5 py-1.5 shadow-xs hover:border-leaf-light cursor-pointer"
-                      >
-                        <span
-                          title={t.journey.openFlagTitle}
-                          className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-serif text-sm font-bold ${flagClasses}`}
-                        >
-                          R
-                          <span
-                            className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-2 w-0.5 ${
-                              isCompleted || hasReflections
-                                ? "bg-leaf-dark"
-                                : isCurrent
-                                ? "bg-pending"
-                                : "bg-mud-soft/40"
-                            }`}
-                          />
-                        </span>
-                        <div className="text-left">
-                          <p className="text-[11px] font-bold text-mud leading-tight">
-                            {monthLabel}
-                          </p>
-                          <p className="text-[9.5px] text-ink-muted leading-tight">
-                            {month.calendarLabel}
-                          </p>
-                        </div>
-                      </button>
-                    ) : showTree ? (
-                      <TreeIllustration
-                        variant={treeVariant}
-                        className="w-11 h-12 ml-2 opacity-90"
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* WORKSHOP 1.0 + LETTER TO SELF */}
-          <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-3">
-            <div className="flex justify-end pr-2">
-              <TreeIllustration variant={2} className="w-12 h-14 opacity-90" />
-            </div>
-
-            <div className="h-18 w-18 rounded-full bg-mud text-cream border-4 border-card shadow-md flex flex-col items-center justify-center">
-              <span className="font-serif text-lg font-bold leading-none">1.0</span>
-              <span className="text-[8.5px] font-semibold uppercase tracking-wider text-cream/85 mt-0.5">
-                {t.journey.workshopLabel}
-              </span>
-            </div>
-
-            <div className="flex justify-start pl-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setLetterError(null);
-                  setModal({ kind: "letter" });
-                }}
-                className={`tap-scale rounded-2xl bg-card border px-3 py-2 text-left shadow-xs cursor-pointer ${
-                  letter.status === "can_write"
-                    ? "border-leaf ring-2 ring-leaf/20"
-                    : "border-mud/30 hover:border-mud"
-                }`}
+            return (
+              <div
+                key={month.monthNumber}
+                className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: pctX(nodeX), top: pctY(nodeY) }}
               >
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${letterBadge.tone}`}
+                {/* Raised 3D Month Node Dot */}
+                <button
+                  type="button"
+                  onClick={openMonthModal}
+                  aria-label={monthLabel}
+                  className={`relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-b-[3px] text-[11px] sm:text-xs font-extrabold cursor-pointer transition-transform active:translate-y-[2px] ${nodeClasses}`}
                 >
-                  {letter.status !== "can_write" && letter.status !== "unlocked" && (
-                    <LockIcon className="h-3 w-3" />
-                  )}
-                  {letterBadge.label}
-                </span>
-                <p className="text-[11.5px] font-bold text-mud leading-tight mt-0.5">
-                  {t.journey.letterTitle}
-                </p>
-                <p className="text-[9.5px] text-ink-muted leading-tight">
-                  {letterBadge.sub}
-                </p>
-              </button>
-            </div>
-          </div>
+                  {isCompleted ? <CheckIcon className="h-4 w-4" /> : month.monthNumber}
+                </button>
 
-          {/* START: Pre-workshop node */}
-          <div className="relative flex flex-col items-center pt-2 pb-1">
-            <button
-              type="button"
-              onClick={() =>
-                setModal({
-                  kind: "reflection",
-                  title: t.journey.preworkshopTitle,
-                  subtitle: fmt(t.journey.preworkshopDoneCount, {
-                    done: preworkshopSummary.completedCount,
-                    total: preworkshopSummary.totalCount,
-                  }),
-                  note: preworkshopSummary.note,
-                  status:
-                    preworkshopSummary.status === "completed"
-                      ? t.journey.preworkshopComplete
-                      : t.journey.preworkshopInProgress,
-                  entries: preworkshopSummary.reflections,
-                })
-              }
-              className={`tap-scale flex items-center gap-2.5 rounded-2xl bg-card border-2 px-4 py-2.5 shadow-sm cursor-pointer ${
-                preworkshopSummary.status === "completed"
-                  ? "border-leaf"
-                  : "border-pending"
-              }`}
-            >
-              <span
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-cream ${
-                  preworkshopSummary.status === "completed"
-                    ? "bg-leaf"
-                    : "bg-pending"
-                }`}
-              >
-                <SparkLeafIcon className="h-5 w-5" />
-              </span>
-              <div className="text-left">
-                <p className="font-serif text-sm font-bold text-mud leading-tight">
-                  {t.journey.preworkshopTitle}
-                </p>
-                <p
-                  className={`text-[11px] font-semibold ${
-                    preworkshopSummary.status === "completed"
-                      ? "text-leaf"
-                      : "text-pending"
+                {/* Raised 3D Month Card beside node (left for odd, right for even) */}
+                <button
+                  type="button"
+                  onClick={openMonthModal}
+                  title={t.journey.openFlagTitle}
+                  className={`absolute top-1/2 -translate-y-1/2 w-[118px] sm:w-[140px] min-h-[46px] sm:min-h-[58px] rounded-2xl border px-2 sm:px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer hover:brightness-[1.02] ${CARD_3D_BASE} ${cardClasses} ${
+                    isOdd
+                      ? "right-[calc(100%+8px)] sm:right-[calc(100%+12px)] flex-row-reverse text-right"
+                      : "left-[calc(100%+8px)] sm:left-[calc(100%+12px)] text-left"
                   }`}
                 >
-                  {fmt(t.journey.doneSlashTotal, {
-                    done: preworkshopSummary.completedCount,
-                    total: preworkshopSummary.totalCount,
-                  })}
-                </p>
+                  <span
+                    className={`inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg font-serif text-[11px] sm:text-xs font-bold shadow-xs ${flagClasses}`}
+                  >
+                    R
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10.5px] sm:text-[12px] font-bold text-mud leading-tight truncate">
+                      {monthLabel}
+                    </p>
+                    <p className="text-[9px] sm:text-[10px] font-medium text-ink-muted leading-tight truncate">
+                      {month.calendarLabel}
+                    </p>
+                  </div>
+                </button>
               </div>
-            </button>
+            );
+          })}
+
+          {/* 1.0 Workshop House: x 340, y 1480, size 210x158 */}
+          <div
+            className="absolute z-10"
+            style={{
+              left: pctX(340),
+              top: pctY(1480),
+              width: pctX(210),
+              height: pctY(158),
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/journey/workshop-house.png"
+              alt={`1.0 ${t.journey.workshopLabel}`}
+              className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
+            />
+            <div
+              className="pointer-events-none absolute [container-type:size] flex items-center justify-center"
+              style={{ left: "29%", top: "20%", width: "31%", height: "24%" }}
+            >
+              <div className="h-full w-full rounded-[14cqh] bg-gradient-to-b from-[#FFE680] to-[#F3C132] border border-[#C99614] border-b-[2px] border-b-[#A17408] flex flex-col items-center justify-center text-center leading-none overflow-hidden px-[4cqw] shadow-[0_2px_6px_rgba(74,47,5,0.28)]">
+                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none">
+                  1.0
+                </span>
+                <span className="font-extrabold uppercase tracking-[0.04em] text-[#4A2F05] text-[20cqh] leading-tight whitespace-nowrap">
+                  {t.journey.workshopLabel}
+                </span>
+              </div>
+            </div>
           </div>
+
+          {/* Letter to Self card: x 562, y 1520 */}
+          <button
+            type="button"
+            onClick={() => {
+              setLetterError(null);
+              setModal({ kind: "letter" });
+            }}
+            className={`absolute z-20 w-[124px] sm:w-[152px] rounded-2xl border px-2.5 py-2 text-left cursor-pointer ${CARD_3D_BASE} ${letterBadge.cardStyle}`}
+            style={{ left: pctX(562), top: pctY(1520) }}
+          >
+            <span
+              className={`inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider ${letterBadge.tone}`}
+            >
+              {letter.status !== "can_write" && letter.status !== "unlocked" && (
+                <LockIcon className="h-3 w-3 shrink-0" />
+              )}
+              {letterBadge.label}
+            </span>
+            <p className="text-[11.5px] sm:text-[12.5px] font-bold text-mud leading-tight mt-0.5">
+              {t.journey.letterTitle}
+            </p>
+            <p className="text-[9px] sm:text-[10px] text-ink-muted leading-tight mt-0.5 truncate">
+              {letterBadge.sub}
+            </p>
+          </button>
+
+          {/* Pre-workshop card: x 360, y 1652 */}
+          <button
+            type="button"
+            onClick={() =>
+              setModal({
+                kind: "reflection",
+                title: t.journey.preworkshopTitle,
+                subtitle: fmt(t.journey.preworkshopDoneCount, {
+                  done: preworkshopSummary.completedCount,
+                  total: preworkshopSummary.totalCount,
+                }),
+                note: preworkshopSummary.note,
+                status:
+                  preworkshopSummary.status === "completed"
+                    ? t.journey.preworkshopComplete
+                    : t.journey.preworkshopInProgress,
+                entries: preworkshopSummary.reflections,
+              })
+            }
+            className={`absolute z-20 flex items-center gap-2 sm:gap-2.5 rounded-2xl border px-3 sm:px-4 py-2 sm:py-2.5 shadow-[0_7px_16px_rgba(107,74,50,0.24),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer ${CARD_3D_BASE} ${
+              preworkshopSummary.status === "completed"
+                ? "bg-[#F4FAF1]/95 border-[#8CC077] border-b-[#3F6B35]"
+                : "bg-[#FFF9F0]/95 border-[#F2C18B] border-b-[#E8892B]"
+            }`}
+            style={{ left: pctX(360), top: pctY(1652) }}
+          >
+            <span
+              className={`inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-cream shadow-xs ${
+                preworkshopSummary.status === "completed"
+                  ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35]"
+                  : "bg-gradient-to-b from-[#F59F47] to-[#E8892B]"
+              }`}
+            >
+              <SparkLeafIcon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+            </span>
+            <div className="text-left whitespace-nowrap">
+              <p className="font-serif text-xs sm:text-sm font-bold text-mud leading-tight">
+                {t.journey.preworkshopTitle}
+              </p>
+              <p
+                className={`text-[10px] sm:text-[11px] font-bold ${
+                  preworkshopSummary.status === "completed"
+                    ? "text-leaf"
+                    : "text-pending"
+                }`}
+              >
+                {fmt(t.journey.doneSlashTotal, {
+                  done: preworkshopSummary.completedCount,
+                  total: preworkshopSummary.totalCount,
+                })}
+              </p>
+            </div>
+          </button>
         </div>
       </div>
 
