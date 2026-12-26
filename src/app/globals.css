@@ -57,73 +57,79 @@ body {
   scrollbar-width: none;
 }
 
-/* NIRMAN plant loader — CSS-only ~2.1s loop */
+/* NIRMAN plant loader — 0.8s growth once, then gentle continuous sway */
 @keyframes nirman-soil {
-  0%, 4% { opacity: 0; transform: scaleX(0.6) translateY(5px); }
-  16%, 86% { opacity: 1; transform: scaleX(1) translateY(0); }
-  96%, 100% { opacity: 0; transform: scaleX(0.95) translateY(2px); }
+  0% { opacity: 0; transform: scaleX(0.6) translateY(5px); }
+  100% { opacity: 1; transform: scaleX(1) translateY(0); }
 }
 
 @keyframes nirman-seed {
-  0%, 8% { opacity: 0; transform: scale(0.3) translateY(4px); }
-  20% { opacity: 1; transform: scale(1.08) translateY(0); }
-  30%, 84% { opacity: 1; transform: scale(0.95) translateY(-1px); }
-  96%, 100% { opacity: 0; transform: scale(0.5); }
+  0% { opacity: 0; transform: scale(0.3) translateY(4px); }
+  65% { opacity: 1; transform: scale(1.08) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(-1px); }
 }
 
 @keyframes nirman-stem {
-  0%, 18% { stroke-dashoffset: 62; opacity: 0; }
-  22% { opacity: 1; }
-  46%, 86% { stroke-dashoffset: 0; opacity: 1; }
-  96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+  0% { stroke-dashoffset: 62; opacity: 0; }
+  15% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @keyframes nirman-leaf-1 {
-  0%, 38% { opacity: 0; transform: scale(0.1) rotate(22deg); }
-  54%, 86% { opacity: 1; transform: scale(1) rotate(0deg); }
-  96%, 100% { opacity: 0; transform: scale(0.9); }
+  0% { opacity: 0; transform: scale(0.1) rotate(22deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
 @keyframes nirman-leaf-2 {
-  0%, 50% { opacity: 0; transform: scale(0.1) translateY(8px); }
-  66%, 86% { opacity: 1; transform: scale(1) translateY(0); }
-  96%, 100% { opacity: 0; transform: scale(0.9); }
+  0% { opacity: 0; transform: scale(0.1) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 @keyframes nirman-leaf-3 {
-  0%, 62% { opacity: 0; transform: scale(0.1) rotate(-22deg); }
-  78%, 86% { opacity: 1; transform: scale(1) rotate(0deg); }
-  96%, 100% { opacity: 0; transform: scale(0.9); }
+  0% { opacity: 0; transform: scale(0.1) rotate(-22deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes nirman-sway {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(3.2deg); }
+  75% { transform: rotate(-3.2deg); }
+  100% { transform: rotate(0deg); }
 }
 
 .nirman-loader-soil {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: nirman-soil 2.1s ease-out infinite;
+  animation: nirman-soil 0.16s ease-out 0s both;
 }
 
 .nirman-loader-seed {
   transform-box: fill-box;
   transform-origin: center;
-  animation: nirman-seed 2.1s ease-out infinite;
+  animation: nirman-seed 0.18s ease-out 0.08s both;
 }
 
 .nirman-loader-stem {
   stroke-dasharray: 62;
   stroke-dashoffset: 62;
-  animation: nirman-stem 2.1s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation: nirman-stem 0.3s cubic-bezier(0.35, 0, 0.25, 1) 0.18s both;
 }
 
 .nirman-loader-leaf-1 {
-  animation: nirman-leaf-1 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: nirman-leaf-1 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
 }
 
 .nirman-loader-leaf-2 {
-  animation: nirman-leaf-2 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: nirman-leaf-2 0.21s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
 }
 
 .nirman-loader-leaf-3 {
-  animation: nirman-leaf-3 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: nirman-leaf-3 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.58s both;
+}
+
+.nirman-loader-plant {
+  transform-origin: 60px 88px;
+  animation: nirman-sway 2.6s ease-in-out 0.8s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,7 +138,8 @@ body {
   .nirman-loader-stem,
   .nirman-loader-leaf-1,
   .nirman-loader-leaf-2,
-  .nirman-loader-leaf-3 {
+  .nirman-loader-leaf-3,
+  .nirman-loader-plant {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

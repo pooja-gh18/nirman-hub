@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Lora, Noto_Sans_Devanagari, Plus_Jakarta_Sans } from "next/font/google";
+import { NirmanLoaderHost } from "@/components/NirmanLoaderHost";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -38,7 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${jakarta.variable} ${lora.variable} ${devanagari.variable} h-full`}
     >
-      <body className="min-h-full bg-cream-dark text-ink">{children}</body>
+      <body className="min-h-full bg-cream-dark text-ink">
+        {children}
+        <NirmanLoaderHost />
+      </body>
     </html>
   );
 }
