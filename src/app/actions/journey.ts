@@ -49,7 +49,7 @@ export async function addPlanItemAction(input: {
   if (!workshop1Date || todayIST < workshop1Date) {
     return {
       ok: false,
-      error: "The 12-month plan unlocks on your batch's Workshop 1.0 date.",
+      error: "The 12-month plan unlocks on your batch's Workshop .1 date.",
     };
   }
 
@@ -224,13 +224,13 @@ export async function submitLetterAction(content: string): Promise<ActionResult>
     if (error.code === "23505") {
       return {
         ok: false,
-        error: "You have already sealed your Letter to Self. It unlocks at Workshop 2.0.",
+        error: "You have already sealed your Letter to Self. It unlocks at Workshop .2.",
       };
     }
     return {
       ok: false,
       error:
-        "Your letter could not be saved right now. It can only be written between Workshop 1.0 and 2.0.",
+        "Your letter could not be saved right now. It can only be written between Workshop .1 and .2.",
     };
   }
 

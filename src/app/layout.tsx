@@ -23,7 +23,7 @@ const devanagari = Noto_Sans_Devanagari({
 export const metadata: Metadata = {
   title: "NIRMAN - Youth for Purposeful Life",
   description:
-    "Your year-long companion for purposeful reading, reflection, and growth between NIRMAN Workshop 1.0 and 2.0.",
+    "Your year-long companion for purposeful reading, reflection, and growth between NIRMAN Workshop .1 and .2.",
 };
 
 export const viewport: Viewport = {

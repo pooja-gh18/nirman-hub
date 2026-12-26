@@ -214,8 +214,8 @@ export function JourneyView({
           {t.journey.legendActive}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FDE172] border border-[#D4A71E] text-[#5B3B0A] font-bold text-[9px] shadow-[0_2px_0_#B78A10]">
-            1.0
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FDE172] border border-[#D4A71E] text-[#5B3B0A] font-bold text-[9px] whitespace-nowrap shadow-[0_2px_0_#B78A10]">
+            .1
           </span>
           {t.journey.legendMilestone}
         </span>
@@ -246,7 +246,7 @@ export function JourneyView({
             </span>
           </div>
 
-          {/* 2.0 Workshop House: x 361, y 62, keeps 210:158 aspect ratio */}
+          {/* .2 Workshop House: x 361, y 62, keeps 210:158 aspect ratio */}
           <div
             className="absolute z-10 aspect-[210/158]"
             style={{
@@ -258,7 +258,7 @@ export function JourneyView({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/journey/workshop-house.png"
-              alt={`2.0 ${t.journey.workshopLabel}`}
+              alt={`.2 ${t.journey.workshopLabel}`}
               className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
             />
             <div
@@ -266,8 +266,8 @@ export function JourneyView({
               style={{ left: "29%", top: "20%", width: "31%", height: "24%" }}
             >
               <div className="h-full w-full rounded-[14cqh] bg-gradient-to-b from-[#FFE680] to-[#F3C132] border border-[#C99614] border-b-[2px] border-b-[#A17408] flex flex-col items-center justify-center text-center leading-none overflow-hidden px-[4cqw] shadow-[0_2px_6px_rgba(74,47,5,0.28)]">
-                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none">
-                  2.0
+                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none whitespace-nowrap">
+                  .2
                 </span>
                 <span className="font-extrabold uppercase tracking-[0.04em] text-[#4A2F05] text-[20cqh] leading-tight whitespace-nowrap">
                   {t.journey.workshopLabel}
@@ -276,7 +276,7 @@ export function JourneyView({
             </div>
           </div>
 
-          {/* Unlock-date pill below 2.0 house at y 228 */}
+          {/* Unlock-date pill below .2 house at y 228 */}
           <div
             className="absolute z-10 -translate-x-1/2 whitespace-nowrap max-w-[92%]"
             style={{ left: pctX(466), top: pctY(228) }}
@@ -391,7 +391,7 @@ export function JourneyView({
             );
           })}
 
-          {/* 1.0 Workshop House: x 340, y 1480, keeps 210:158 aspect ratio */}
+          {/* .1 Workshop House: x 340, y 1480, keeps 210:158 aspect ratio */}
           <div
             className="absolute z-10 aspect-[210/158]"
             style={{
@@ -403,7 +403,7 @@ export function JourneyView({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/journey/workshop-house.png"
-              alt={`1.0 ${t.journey.workshopLabel}`}
+              alt={`.1 ${t.journey.workshopLabel}`}
               className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
             />
             <div
@@ -411,8 +411,8 @@ export function JourneyView({
               style={{ left: "29%", top: "20%", width: "31%", height: "24%" }}
             >
               <div className="h-full w-full rounded-[14cqh] bg-gradient-to-b from-[#FFE680] to-[#F3C132] border border-[#C99614] border-b-[2px] border-b-[#A17408] flex flex-col items-center justify-center text-center leading-none overflow-hidden px-[4cqw] shadow-[0_2px_6px_rgba(74,47,5,0.28)]">
-                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none">
-                  1.0
+                <span className="font-extrabold text-[#4A2F05] text-[44cqh] leading-none whitespace-nowrap">
+                  .1
                 </span>
                 <span className="font-extrabold uppercase tracking-[0.04em] text-[#4A2F05] text-[20cqh] leading-tight whitespace-nowrap">
                   {t.journey.workshopLabel}

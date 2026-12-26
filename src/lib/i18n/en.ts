@@ -180,7 +180,7 @@ const en = {
   },
   journey: {
     pageTitle: "Your Journey",
-    pageSubtitle: "Pre-workshop → 1.0 → 12 Months → 2.0",
+    pageSubtitle: "Pre-workshop → .1 → 12 Months → .2",
     legendSaved: "Saved",
     legendActive: "Active",
     legendMilestone: "Milestone",
@@ -205,15 +205,15 @@ const en = {
     letterLocked: "Locked",
     letterStartsOn: "Starts {date}",
     letterTitle: "Letter to Self",
-    letterBadgeWrite: "One-time letter (Workshop 1.0)",
-    letterBadgeUnlocked: "Unlocked at Workshop 2.0",
+    letterBadgeWrite: "One-time letter (Workshop .1)",
+    letterBadgeUnlocked: "Unlocked at Workshop .2",
     letterBadgeSealed: "Sealed until {date}",
     letterBadgeLocked: "Unlocks {date}",
-    letterWriteIntroBefore: "Write honestly to your future self at Workshop 2.0. ",
+    letterWriteIntroBefore: "Write honestly to your future self at Workshop .2. ",
     letterWriteIntroStrong:
       "Once sealed, it cannot be read or edited until {date}",
     letterWriteIntroAfter: " — enforced directly by database Row Level Security.",
-    letterPlaceholder: "Dear future me, today at NIRMAN 1.0 I am hoping...",
+    letterPlaceholder: "Dear future me, today at NIRMAN .1 I am hoping...",
     sealingLetter: "Sealing letter...",
     sealLetterBtn: "Seal My Letter to Self",
     letterWrittenOn: "Written on {date}",
@@ -231,9 +231,9 @@ const en = {
     pageTitle: "Photo Memories",
     pageSubtitle: "Batch gallery",
     emptyTitle: "Your Sweet Memories",
-    lockedWithDate: "Photo memories for {batch} will open on {date} at Workshop 1.0!",
+    lockedWithDate: "Photo memories for {batch} will open on {date} at Workshop .1!",
     lockedNoDate:
-      "Photo memories will open once your batch's Workshop 1.0 date arrives.",
+      "Photo memories will open once your batch's Workshop .1 date arrives.",
     metaLine: "{batch} • Auto-compressed (max 5 MB)",
     photoSingular: "photo",
     photoPlural: "photos",
@@ -358,7 +358,7 @@ const en = {
       },
       {
         label: "Batch Photos:",
-        body: "Stored in a private batch bucket. Visible only to members of your batch (from Workshop 1.0 onward) and the admin.",
+        body: "Stored in a private batch bucket. Visible only to members of your batch (from Workshop .1 onward) and the admin.",
       },
       {
         label: "Activities & Points:",
@@ -370,7 +370,7 @@ const en = {
       },
       {
         label: "Letter to Self:",
-        body: "Strictly private and locked by database security rules (Row Level Security). Nobody — not even you or the admin — can read or edit it until your batch's Workshop 2.0 date.",
+        body: "Strictly private and locked by database security rules (Row Level Security). Nobody — not even you or the admin — can read or edit it until your batch's Workshop .2 date.",
       },
     ],
     controlsHeading: "Your controls",
@@ -384,23 +384,23 @@ const en = {
     steps: [
       {
         label: "Pre-workshop:",
-        body: "Before your Workshop 1.0 date, open Calendar to see your batch's pre-workshop items. Complete each item by writing a short reflection (+10 points each).",
+        body: "Before your Workshop .1 date, open Calendar to see your batch's pre-workshop items. Complete each item by writing a short reflection (+10 points each).",
       },
       {
         label: "12-Month Plan:",
-        body: "From Workshop 1.0 onward, tap Add Resource to 12-Month Plan in Calendar to filter books, movies, and articles, search titles, and pick dates.",
+        body: "From Workshop .1 onward, tap Add Resource to 12-Month Plan in Calendar to filter books, movies, and articles, search titles, and pick dates.",
       },
       {
         label: "Journey & Flags:",
-        body: "The Journey tab opens at the start (Pre-workshop). Scroll up through 1.0, your 12 months, and 2.0. Tap any R flag to re-read your saved reflections.",
+        body: "The Journey tab opens at the start (Pre-workshop). Scroll up through .1, your 12 months, and .2. Tap any R flag to re-read your saved reflections.",
       },
       {
         label: "Letter to Self:",
-        body: "After Workshop 1.0 begins, tap Letter to Self on Journey to write one letter. Once sealed, it stays locked until Workshop 2.0.",
+        body: "After Workshop .1 begins, tap Letter to Self on Journey to write one letter. Once sealed, it stays locked until Workshop .2.",
       },
       {
         label: "Photo Memories:",
-        body: "From Workshop 1.0 onward, upload and view memories with your batch in the Photos tab.",
+        body: "From Workshop .1 onward, upload and view memories with your batch in the Photos tab.",
       },
     ],
     needHelpHeading: "Need help?",

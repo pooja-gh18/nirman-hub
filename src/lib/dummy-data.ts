@@ -224,7 +224,7 @@ export const DUMMY_JOURNEY_MONTHS: JourneyMonth[] = [
     calendarLabel: "May 2027",
     status: "upcoming",
     reflectionTitle: "Halfway Pause",
-    reflectionPrompt: "Six months after Workshop 1.0, what has quietly shifted in you?",
+    reflectionPrompt: "Six months after Workshop .1, what has quietly shifted in you?",
     completedCount: 0,
     totalCount: 0,
   },
@@ -273,7 +273,7 @@ export const DUMMY_JOURNEY_MONTHS: JourneyMonth[] = [
     label: "Month 11",
     calendarLabel: "Oct 2027",
     status: "upcoming",
-    reflectionTitle: "Preparing for 2.0",
+    reflectionTitle: "Preparing for .2",
     reflectionPrompt: "What honest update do you want to bring back to your batch?",
     completedCount: 0,
     totalCount: 0,
@@ -295,7 +295,7 @@ export const DUMMY_PREWORKSHOP_SUMMARY = {
   status: "completed" as const,
   completedCount: 2,
   totalCount: 2,
-  note: "Completed pre-workshop film Swades and read the Nirman Booklet. Ready to begin Workshop 1.0 with an open mind.",
+  note: "Completed pre-workshop film Swades and read the Nirman Booklet. Ready to begin Workshop .1 with an open mind.",
 };
 
 export function getDummyHomeStats(activities: ActivityItem[] = DUMMY_ACTIVITIES): HomeStats {

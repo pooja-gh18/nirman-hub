@@ -351,11 +351,11 @@ export function AdminView({
             {activeBatch && (
               <div className="rounded-2xl bg-cream border border-line/80 p-3 flex items-center justify-between gap-2">
                 <div className="text-xs space-y-0.5">
-                  <p className="font-semibold text-mud">
-                    1.0: {formatLongDate(activeBatch.workshop1Date)}
+                  <p className="font-semibold text-mud whitespace-nowrap">
+                    .1: {formatLongDate(activeBatch.workshop1Date)}
                   </p>
-                  <p className="font-semibold text-mud">
-                    2.0: {formatLongDate(activeBatch.workshop2Date)}
+                  <p className="font-semibold text-mud whitespace-nowrap">
+                    .2: {formatLongDate(activeBatch.workshop2Date)}
                   </p>
                 </div>
                 <button
@@ -700,7 +700,7 @@ export function AdminView({
                     htmlFor="w1-date"
                     className="block text-[11px] font-bold uppercase tracking-wider text-mud-soft mb-1"
                   >
-                    Workshop 1.0
+                    Workshop .1
                   </label>
                   <input
                     id="w1-date"
@@ -715,7 +715,7 @@ export function AdminView({
                     htmlFor="w2-date"
                     className="block text-[11px] font-bold uppercase tracking-wider text-mud-soft mb-1"
                   >
-                    Workshop 2.0
+                    Workshop .2
                   </label>
                   <input
                     id="w2-date"

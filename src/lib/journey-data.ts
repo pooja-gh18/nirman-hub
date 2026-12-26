@@ -34,12 +34,12 @@ const MONTH_THEMES = [
   { title: "Values in Action", prompt: "Which value felt hardest to practice this month, and why?" },
   { title: "Economy & Empathy", prompt: "How did your readings shape the way you think about livelihoods?" },
   { title: "Field Exposure", prompt: "Describe a small problem around you that deserves patience." },
-  { title: "Halfway Pause", prompt: "Six months after Workshop 1.0, what has quietly shifted in you?" },
+  { title: "Halfway Pause", prompt: "Six months after Workshop .1, what has quietly shifted in you?" },
   { title: "Health & Balance", prompt: "How are you caring for your mind and body alongside your goals?" },
   { title: "Courage to Ask", prompt: "What difficult question are you learning to sit with?" },
   { title: "Working Together", prompt: "Who challenged or inspired you in your peer circle recently?" },
   { title: "Choosing Depth", prompt: "Which theme from this year do you want to explore much deeper?" },
-  { title: "Preparing for 2.0", prompt: "What honest update do you want to bring back to your batch?" },
+  { title: "Preparing for .2", prompt: "What honest update do you want to bring back to your batch?" },
   { title: "Closing the Circle", prompt: "Before opening your Letter to Self, what are you grateful for?" },
 ];
 

@@ -47,7 +47,7 @@ export async function createBatchAction(input: {
   if (!name) return { ok: false, error: "Batch name is required." };
   if (!w1 || !w2) return { ok: false, error: "Both workshop dates are required." };
   if (w2 <= w1) {
-    return { ok: false, error: "Workshop 2.0 date must be after Workshop 1.0 date." };
+    return { ok: false, error: "Workshop .2 date must be after Workshop .1 date." };
   }
 
   const auth = await requireAdminClient();
@@ -88,7 +88,7 @@ export async function updateBatchAction(input: {
   if (!name) return { ok: false, error: "Batch name is required." };
   if (!w1 || !w2) return { ok: false, error: "Both workshop dates are required." };
   if (w2 <= w1) {
-    return { ok: false, error: "Workshop 2.0 date must be after Workshop 1.0 date." };
+    return { ok: false, error: "Workshop .2 date must be after Workshop .1 date." };
   }
 
   const auth = await requireAdminClient();

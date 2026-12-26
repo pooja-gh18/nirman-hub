@@ -58,7 +58,7 @@ export async function saveBatchPhotoRecordAction(input: {
     await supabase.storage.from("batch-photos").remove([input.storagePath]);
     return {
       ok: false,
-      error: "Could not save photo. Uploads open on your batch's Workshop 1.0 date.",
+      error: "Could not save photo. Uploads open on your batch's Workshop .1 date.",
     };
   }
 
