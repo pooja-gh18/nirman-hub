@@ -9,7 +9,7 @@ interface AdminShellProps {
 export function AdminShell({ children }: AdminShellProps) {
   return (
     <div className="min-h-dvh w-full bg-cream-dark flex justify-center overflow-x-clip">
-      <div className="nirman-surface relative w-full max-w-[430px] md:max-w-3xl lg:max-w-none min-h-dvh flex flex-col shadow-[0_0_40px_rgba(107,74,50,0.14)] lg:shadow-none">
+      <div className="nirman-surface relative w-full max-w-[430px] md:max-w-none min-h-dvh flex flex-col shadow-[0_0_40px_rgba(107,74,50,0.14)] md:shadow-none">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-4 md:px-6 lg:px-8 py-3 bg-cream/92 backdrop-blur-md border-b border-line/80">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex h-8 w-8 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl bg-leaf text-cream">

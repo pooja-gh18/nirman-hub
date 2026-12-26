@@ -201,10 +201,10 @@ export function SettingsView({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-      {/* Left column on laptop: Profile Picture & Banner Media Card */}
-      <section className="lg:col-span-5 rounded-3xl bg-card border border-line overflow-hidden shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
-        <div className="relative h-28 lg:h-44 w-full bg-mud overflow-hidden">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start">
+      {/* Left column on tablet/laptop: Profile Picture & Banner Media Card */}
+      <section className="md:col-span-5 rounded-3xl bg-card border border-line overflow-hidden shadow-[0_6px_22px_rgba(107,74,50,0.06)]">
+        <div className="relative h-28 md:h-40 lg:h-44 w-full bg-mud overflow-hidden">
           {bannerUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -316,8 +316,8 @@ export function SettingsView({
         </p>
       </section>
 
-      {/* Right column on laptop: Name, Language, Contact, Links & Logout */}
-      <div className="lg:col-span-7 space-y-4">
+      {/* Right column on tablet/laptop: Name, Language, Contact, Links & Logout */}
+      <div className="md:col-span-7 space-y-4">
       {/* Edit Name & Language Form */}
       <form
         onSubmit={handleSaveProfile}

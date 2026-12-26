@@ -134,7 +134,7 @@ function AppShellInner({
       </aside>
 
       {/* Main Content Frame */}
-      <div className="nirman-surface relative w-full max-w-[430px] md:max-w-3xl lg:max-w-none flex-1 min-w-0 min-h-dvh flex flex-col shadow-[0_0_40px_rgba(107,74,50,0.14)] lg:shadow-none">
+      <div className="nirman-surface relative w-full max-w-[430px] md:max-w-none flex-1 min-w-0 min-h-dvh flex flex-col shadow-[0_0_40px_rgba(107,74,50,0.14)] md:shadow-none">
         {showHeader && (
           <header className="sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 lg:px-8 py-3 bg-cream/92 backdrop-blur-md border-b border-line/80">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -190,7 +190,7 @@ function AppShellInner({
         {!hideBottomNav && (
           <nav
             aria-label={t.nav.mainAriaLabel}
-            className="lg:hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[430px] md:max-w-3xl bg-card/95 backdrop-blur-md border-t border-line px-2 md:px-6 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
+            className="lg:hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[430px] md:max-w-none bg-card/95 backdrop-blur-md border-t border-line px-2 md:px-6 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]"
           >
             <ul className="grid grid-cols-5 gap-1">
               {navItems.map(({ href, label, Icon }) => {
