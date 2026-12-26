@@ -9,12 +9,14 @@ interface OverlayState {
   cycleId: number;
 }
 
-const MIN_VISIBLE_MS = 1000;
+const SHOW_DELAY_MS = 400;
+const MIN_VISIBLE_MS = 800;
 const FADE_OUT_MS = 180;
 
 let activeCount = 0;
 let shownAt = 0;
 let currentState: OverlayState = { phase: "hidden", cycleId: 0 };
+let showTimer: ReturnType<typeof setTimeout> | null = null;
 let minTimer: ReturnType<typeof setTimeout> | null = null;
 let fadeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -26,6 +28,10 @@ function emit(next: OverlayState) {
 }
 
 function clearTimers() {
+  if (showTimer !== null) {
+    clearTimeout(showTimer);
+    showTimer = null;
+  }
   if (minTimer !== null) {
     clearTimeout(minTimer);
     minTimer = null;
@@ -54,25 +60,42 @@ function startFadeOut() {
 }
 
 /**
- * Signal mounted by `<NirmanLoader fullScreen />` so the overlay persists
- * across route transitions for at least 1s (skipped for reduced motion),
- * then fades out quickly with no extra delay if loading took longer.
+ * Signal mounted by `<NirmanLoader fullScreen />`:
+ * - Only shows the overlay if loading lasts longer than 0.4s (fast loads show nothing).
+ * - Once shown, keeps it visible for at least 0.8s so the plant finishes growing,
+ *   then fades out quickly (skipped for reduced motion).
  */
 export function NirmanLoaderSignal() {
   useEffect(() => {
     activeCount += 1;
     clearTimers();
 
-    if (currentState.phase === "hidden" || currentState.phase === "fading") {
-      shownAt = performance.now();
-      emit({ phase: "visible", cycleId: currentState.cycleId + 1 });
+    if (currentState.phase === "hidden") {
+      showTimer = setTimeout(() => {
+        showTimer = null;
+        if (activeCount > 0) {
+          shownAt = performance.now();
+          emit({ phase: "visible", cycleId: currentState.cycleId + 1 });
+        }
+      }, SHOW_DELAY_MS);
+    } else if (currentState.phase === "fading") {
+      emit({ phase: "visible", cycleId: currentState.cycleId });
     }
 
     return () => {
       activeCount = Math.max(0, activeCount - 1);
       if (activeCount > 0) return;
 
+      // Finished before the 0.4s delay elapsed: cancel and show nothing.
+      if (showTimer !== null) {
+        clearTimeout(showTimer);
+        showTimer = null;
+        return;
+      }
+
       clearTimers();
+
+      if (currentState.phase !== "visible") return;
 
       if (prefersReducedMotion()) {
         emit({ phase: "hidden", cycleId: currentState.cycleId });
