@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { SignupView } from "@/components/SignupView";
 import { hasPublicLogo } from "@/lib/assets";
@@ -53,7 +54,7 @@ export default function SignupPage({
   searchParams: Promise<{ reason?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <SignupContent searchParams={searchParams} />
     </Suspense>
   );

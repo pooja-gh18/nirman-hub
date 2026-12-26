@@ -1,15 +1,12 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
-import { getCurrentProfileResult } from "@/lib/auth";
 import { getYouthPhotosData } from "@/lib/photos";
 
 async function PhotosContent() {
-  const [data, profileRes] = await Promise.all([
-    getYouthPhotosData(),
-    getCurrentProfileResult(),
-  ]);
+  const data = await getYouthPhotosData();
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -22,7 +19,7 @@ async function PhotosContent() {
   }
 
   return (
-    <AppShell pageKey="photos" language={profileRes.profile.language}>
+    <AppShell pageKey="photos" language={data.language}>
       <BatchPhotosPanel
         batchId={data.batchId}
         batchName={data.batchName}
@@ -30,6 +27,7 @@ async function PhotosContent() {
         workshop1Date={data.workshop1Date}
         canUploadAndView={data.canUploadAndView}
         photos={data.photos}
+        initialHasMore={data.hasMore}
       />
     </AppShell>
   );
@@ -37,7 +35,7 @@ async function PhotosContent() {
 
 export default function PhotosPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <PhotosContent />
     </Suspense>
   );

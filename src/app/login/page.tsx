@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { LoginView } from "@/components/LoginView";
 import { hasPublicLogo } from "@/lib/assets";
 import { getDeviceLanguage } from "@/lib/i18n/server";
@@ -29,7 +30,7 @@ export default function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <LoginContent searchParams={searchParams} />
     </Suspense>
   );

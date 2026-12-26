@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CalendarView } from "@/components/CalendarView";
@@ -32,7 +33,7 @@ async function CalendarContent() {
 
 export default function CalendarPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <CalendarContent />
     </Suspense>
   );

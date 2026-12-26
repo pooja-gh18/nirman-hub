@@ -7,6 +7,7 @@ import {
   addGroupMembersAction,
   deleteMessageAction,
   leaveGroupAction,
+  loadOlderMessagesAction,
   removeGroupMemberAction,
   reportMessageAction,
   sendMessageAction,
@@ -34,6 +35,7 @@ interface CommunityChatViewProps {
   initialMembers: BatchmateProfile[];
   availableBatchmates: BatchmateProfile[];
   initialMessages: CommunityMessage[];
+  initialHasMore?: boolean;
 }
 
 function Avatar({
@@ -65,12 +67,15 @@ export function CommunityChatView({
   initialMembers,
   availableBatchmates,
   initialMessages,
+  initialHasMore = false,
 }: CommunityChatViewProps) {
   const router = useRouter();
   const { t } = useLanguage();
   const [isPending, startTransition] = useTransition();
 
   const [messages, setMessages] = useState<CommunityMessage[]>(initialMessages);
+  const [hasMoreOlder, setHasMoreOlder] = useState(initialHasMore);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState("");
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
@@ -91,6 +96,39 @@ export function CommunityChatView({
   const hasScrolledInitialRef = useRef(false);
 
   const [hasNewMessage, setHasNewMessage] = useState(false);
+
+  async function handleLoadOlder() {
+    if (loadingOlder || !hasMoreOlder || messages.length === 0) return;
+    const el = listRef.current;
+    const prevScrollHeight = el?.scrollHeight ?? 0;
+    const oldest = messages[0];
+
+    setLoadingOlder(true);
+    setFeedback(null);
+    try {
+      const res = await loadOlderMessagesAction({
+        groupId: group.id,
+        beforeCreatedAt: oldest.createdAt,
+      });
+      if (!res.ok) {
+        setFeedback({ type: "err", text: res.error ?? t.community.errorSendMessage });
+        return;
+      }
+      setMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const older = res.messages.filter((m) => !seen.has(m.id));
+        return [...older, ...prev];
+      });
+      setHasMoreOlder(res.hasMore);
+      requestAnimationFrame(() => {
+        if (el) {
+          el.scrollTop = el.scrollHeight - prevScrollHeight;
+        }
+      });
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   function checkIsNearBottom(): boolean {
     const el = listRef.current;
@@ -422,6 +460,18 @@ export function CommunityChatView({
           onScroll={handleListScroll}
           className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3"
         >
+        {hasMoreOlder && (
+          <div className="flex justify-center pb-1">
+            <button
+              type="button"
+              disabled={loadingOlder}
+              onClick={handleLoadOlder}
+              className="tap-scale rounded-full bg-card border border-line px-3.5 py-1 text-[11px] font-bold text-mud hover:border-leaf-light disabled:opacity-60 cursor-pointer"
+            >
+              {loadingOlder ? t.community.loadingOlder : t.community.loadOlder}
+            </button>
+          </div>
+        )}
         {messages.length === 0 ? (
           <p className="py-12 text-center text-xs text-ink-muted">
             {t.community.noMessages}

@@ -2,12 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
-import { MAX_UPLOAD_IMAGE_BYTES } from "@/lib/image-compress";
+import { UPLOAD_IMAGE_LIMITS } from "@/lib/image-compress";
+import { getBatchPhotosPage } from "@/lib/photos";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import type { BatchPhotoItem } from "@/types/nirman";
 
 export interface PhotoActionResult {
   ok: boolean;
+  error?: string;
+}
+
+export interface LoadMorePhotosResult {
+  ok: boolean;
+  photos: BatchPhotoItem[];
+  hasMore: boolean;
   error?: string;
 }
 
@@ -29,8 +38,11 @@ export async function saveBatchPhotoRecordAction(input: {
   if (!input.batchId || !input.storagePath) {
     return { ok: false, error: "Missing batch or file path." };
   }
-  if (input.fileSize <= 0 || input.fileSize > MAX_UPLOAD_IMAGE_BYTES) {
-    return { ok: false, error: "Compressed image must be under 5 MB." };
+  if (input.fileSize <= 0 || input.fileSize > UPLOAD_IMAGE_LIMITS.batch.maxBytes) {
+    return {
+      ok: false,
+      error: `Compressed image must be under ${UPLOAD_IMAGE_LIMITS.batch.label}.`,
+    };
   }
 
   const profileRes = await getCurrentProfileResult();
@@ -107,4 +119,32 @@ export async function deleteBatchPhotoAction(
 
   revalidatePhotoPaths();
   return { ok: true };
+}
+
+export async function loadMoreBatchPhotosAction(input: {
+  batchId: string;
+  offset: number;
+  isAdminMode?: boolean;
+}): Promise<LoadMorePhotosResult> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, photos: [], hasMore: false, error: "Supabase is not configured." };
+  }
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated) {
+    return { ok: false, photos: [], hasMore: false, error: "Please sign in first." };
+  }
+
+  const isAdmin = profileRes.profile.role === "admin";
+  if (!isAdmin && profileRes.profile.batchId !== input.batchId) {
+    return { ok: false, photos: [], hasMore: false, error: "Not authorized for this batch." };
+  }
+
+  const page = await getBatchPhotosPage({
+    batchId: input.batchId,
+    currentUserId: profileRes.profile.id,
+    isAdmin: Boolean(input.isAdminMode && isAdmin),
+    offset: Math.max(0, Math.floor(input.offset)),
+  });
+
+  return { ok: true, photos: page.photos, hasMore: page.hasMore };
 }

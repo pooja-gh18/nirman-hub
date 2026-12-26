@@ -2,13 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
+import { getOlderGroupMessages } from "@/lib/community";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import type { CommunityMessage } from "@/types/nirman";
 
 export interface CommunityActionResult {
   ok: boolean;
   error?: string;
   groupId?: string;
+}
+
+export interface LoadOlderMessagesResult {
+  ok: boolean;
+  messages: CommunityMessage[];
+  hasMore: boolean;
+  error?: string;
 }
 
 export async function createGroupAction(input: {
@@ -265,4 +274,25 @@ export async function adminResolveReportAction(input: {
 
   revalidatePath("/admin");
   return { ok: true };
+}
+
+export async function loadOlderMessagesAction(input: {
+  groupId: string;
+  beforeCreatedAt: string;
+}): Promise<LoadOlderMessagesResult> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, messages: [], hasMore: false, error: "Supabase is not configured." };
+  }
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated) {
+    return { ok: false, messages: [], hasMore: false, error: "Please sign in first." };
+  }
+
+  const page = await getOlderGroupMessages({
+    groupId: input.groupId,
+    beforeCreatedAt: input.beforeCreatedAt,
+    userId: profileRes.profile.id,
+  });
+
+  return { ok: true, messages: page.messages, hasMore: page.hasMore };
 }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CommunityListView } from "@/components/CommunityListView";
@@ -50,7 +51,7 @@ async function CommunityContent() {
 
 export default function CommunityPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <CommunityContent />
     </Suspense>
   );

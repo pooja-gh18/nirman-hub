@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { SettingsView } from "@/components/SettingsView";
@@ -31,7 +32,7 @@ async function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <SettingsContent />
     </Suspense>
   );

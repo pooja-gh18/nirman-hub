@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { io } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -71,17 +72,24 @@ export interface ProfileResult {
   authenticated: boolean;
   setupCompleted: boolean;
   profile: YouthProfile;
+  batch: Batch | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
 }
 
-export async function getCurrentProfileResult(): Promise<ProfileResult> {
+/**
+ * Per-request memoized via React `cache()` so multiple calls in a single render
+ * never duplicate Supabase Auth / profile / signed-URL round trips.
+ * Never caches across users or requests.
+ */
+export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> => {
   if (!isSupabaseConfigured()) {
     return {
       configured: false,
       authenticated: false,
       setupCompleted: true,
       profile: DUMMY_PROFILE,
+      batch: DUMMY_BATCHES[0] ?? null,
       avatarUrl: null,
       bannerUrl: null,
     };
@@ -99,6 +107,7 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
       authenticated: false,
       setupCompleted: false,
       profile: DUMMY_PROFILE,
+      batch: null,
       avatarUrl: null,
       bannerUrl: null,
     };
@@ -107,7 +116,7 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
   const { data: row } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(name)"
+      "id, full_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(id, name, workshop1_date, workshop2_date)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -121,38 +130,49 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
   let avatarUrl: string | null = row?.avatar_url ?? null;
   let bannerUrl: string | null = null;
 
-  if (row?.avatar_path) {
-    const { data: signedAvatar } = await supabase.storage
-      .from("profile-media")
-      .createSignedUrl(row.avatar_path, 3600);
-    if (signedAvatar?.signedUrl) {
-      avatarUrl = signedAvatar.signedUrl;
-    }
-  }
+  // Batch avatar + banner into a single Storage signed-URL request
+  const pathsToSign: string[] = [];
+  if (row?.avatar_path) pathsToSign.push(row.avatar_path);
+  if (row?.banner_path) pathsToSign.push(row.banner_path);
 
-  if (row?.banner_path) {
-    const { data: signedBanner } = await supabase.storage
+  if (pathsToSign.length > 0) {
+    const { data: signed } = await supabase.storage
       .from("profile-media")
-      .createSignedUrl(row.banner_path, 3600);
-    if (signedBanner?.signedUrl) {
-      bannerUrl = signedBanner.signedUrl;
+      .createSignedUrls(pathsToSign, 3600);
+    for (const item of signed ?? []) {
+      if (!item.path || !item.signedUrl) continue;
+      if (row?.avatar_path && item.path === row.avatar_path) {
+        avatarUrl = item.signedUrl;
+      }
+      if (row?.banner_path && item.path === row.banner_path) {
+        bannerUrl = item.signedUrl;
+      }
     }
   }
 
   // Supabase returns joined many-to-one relation as object (or array depending on schema inference)
   const batchRel = row?.batches as
-    | { name?: string }
-    | { name?: string }[]
+    | { id?: string; name?: string; workshop1_date?: string; workshop2_date?: string }
+    | { id?: string; name?: string; workshop1_date?: string; workshop2_date?: string }[]
     | null
     | undefined;
-  const batchName = Array.isArray(batchRel)
-    ? batchRel[0]?.name ?? "No batch selected"
-    : batchRel?.name ?? "No batch selected";
+  const rawBatch = Array.isArray(batchRel) ? batchRel[0] : batchRel;
+  const batch: Batch | null =
+    rawBatch?.id && rawBatch?.name && rawBatch?.workshop1_date && rawBatch?.workshop2_date
+      ? {
+          id: rawBatch.id,
+          name: rawBatch.name,
+          workshop1Date: rawBatch.workshop1_date,
+          workshop2Date: rawBatch.workshop2_date,
+        }
+      : null;
+  const batchName = batch?.name ?? rawBatch?.name ?? "No batch selected";
 
   return {
     configured: true,
     authenticated: true,
     setupCompleted: Boolean(row?.setup_completed),
+    batch,
     avatarUrl,
     bannerUrl,
     profile: {
@@ -168,4 +188,4 @@ export async function getCurrentProfileResult(): Promise<ProfileResult> {
       avatarInitials: makeInitials(displayName),
     },
   };
-}
+});

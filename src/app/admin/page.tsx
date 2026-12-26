@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminView } from "@/components/AdminView";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { getAdminDashboardData } from "@/lib/admin-data";
 
 async function AdminContent({
@@ -41,7 +42,7 @@ export default function AdminPage({
 }) {
   return (
     <AdminShell>
-      <Suspense fallback={<div className="p-6 text-sm text-ink-muted">Loading...</div>}>
+      <Suspense fallback={<NirmanLoader />}>
         <AdminContent searchParams={searchParams} />
       </Suspense>
     </AdminShell>

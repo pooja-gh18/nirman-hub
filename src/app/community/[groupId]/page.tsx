@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CommunityChatView } from "@/components/CommunityChatView";
@@ -48,6 +49,7 @@ async function GroupChatContent({
             initialMembers={data.members}
             availableBatchmates={data.availableBatchmates}
             initialMessages={data.messages}
+            initialHasMore={data.hasMoreMessages}
           />
         </div>
       </div>
@@ -61,7 +63,7 @@ export default function GroupChatPage({
   params: Promise<{ groupId: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <GroupChatContent params={params} />
     </Suspense>
   );

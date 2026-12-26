@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { JourneyView } from "@/components/JourneyView";
@@ -30,7 +31,7 @@ async function JourneyContent() {
 
 export default function JourneyPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-cream-dark" />}>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
       <JourneyContent />
     </Suspense>
   );

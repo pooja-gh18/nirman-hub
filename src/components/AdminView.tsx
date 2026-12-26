@@ -11,6 +11,7 @@ import {
 } from "@/app/actions/admin";
 import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
+import { NirmanLoader } from "@/components/NirmanLoader";
 import {
   ArticleIcon,
   AwardIcon,
@@ -603,9 +604,7 @@ export function AdminView({
 
             <div className="pt-3 overflow-y-auto space-y-2.5 flex-1 min-h-0">
               {loadingReflections ? (
-                <p className="py-8 text-center text-xs text-ink-muted">
-                  Loading reflections...
-                </p>
+                <NirmanLoader compact />
               ) : reflectionError ? (
                 <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
                   {reflectionError}

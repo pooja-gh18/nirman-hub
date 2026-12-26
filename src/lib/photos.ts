@@ -3,13 +3,16 @@ import { getCurrentProfileResult } from "@/lib/auth";
 import { getTodayIST, toDateKeyIST } from "@/lib/dates";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import type { BatchPhotoItem } from "@/types/nirman";
+import type { BatchPhotoItem, LanguageCode } from "@/types/nirman";
+
+export const BATCH_PHOTOS_PAGE_SIZE = 12;
 
 export interface YouthPhotosData {
   configured: boolean;
   authenticated: boolean;
   setupCompleted: boolean;
   isAdmin: boolean;
+  language: LanguageCode;
   userId: string;
   uploaderName: string;
   batchId: string | null;
@@ -17,6 +20,7 @@ export interface YouthPhotosData {
   workshop1Date: string | null;
   canUploadAndView: boolean;
   photos: BatchPhotoItem[];
+  hasMore: boolean;
 }
 
 async function attachSignedUrls(
@@ -67,6 +71,35 @@ async function attachSignedUrls(
     .filter((x): x is BatchPhotoItem => x !== null);
 }
 
+export async function getBatchPhotosPage(params: {
+  batchId: string;
+  currentUserId: string;
+  isAdmin: boolean;
+  offset?: number;
+  limit?: number;
+}): Promise<{ photos: BatchPhotoItem[]; hasMore: boolean }> {
+  if (!isSupabaseConfigured() || !params.batchId) {
+    return { photos: [], hasMore: false };
+  }
+  const offset = params.offset ?? 0;
+  const limit = params.limit ?? BATCH_PHOTOS_PAGE_SIZE;
+
+  const supabase = await createClient();
+  const { data: rows } = await supabase
+    .from("batch_photos")
+    .select("id, batch_id, user_id, uploader_name, storage_path, caption, file_size, created_at")
+    .eq("batch_id", params.batchId)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit);
+
+  const rawRows = rows ?? [];
+  const hasMore = rawRows.length > limit;
+  const pageRows = hasMore ? rawRows.slice(0, limit) : rawRows;
+  const photos = await attachSignedUrls(pageRows, params.currentUserId, params.isAdmin);
+
+  return { photos, hasMore };
+}
+
 export async function getYouthPhotosData(): Promise<YouthPhotosData> {
   if (!isSupabaseConfigured()) {
     return {
@@ -74,6 +107,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       authenticated: false,
       setupCompleted: true,
       isAdmin: false,
+      language: "en",
       userId: "",
       uploaderName: "Nirman Youth",
       batchId: null,
@@ -81,6 +115,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       workshop1Date: null,
       canUploadAndView: false,
       photos: [],
+      hasMore: false,
     };
   }
 
@@ -93,6 +128,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       authenticated: false,
       setupCompleted: false,
       isAdmin: false,
+      language: "en",
       userId: "",
       uploaderName: "",
       batchId: null,
@@ -100,6 +136,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       workshop1Date: null,
       canUploadAndView: false,
       photos: [],
+      hasMore: false,
     };
   }
 
@@ -109,6 +146,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       authenticated: true,
       setupCompleted: true,
       isAdmin: true,
+      language: profileRes.profile.language,
       userId: profileRes.profile.id,
       uploaderName: profileRes.profile.name,
       batchId: null,
@@ -116,6 +154,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       workshop1Date: null,
       canUploadAndView: false,
       photos: [],
+      hasMore: false,
     };
   }
 
@@ -126,6 +165,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       authenticated: true,
       setupCompleted: profileRes.setupCompleted,
       isAdmin: false,
+      language: profileRes.profile.language,
       userId: profileRes.profile.id,
       uploaderName: profileRes.profile.name,
       batchId: null,
@@ -133,18 +173,13 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       workshop1Date: null,
       canUploadAndView: false,
       photos: [],
+      hasMore: false,
     };
   }
 
-  const supabase = await createClient();
-  const { data: batch } = await supabase
-    .from("batches")
-    .select("id, name, workshop1_date")
-    .eq("id", batchId)
-    .maybeSingle();
-
   const todayIST = getTodayIST();
-  const workshop1Date = batch?.workshop1_date ?? null;
+  const batch = profileRes.batch;
+  const workshop1Date = batch?.workshop1Date ?? null;
   const canUploadAndView = Boolean(workshop1Date && todayIST >= workshop1Date);
 
   if (!canUploadAndView) {
@@ -153,6 +188,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       authenticated: true,
       setupCompleted: profileRes.setupCompleted,
       isAdmin: false,
+      language: profileRes.profile.language,
       userId: profileRes.profile.id,
       uploaderName: profileRes.profile.name,
       batchId,
@@ -160,26 +196,24 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       workshop1Date,
       canUploadAndView: false,
       photos: [],
+      hasMore: false,
     };
   }
 
-  const { data: rows } = await supabase
-    .from("batch_photos")
-    .select("id, batch_id, user_id, uploader_name, storage_path, caption, file_size, created_at")
-    .eq("batch_id", batchId)
-    .order("created_at", { ascending: false });
-
-  const photos = await attachSignedUrls(
-    rows ?? [],
-    profileRes.profile.id,
-    false
-  );
+  const { photos, hasMore } = await getBatchPhotosPage({
+    batchId,
+    currentUserId: profileRes.profile.id,
+    isAdmin: false,
+    offset: 0,
+    limit: BATCH_PHOTOS_PAGE_SIZE,
+  });
 
   return {
     configured: true,
     authenticated: true,
     setupCompleted: profileRes.setupCompleted,
     isAdmin: false,
+    language: profileRes.profile.language,
     userId: profileRes.profile.id,
     uploaderName: profileRes.profile.name,
     batchId,
@@ -187,6 +221,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
     workshop1Date,
     canUploadAndView: true,
     photos,
+    hasMore,
   };
 }
 
@@ -195,12 +230,12 @@ export async function getAdminBatchPhotos(
   adminUserId: string
 ): Promise<BatchPhotoItem[]> {
   if (!isSupabaseConfigured() || !batchId) return [];
-  const supabase = await createClient();
-  const { data: rows } = await supabase
-    .from("batch_photos")
-    .select("id, batch_id, user_id, uploader_name, storage_path, caption, file_size, created_at")
-    .eq("batch_id", batchId)
-    .order("created_at", { ascending: false });
-
-  return attachSignedUrls(rows ?? [], adminUserId, true);
+  const { photos } = await getBatchPhotosPage({
+    batchId,
+    currentUserId: adminUserId,
+    isAdmin: true,
+    offset: 0,
+    limit: 50,
+  });
+  return photos;
 }

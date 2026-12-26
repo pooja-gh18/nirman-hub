@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitLetterAction } from "@/app/actions/journey";
@@ -228,12 +229,14 @@ export function JourneyView({
           className="relative w-full aspect-[890/2400] md:aspect-[890/1780]"
         >
           {/* Background illustration stretched vertically on phones to fill 890:2400 */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/journey/journey-bg.jpg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-fill md:object-cover select-none"
+            fill
+            priority
+            sizes="(max-width: 767px) 100vw, (max-width: 1023px) 100vw, 926px"
+            className="pointer-events-none object-fill md:object-cover select-none"
           />
 
           {/* "Keep growing" label: centre x 445, y 50 */}
@@ -255,11 +258,12 @@ export function JourneyView({
               width: pctX(210),
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/journey/workshop-house.png"
               alt={`.2 ${t.journey.workshopLabel}`}
-              className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
+              fill
+              sizes="(max-width: 767px) 24vw, 220px"
+              className="object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
             />
             <div
               className="pointer-events-none absolute [container-type:size] flex items-center justify-center"
@@ -400,11 +404,12 @@ export function JourneyView({
               width: pctX(210),
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/journey/workshop-house.png"
               alt={`.1 ${t.journey.workshopLabel}`}
-              className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
+              fill
+              sizes="(max-width: 767px) 24vw, 220px"
+              className="object-contain drop-shadow-[0_10px_16px_rgba(62,42,24,0.28)] select-none"
             />
             <div
               className="pointer-events-none absolute [container-type:size] flex items-center justify-center"

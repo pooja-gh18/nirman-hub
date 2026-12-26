@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { getCurrentProfileResult } from "@/lib/auth";
 import { DEVICE_LANG_COOKIE } from "@/lib/i18n";
+import { UPLOAD_IMAGE_LIMITS } from "@/lib/image-compress";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/types/nirman";
@@ -112,9 +113,20 @@ export async function updateLanguageOnlyAction(
 export async function setProfileMediaAction(input: {
   kind: "avatar" | "banner";
   storagePath: string | null;
+  fileSize?: number;
 }): Promise<SettingsActionResult> {
   if (!isSupabaseConfigured()) {
     return { ok: false, error: "Supabase is not configured." };
+  }
+
+  if (input.storagePath && typeof input.fileSize === "number") {
+    const limit = UPLOAD_IMAGE_LIMITS[input.kind];
+    if (input.fileSize <= 0 || input.fileSize > limit.maxBytes) {
+      return {
+        ok: false,
+        error: `Compressed ${input.kind === "avatar" ? "profile photo" : "banner"} must be under ${limit.label}.`,
+      };
+    }
   }
 
   const profileRes = await getCurrentProfileResult();

@@ -175,23 +175,8 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   const userId = profileRes.profile.id;
   const batchId = profileRes.profile.batchId;
 
-  // Fetch batch details (if selected)
-  let batch: Batch | null = null;
-  if (batchId) {
-    const { data: batchRow } = await supabase
-      .from("batches")
-      .select("id, name, workshop1_date, workshop2_date")
-      .eq("id", batchId)
-      .maybeSingle();
-    if (batchRow) {
-      batch = {
-        id: batchRow.id,
-        name: batchRow.name,
-        workshop1Date: batchRow.workshop1_date,
-        workshop2Date: batchRow.workshop2_date,
-      };
-    }
-  }
+  // Reuse batch details joined in getCurrentProfileResult() to avoid an extra DB round trip
+  const batch: Batch | null = profileRes.batch;
 
   const phase = computeJourneyPhase(
     todayIST,

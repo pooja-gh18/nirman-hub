@@ -56,3 +56,86 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* NIRMAN plant loader — CSS-only ~2.1s loop */
+@keyframes nirman-soil {
+  0%, 4% { opacity: 0; transform: scaleX(0.6) translateY(5px); }
+  16%, 86% { opacity: 1; transform: scaleX(1) translateY(0); }
+  96%, 100% { opacity: 0; transform: scaleX(0.95) translateY(2px); }
+}
+
+@keyframes nirman-seed {
+  0%, 8% { opacity: 0; transform: scale(0.3) translateY(4px); }
+  20% { opacity: 1; transform: scale(1.08) translateY(0); }
+  30%, 84% { opacity: 1; transform: scale(0.95) translateY(-1px); }
+  96%, 100% { opacity: 0; transform: scale(0.5); }
+}
+
+@keyframes nirman-stem {
+  0%, 18% { stroke-dashoffset: 62; opacity: 0; }
+  22% { opacity: 1; }
+  46%, 86% { stroke-dashoffset: 0; opacity: 1; }
+  96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes nirman-leaf-1 {
+  0%, 38% { opacity: 0; transform: scale(0.1) rotate(22deg); }
+  54%, 86% { opacity: 1; transform: scale(1) rotate(0deg); }
+  96%, 100% { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes nirman-leaf-2 {
+  0%, 50% { opacity: 0; transform: scale(0.1) translateY(8px); }
+  66%, 86% { opacity: 1; transform: scale(1) translateY(0); }
+  96%, 100% { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes nirman-leaf-3 {
+  0%, 62% { opacity: 0; transform: scale(0.1) rotate(-22deg); }
+  78%, 86% { opacity: 1; transform: scale(1) rotate(0deg); }
+  96%, 100% { opacity: 0; transform: scale(0.9); }
+}
+
+.nirman-loader-soil {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: nirman-soil 2.1s ease-out infinite;
+}
+
+.nirman-loader-seed {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nirman-seed 2.1s ease-out infinite;
+}
+
+.nirman-loader-stem {
+  stroke-dasharray: 62;
+  stroke-dashoffset: 62;
+  animation: nirman-stem 2.1s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+.nirman-loader-leaf-1 {
+  animation: nirman-leaf-1 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nirman-loader-leaf-2 {
+  animation: nirman-leaf-2 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nirman-loader-leaf-3 {
+  animation: nirman-leaf-3 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nirman-loader-soil,
+  .nirman-loader-seed,
+  .nirman-loader-stem,
+  .nirman-loader-leaf-1,
+  .nirman-loader-leaf-2,
+  .nirman-loader-leaf-3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

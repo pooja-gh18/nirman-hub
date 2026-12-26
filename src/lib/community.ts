@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { io } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -10,6 +11,8 @@ import type {
   LanguageCode,
 } from "@/types/nirman";
 
+export const COMMUNITY_MESSAGES_PAGE_SIZE = 40;
+
 function makeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "NY";
@@ -17,40 +20,41 @@ function makeInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-async function resolveBatchmatesWithAvatars(
-  supabase: Awaited<ReturnType<typeof createClient>>
-): Promise<BatchmateProfile[]> {
-  const { data: rows } = await supabase.rpc("get_batchmates");
-  const list = (rows ?? []) as {
-    user_id: string;
-    full_name: string;
-    avatar_url: string | null;
-    avatar_path: string | null;
-  }[];
+const resolveBatchmatesWithAvatars = cache(
+  async (): Promise<BatchmateProfile[]> => {
+    const supabase = await createClient();
+    const { data: rows } = await supabase.rpc("get_batchmates");
+    const list = (rows ?? []) as {
+      user_id: string;
+      full_name: string;
+      avatar_url: string | null;
+      avatar_path: string | null;
+    }[];
 
-  const customPaths = list
-    .map((r) => r.avatar_path)
-    .filter((p): p is string => Boolean(p));
+    const customPaths = list
+      .map((r) => r.avatar_path)
+      .filter((p): p is string => Boolean(p));
 
-  const signedMap = new Map<string, string>();
-  if (customPaths.length > 0) {
-    const { data: signed } = await supabase.storage
-      .from("profile-media")
-      .createSignedUrls(customPaths, 3600);
-    for (const s of signed ?? []) {
-      if (s.path && s.signedUrl) {
-        signedMap.set(s.path, s.signedUrl);
+    const signedMap = new Map<string, string>();
+    if (customPaths.length > 0) {
+      const { data: signed } = await supabase.storage
+        .from("profile-media")
+        .createSignedUrls(customPaths, 3600);
+      for (const s of signed ?? []) {
+        if (s.path && s.signedUrl) {
+          signedMap.set(s.path, s.signedUrl);
+        }
       }
     }
-  }
 
-  return list.map((r) => ({
-    userId: r.user_id,
-    fullName: r.full_name || "Nirman Youth",
-    avatarUrl: (r.avatar_path && signedMap.get(r.avatar_path)) || r.avatar_url || null,
-    initials: makeInitials(r.full_name || "NY"),
-  }));
-}
+    return list.map((r) => ({
+      userId: r.user_id,
+      fullName: r.full_name || "Nirman Youth",
+      avatarUrl: (r.avatar_path && signedMap.get(r.avatar_path)) || r.avatar_url || null,
+      initials: makeInitials(r.full_name || "NY"),
+    }));
+  }
+);
 
 export interface CommunityOverviewData {
   configured: boolean;
@@ -109,7 +113,7 @@ export async function getCommunityOverview(): Promise<CommunityOverviewData> {
   const userId = profileRes.profile.id;
 
   const [batchmates, groupsRes, membersRes] = await Promise.all([
-    resolveBatchmatesWithAvatars(supabase),
+    resolveBatchmatesWithAvatars(),
     supabase
       .from("community_groups")
       .select("id, name, batch_id, created_by, created_at")
@@ -155,6 +159,57 @@ export interface GroupChatData {
   members: BatchmateProfile[];
   availableBatchmates: BatchmateProfile[];
   messages: CommunityMessage[];
+  hasMoreMessages: boolean;
+}
+
+export async function getOlderGroupMessages(params: {
+  groupId: string;
+  beforeCreatedAt: string;
+  userId: string;
+  limit?: number;
+}): Promise<{ messages: CommunityMessage[]; hasMore: boolean }> {
+  if (!isSupabaseConfigured() || !params.groupId || !params.beforeCreatedAt) {
+    return { messages: [], hasMore: false };
+  }
+  const limit = params.limit ?? COMMUNITY_MESSAGES_PAGE_SIZE;
+  const supabase = await createClient();
+
+  const [messagesRes, allBatchmates] = await Promise.all([
+    supabase
+      .from("community_messages")
+      .select("id, group_id, sender_id, content, created_at")
+      .eq("group_id", params.groupId)
+      .lt("created_at", params.beforeCreatedAt)
+      .order("created_at", { ascending: false })
+      .limit(limit + 1),
+    resolveBatchmatesWithAvatars(),
+  ]);
+
+  const rawRows = messagesRes.data ?? [];
+  const hasMore = rawRows.length > limit;
+  const pageRows = (hasMore ? rawRows.slice(0, limit) : rawRows).reverse();
+
+  const batchmateMap = new Map<string, BatchmateProfile>();
+  for (const b of allBatchmates) {
+    batchmateMap.set(b.userId, b);
+  }
+
+  const messages: CommunityMessage[] = pageRows.map((msg) => {
+    const sender = batchmateMap.get(msg.sender_id);
+    return {
+      id: msg.id,
+      groupId: msg.group_id,
+      senderId: msg.sender_id,
+      senderName: sender?.fullName ?? "Nirman Youth",
+      senderAvatarUrl: sender?.avatarUrl ?? null,
+      senderInitials: sender?.initials ?? "NY",
+      content: msg.content,
+      createdAt: msg.created_at,
+      isOwn: msg.sender_id === params.userId,
+    };
+  });
+
+  return { messages, hasMore };
 }
 
 export async function getGroupChatData(groupId: string): Promise<GroupChatData> {
@@ -170,6 +225,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       members: [],
       availableBatchmates: [],
       messages: [],
+      hasMoreMessages: false,
     };
   }
 
@@ -187,6 +243,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       members: [],
       availableBatchmates: [],
       messages: [],
+      hasMoreMessages: false,
     };
   }
 
@@ -202,6 +259,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       members: [],
       availableBatchmates: [],
       messages: [],
+      hasMoreMessages: false,
     };
   }
 
@@ -222,8 +280,9 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       .from("community_messages")
       .select("id, group_id, sender_id, content, created_at")
       .eq("group_id", groupId)
-      .order("created_at", { ascending: true }),
-    resolveBatchmatesWithAvatars(supabase),
+      .order("created_at", { ascending: false })
+      .limit(COMMUNITY_MESSAGES_PAGE_SIZE + 1),
+    resolveBatchmatesWithAvatars(),
   ]);
 
   if (!groupRes.data) {
@@ -238,6 +297,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       members: [],
       availableBatchmates: [],
       messages: [],
+      hasMoreMessages: false,
     };
   }
 
@@ -259,6 +319,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       members: [],
       availableBatchmates: [],
       messages: [],
+      hasMoreMessages: false,
     };
   }
 
@@ -279,7 +340,13 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
 
   const availableBatchmates = allBatchmates.filter((b) => !memberIds.has(b.userId));
 
-  const messages: CommunityMessage[] = (messagesRes.data ?? []).map((msg) => {
+  const rawRows = messagesRes.data ?? [];
+  const hasMoreMessages = rawRows.length > COMMUNITY_MESSAGES_PAGE_SIZE;
+  const pageRows = (
+    hasMoreMessages ? rawRows.slice(0, COMMUNITY_MESSAGES_PAGE_SIZE) : rawRows
+  ).reverse();
+
+  const messages: CommunityMessage[] = pageRows.map((msg) => {
     const sender = batchmateMap.get(msg.sender_id);
     return {
       id: msg.id,
@@ -313,6 +380,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
     members,
     availableBatchmates,
     messages,
+    hasMoreMessages,
   };
 }
 

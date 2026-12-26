@@ -234,7 +234,7 @@ const en = {
     lockedWithDate: "Photo memories for {batch} will open on {date} at Workshop .1!",
     lockedNoDate:
       "Photo memories will open once your batch's Workshop .1 date arrives.",
-    metaLine: "{batch} • Auto-compressed (max 5 MB)",
+    metaLine: "{batch} • Auto-compressed to WebP (max 500 KB)",
     photoSingular: "photo",
     photoPlural: "photos",
     captionPlaceholder: "Add an optional caption...",
@@ -256,6 +256,8 @@ const en = {
     viewerReset: "Reset",
     viewerPrev: "Previous photo",
     viewerNext: "Next photo",
+    loadMore: "Load more photos",
+    loadingMore: "Loading more...",
   },
   community: {
     pageTitle: "Community",
@@ -287,6 +289,8 @@ const en = {
     messagePlaceholder: "Write a message...",
     sendBtn: "Send",
     newMessageBtn: "New message ↓",
+    loadOlder: "Load older messages",
+    loadingOlder: "Loading older...",
     noMessages: "No messages yet. Say hello to your group!",
     deleteMsg: "Delete message",
     reportMsg: "Report",
@@ -315,7 +319,7 @@ const en = {
     uploadPhoto: "Upload Photo",
     changePhoto: "Change Photo",
     mediaHint:
-      "Images are compressed automatically (max 5 MB). Removing restores the default.",
+      "Images are compressed to WebP automatically (profile photo max 200 KB, banner max 400 KB). Removing restores the default.",
     displayNameLabel: "Display Name",
     languageLabel: "Language Preference",
     languageHint: "Changes apply immediately and are saved to your profile.",

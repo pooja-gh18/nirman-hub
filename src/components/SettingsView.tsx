@@ -104,15 +104,15 @@ export function SettingsView({
     setUploadingKind(kind);
 
     try {
-      const compressed = await compressImageForUpload(file);
-      const fileName = `${kind}-${crypto.randomUUID()}.jpg`;
+      const compressed = await compressImageForUpload(file, kind);
+      const fileName = `${kind}-${crypto.randomUUID()}.webp`;
       const storagePath = `${profile.id}/${fileName}`;
 
       const supabase = createClient();
       const { error: uploadError } = await supabase.storage
         .from("profile-media")
         .upload(storagePath, compressed, {
-          contentType: "image/jpeg",
+          contentType: "image/webp",
           upsert: false,
         });
 
@@ -127,6 +127,7 @@ export function SettingsView({
       const saved = await setProfileMediaAction({
         kind,
         storagePath,
+        fileSize: compressed.size,
       });
 
       if (!saved.ok) {
@@ -217,7 +218,7 @@ export function SettingsView({
               src="/campus.jpg"
               alt={t.common.brand}
               fill
-              sizes="430px"
+              sizes="(max-width: 767px) 100vw, 45vw"
               className="object-cover"
             />
           )}

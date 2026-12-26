@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import {
   deleteBatchPhotoAction,
+  loadMoreBatchPhotosAction,
   saveBatchPhotoRecordAction,
 } from "@/app/actions/photos";
 import {
@@ -28,6 +29,7 @@ interface BatchPhotosPanelProps {
   workshop1Date: string | null;
   canUploadAndView: boolean;
   photos: BatchPhotoItem[];
+  initialHasMore?: boolean;
   isAdminMode?: boolean;
 }
 
@@ -38,6 +40,7 @@ export function BatchPhotosPanel({
   workshop1Date,
   canUploadAndView,
   photos,
+  initialHasMore = false,
   isAdminMode = false,
 }: BatchPhotosPanelProps) {
   const router = useRouter();
@@ -52,6 +55,48 @@ export function BatchPhotosPanel({
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [extraPhotos, setExtraPhotos] = useState<BatchPhotoItem[]>([]);
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
+  const [hasMoreOverride, setHasMoreOverride] = useState<boolean | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: BatchPhotoItem[] = [];
+    for (const p of [...photos, ...extraPhotos]) {
+      if (deletedIds.has(p.id) || seen.has(p.id)) continue;
+      seen.add(p.id);
+      merged.push(p);
+    }
+    return merged;
+  }, [photos, extraPhotos, deletedIds]);
+
+  const hasMore = hasMoreOverride ?? initialHasMore;
+
+  async function handleLoadMore() {
+    if (!batchId || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const res = await loadMoreBatchPhotosAction({
+        batchId,
+        offset: items.length,
+        isAdminMode,
+      });
+      if (!res.ok) {
+        setError(res.error ?? t.photos.errorProcessImage);
+        return;
+      }
+      setExtraPhotos((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        const next = res.photos.filter((p) => !seen.has(p.id));
+        return [...prev, ...next];
+      });
+      setHasMoreOverride(res.hasMore);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -62,15 +107,15 @@ export function BatchPhotosPanel({
     setUploading(true);
 
     try {
-      const compressed = await compressImageForUpload(file);
-      const fileName = `${crypto.randomUUID()}.jpg`;
+      const compressed = await compressImageForUpload(file, "batch");
+      const fileName = `${crypto.randomUUID()}.webp`;
       const storagePath = `${batchId}/${userId}/${fileName}`;
 
       const supabase = createClient();
       const { error: uploadError } = await supabase.storage
         .from("batch-photos")
         .upload(storagePath, compressed, {
-          contentType: "image/jpeg",
+          contentType: "image/webp",
           upsert: false,
         });
 
@@ -115,6 +160,11 @@ export function BatchPhotosPanel({
         setError(res.error ?? t.photos.errorDeletePhoto);
         return;
       }
+      setDeletedIds((prev) => {
+        const next = new Set(prev);
+        next.add(photoId);
+        return next;
+      });
       setStatusMsg(t.photos.deletedMsg);
       router.refresh();
     });
@@ -162,8 +212,9 @@ export function BatchPhotosPanel({
               </p>
             </div>
             <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
-              {photos.length}{" "}
-              {photos.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
+              {items.length}
+              {hasMore ? "+" : ""}{" "}
+              {items.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
             </span>
           </div>
 
@@ -209,7 +260,7 @@ export function BatchPhotosPanel({
         )}
       </div>
 
-      {photos.length === 0 ? (
+      {items.length === 0 ? (
         <div className="rounded-3xl bg-card border border-dashed border-line p-6 text-center text-mud-soft">
           <PhotosIcon className="mx-auto h-8 w-8 opacity-55" />
           <p className="mt-2 text-sm font-medium text-mud">
@@ -220,8 +271,9 @@ export function BatchPhotosPanel({
           </p>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:gap-4">
-          {photos.map((photo, idx) => (
+          {items.map((photo, idx) => (
             <article
               key={photo.id}
               className="rounded-3xl bg-card border border-line overflow-hidden shadow-[0_4px_16px_rgba(107,74,50,0.06)] flex flex-col"
@@ -238,6 +290,7 @@ export function BatchPhotosPanel({
                   alt={photo.caption || photo.uploaderName}
                   className="w-full h-64 md:h-56 object-cover bg-cream"
                   loading="lazy"
+                  decoding="async"
                 />
               </button>
               <div className="p-3.5 flex-1 flex items-start justify-between gap-3">
@@ -271,11 +324,24 @@ export function BatchPhotosPanel({
             </article>
           ))}
         </div>
+        {hasMore && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={handleLoadMore}
+              className="tap-scale rounded-2xl bg-card border border-line px-5 py-2.5 text-xs font-bold text-mud hover:border-leaf-light hover:bg-leaf-pale/40 disabled:opacity-60 cursor-pointer"
+            >
+              {loadingMore ? t.photos.loadingMore : t.photos.loadMore}
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {lightboxIndex !== null && (
         <PhotoLightbox
-          photos={photos}
+          photos={items}
           index={lightboxIndex}
           onIndexChange={setLightboxIndex}
           onClose={() => setLightboxIndex(null)}
