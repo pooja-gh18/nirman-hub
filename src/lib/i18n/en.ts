@@ -319,7 +319,7 @@ const en = {
     uploadPhoto: "Upload Photo",
     changePhoto: "Change Photo",
     mediaHint:
-      "Images are compressed to WebP automatically (profile photo max 200 KB, banner max 400 KB). Removing restores the default.",
+      "(profile photo max 200 KB, banner max 400 KB)",
     displayNameLabel: "Display Name",
     languageLabel: "Language Preference",
     languageHint: "Changes apply immediately and are saved to your profile.",
