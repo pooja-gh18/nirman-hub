@@ -121,9 +121,9 @@ export function JourneyView({
         };
 
   return (
-    <div className="px-0 sm:px-4 md:px-6 lg:px-8 pt-3 sm:pt-4 lg:pt-6 pb-6 w-full max-w-[926px] mx-auto">
+    <div className="px-0 md:px-6 lg:px-8 pt-2 md:pt-4 lg:pt-6 pb-[calc(62px+env(safe-area-inset-bottom))] md:pb-6 w-full max-w-[926px] mx-auto">
       {/* Sticky Saved / Active / Milestone legend bar */}
-      <div className="sticky top-[62px] lg:top-[68px] z-30 mx-3 sm:mx-0 mb-3 sm:mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line border-b-2 border-b-[#D4C3A8] px-3.5 py-2.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted shadow-[0_6px_16px_rgba(107,74,50,0.12)]">
+      <div className="sticky top-[62px] lg:top-[68px] z-30 mx-3 md:mx-0 mb-2 md:mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line border-b-2 border-b-[#D4C3A8] px-3.5 py-2 md:py-2.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted shadow-[0_6px_16px_rgba(107,74,50,0.12)]">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-leaf text-cream font-bold text-[10px] shadow-[0_2px_0_#284721]">
             R
@@ -144,10 +144,10 @@ export function JourneyView({
         </span>
       </div>
 
-      {/* Outer crop frame: crops empty sides on narrow phones with zero sideways scroll */}
-      <div className="relative w-full overflow-hidden sm:rounded-3xl sm:border sm:border-line sm:shadow-[0_14px_34px_rgba(107,74,50,0.16)] bg-[#DCE9C8]">
+      {/* Full-width 890:1780 scene on phone, tablet, and laptop (no cropping) */}
+      <div className="relative w-full overflow-hidden md:rounded-3xl md:border md:border-line md:shadow-[0_14px_34px_rgba(107,74,50,0.16)] bg-[#DCE9C8]">
         <div
-          className="relative left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 w-[620px] sm:w-full"
+          className="relative w-full"
           style={{ aspectRatio: "890 / 1780" }}
         >
           {/* Background illustration containing the 3D path & scenery */}
@@ -164,7 +164,7 @@ export function JourneyView({
             className="absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
             style={{ left: pctX(445), top: pctY(50) }}
           >
-            <span className="inline-flex items-center gap-1 rounded-full bg-card/90 backdrop-blur-xs border border-line border-b-2 border-b-[#C9B79B] px-3 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] text-leaf-dark shadow-[0_4px_10px_rgba(47,82,39,0.16)]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-card/90 backdrop-blur-xs border border-line border-b-2 border-b-[#C9B79B] px-2.5 md:px-3 py-0.5 text-[9.5px] md:text-xs font-bold uppercase tracking-[0.12em] text-leaf-dark shadow-[0_4px_10px_rgba(47,82,39,0.16)]">
               ∞ {t.journey.keepGrowing}
             </span>
           </div>
@@ -202,11 +202,11 @@ export function JourneyView({
 
           {/* Unlock-date pill below 2.0 house at y 228 */}
           <div
-            className="absolute z-10 -translate-x-1/2 whitespace-nowrap"
+            className="absolute z-10 -translate-x-1/2 whitespace-nowrap max-w-[92%]"
             style={{ left: pctX(466), top: pctY(228) }}
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-card/95 border border-line border-b-2 border-b-[#C9B79B] px-3 py-1 text-[10px] sm:text-xs font-bold text-mud shadow-[0_5px_12px_rgba(107,74,50,0.18)]">
-              <LockIcon className="h-3 w-3 text-leaf shrink-0" />
+            <span className="inline-flex items-center gap-1 md:gap-1.5 rounded-full bg-card/95 border border-line border-b-2 border-b-[#C9B79B] px-2.5 md:px-3 py-0.5 md:py-1 text-[9.5px] md:text-xs font-bold text-mud shadow-[0_5px_12px_rgba(107,74,50,0.18)]">
+              <LockIcon className="h-2.5 w-2.5 md:h-3 md:w-3 text-leaf shrink-0" />
               {letter.status === "unlocked"
                 ? t.journey.letterUnlockedBanner
                 : fmt(t.journey.letterUnlocksBanner, {
@@ -281,9 +281,9 @@ export function JourneyView({
                   type="button"
                   onClick={openMonthModal}
                   aria-label={monthLabel}
-                  className={`relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-b-[3px] text-[11px] sm:text-xs font-extrabold cursor-pointer transition-transform active:translate-y-[2px] ${nodeClasses}`}
+                  className={`relative inline-flex h-[26px] w-[26px] md:h-9 md:w-9 items-center justify-center rounded-full border-2 border-b-[3px] text-[10px] md:text-xs font-extrabold cursor-pointer transition-transform active:translate-y-[2px] ${nodeClasses}`}
                 >
-                  {isCompleted ? <CheckIcon className="h-4 w-4" /> : month.monthNumber}
+                  {isCompleted ? <CheckIcon className="h-3.5 w-3.5 md:h-4 md:w-4" /> : month.monthNumber}
                 </button>
 
                 {/* Raised 3D Month Card beside node (left for odd, right for even) */}
@@ -291,22 +291,22 @@ export function JourneyView({
                   type="button"
                   onClick={openMonthModal}
                   title={t.journey.openFlagTitle}
-                  className={`absolute top-1/2 -translate-y-1/2 w-[118px] sm:w-[140px] min-h-[46px] sm:min-h-[58px] rounded-2xl border px-2 sm:px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer hover:brightness-[1.02] ${CARD_3D_BASE} ${cardClasses} ${
+                  className={`absolute top-1/2 -translate-y-1/2 w-[105px] md:w-[140px] min-h-[38px] md:min-h-[58px] rounded-xl md:rounded-2xl border px-1.5 md:px-2.5 py-1 md:py-1.5 flex items-center gap-1 md:gap-2 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer hover:brightness-[1.02] ${CARD_3D_BASE} ${cardClasses} ${
                     isOdd
-                      ? "right-[calc(100%+8px)] sm:right-[calc(100%+12px)] flex-row-reverse text-right"
-                      : "left-[calc(100%+8px)] sm:left-[calc(100%+12px)] text-left"
+                      ? "right-[calc(100%+6px)] md:right-[calc(100%+12px)] flex-row-reverse text-right"
+                      : "left-[calc(100%+6px)] md:left-[calc(100%+12px)] text-left"
                   }`}
                 >
                   <span
-                    className={`inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg font-serif text-[11px] sm:text-xs font-bold shadow-xs ${flagClasses}`}
+                    className={`inline-flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md md:rounded-lg font-serif text-[10px] md:text-xs font-bold shadow-xs ${flagClasses}`}
                   >
                     R
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10.5px] sm:text-[12px] font-bold text-mud leading-tight truncate">
+                    <p className="text-[11px] md:text-[12px] font-bold text-mud leading-tight truncate">
                       {monthLabel}
                     </p>
-                    <p className="text-[9px] sm:text-[10px] font-medium text-ink-muted leading-tight truncate">
+                    <p className="text-[9.5px] md:text-[10px] font-medium text-ink-muted leading-tight truncate">
                       {month.calendarLabel}
                     </p>
                   </div>
@@ -353,21 +353,21 @@ export function JourneyView({
               setLetterError(null);
               setModal({ kind: "letter" });
             }}
-            className={`absolute z-20 w-[124px] sm:w-[152px] rounded-2xl border px-2.5 py-2 text-left cursor-pointer ${CARD_3D_BASE} ${letterBadge.cardStyle}`}
+            className={`absolute z-20 w-[118px] md:w-[152px] rounded-xl md:rounded-2xl border px-2 md:px-2.5 py-1.5 md:py-2 text-left cursor-pointer ${CARD_3D_BASE} ${letterBadge.cardStyle}`}
             style={{ left: pctX(562), top: pctY(1520) }}
           >
             <span
-              className={`inline-flex items-center gap-1 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider ${letterBadge.tone}`}
+              className={`inline-flex items-center gap-0.5 md:gap-1 text-[9px] md:text-[10px] font-bold uppercase tracking-wide ${letterBadge.tone}`}
             >
               {letter.status !== "can_write" && letter.status !== "unlocked" && (
-                <LockIcon className="h-3 w-3 shrink-0" />
+                <LockIcon className="h-2.5 w-2.5 md:h-3 md:w-3 shrink-0" />
               )}
               {letterBadge.label}
             </span>
-            <p className="text-[11.5px] sm:text-[12.5px] font-bold text-mud leading-tight mt-0.5">
+            <p className="text-[11px] md:text-[12.5px] font-bold text-mud leading-tight mt-0.5 truncate">
               {t.journey.letterTitle}
             </p>
-            <p className="text-[9px] sm:text-[10px] text-ink-muted leading-tight mt-0.5 truncate">
+            <p className="text-[9px] md:text-[10px] text-ink-muted leading-tight mt-0.5 truncate">
               {letterBadge.sub}
             </p>
           </button>
@@ -391,7 +391,7 @@ export function JourneyView({
                 entries: preworkshopSummary.reflections,
               })
             }
-            className={`absolute z-20 flex items-center gap-2 sm:gap-2.5 rounded-2xl border px-3 sm:px-4 py-2 sm:py-2.5 shadow-[0_7px_16px_rgba(107,74,50,0.24),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer ${CARD_3D_BASE} ${
+            className={`absolute z-20 flex items-center gap-1.5 md:gap-2.5 rounded-xl md:rounded-2xl border px-2 md:px-4 py-1.5 md:py-2.5 shadow-[0_7px_16px_rgba(107,74,50,0.24),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer ${CARD_3D_BASE} ${
               preworkshopSummary.status === "completed"
                 ? "bg-[#F4FAF1]/95 border-[#8CC077] border-b-[#3F6B35]"
                 : "bg-[#FFF9F0]/95 border-[#F2C18B] border-b-[#E8892B]"
@@ -399,20 +399,20 @@ export function JourneyView({
             style={{ left: pctX(360), top: pctY(1652) }}
           >
             <span
-              className={`inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full text-cream shadow-xs ${
+              className={`inline-flex h-6 w-6 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full text-cream shadow-xs ${
                 preworkshopSummary.status === "completed"
                   ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35]"
                   : "bg-gradient-to-b from-[#F59F47] to-[#E8892B]"
               }`}
             >
-              <SparkLeafIcon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+              <SparkLeafIcon className="h-3.5 w-3.5 md:h-5 md:w-5" />
             </span>
             <div className="text-left whitespace-nowrap">
-              <p className="font-serif text-xs sm:text-sm font-bold text-mud leading-tight">
+              <p className="font-serif text-[11px] md:text-sm font-bold text-mud leading-tight">
                 {t.journey.preworkshopTitle}
               </p>
               <p
-                className={`text-[10px] sm:text-[11px] font-bold ${
+                className={`text-[9.5px] md:text-[11px] font-bold ${
                   preworkshopSummary.status === "completed"
                     ? "text-leaf"
                     : "text-pending"
@@ -429,7 +429,7 @@ export function JourneyView({
       </div>
 
       {/* Anchor for opening Journey scrolled to the start (bottom) */}
-      <div ref={bottomRef} className="h-1" aria-hidden="true" />
+      <div ref={bottomRef} className="h-0" aria-hidden="true" />
 
       {modal && (
         <div

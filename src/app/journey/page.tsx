@@ -18,7 +18,7 @@ async function JourneyContent() {
   }
 
   return (
-    <AppShell pageKey="journey" language={data.profile.language}>
+    <AppShell pageKey="journey" language={data.profile.language} fullBleed={true}>
       <JourneyView
         months={data.journeyMonths}
         preworkshopSummary={data.preworkshopSummary}
