@@ -66,7 +66,28 @@ export function JourneyView({
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+    const scrollToEnd = () => {
+      const target = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight
+      );
+      window.scrollTo({ top: target, behavior: "auto" });
+      bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+    };
+
+    scrollToEnd();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      scrollToEnd();
+      raf2 = requestAnimationFrame(scrollToEnd);
+    });
+    const timer = window.setTimeout(scrollToEnd, 150);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   function handleSubmitLetter() {
@@ -121,7 +142,7 @@ export function JourneyView({
         };
 
   return (
-    <div className="px-0 md:px-6 lg:px-8 pt-2 md:pt-4 lg:pt-6 pb-[calc(62px+env(safe-area-inset-bottom))] md:pb-6 w-full max-w-[926px] mx-auto">
+    <div className="px-0 md:px-6 lg:px-8 pt-2 md:pt-4 lg:pt-6 pb-[calc(70px+env(safe-area-inset-bottom))] md:pb-6 w-full max-w-[926px] mx-auto">
       {/* Sticky Saved / Active / Milestone legend bar */}
       <div className="sticky top-[62px] lg:top-[68px] z-30 mx-3 md:mx-0 mb-2 md:mb-4 rounded-2xl bg-card/95 backdrop-blur-md border border-line border-b-2 border-b-[#D4C3A8] px-3.5 py-2 md:py-2.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted shadow-[0_6px_16px_rgba(107,74,50,0.12)]">
         <span className="inline-flex items-center gap-1.5">
@@ -144,19 +165,16 @@ export function JourneyView({
         </span>
       </div>
 
-      {/* Full-width 890:1780 scene on phone, tablet, and laptop (no cropping) */}
+      {/* Full-width scene: taller 890:2400 on phones, 890:1780 on tablet/laptop */}
       <div className="relative w-full overflow-hidden md:rounded-3xl md:border md:border-line md:shadow-[0_14px_34px_rgba(107,74,50,0.16)] bg-[#DCE9C8]">
-        <div
-          className="relative w-full"
-          style={{ aspectRatio: "890 / 1780" }}
-        >
-          {/* Background illustration containing the 3D path & scenery */}
+        <div className="relative w-full aspect-[890/2400] md:aspect-[890/1780]">
+          {/* Background illustration stretched vertically on phones to fill 890:2400 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/journey/journey-bg.jpg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+            className="pointer-events-none absolute inset-0 h-full w-full object-fill md:object-cover select-none"
           />
 
           {/* "Keep growing" label: centre x 445, y 50 */}
@@ -169,14 +187,13 @@ export function JourneyView({
             </span>
           </div>
 
-          {/* 2.0 Workshop House: x 361, y 62, size 210x158 */}
+          {/* 2.0 Workshop House: x 361, y 62, keeps 210:158 aspect ratio */}
           <div
-            className="absolute z-10"
+            className="absolute z-10 aspect-[210/158]"
             style={{
               left: pctX(361),
               top: pctY(62),
               width: pctX(210),
-              height: pctY(158),
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -315,14 +332,13 @@ export function JourneyView({
             );
           })}
 
-          {/* 1.0 Workshop House: x 340, y 1480, size 210x158 */}
+          {/* 1.0 Workshop House: x 340, y 1480, keeps 210:158 aspect ratio */}
           <div
-            className="absolute z-10"
+            className="absolute z-10 aspect-[210/158]"
             style={{
               left: pctX(340),
               top: pctY(1480),
               width: pctX(210),
-              height: pctY(158),
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
