@@ -80,7 +80,7 @@ export function JourneyView({
       const nav = document.querySelector<HTMLElement>('nav[class*="fixed"]');
       if (nav && nav.offsetParent !== null) {
         // Rendered nav height already includes safe-area bottom padding
-        setBottomSpacerPx(Math.ceil(nav.getBoundingClientRect().height) + 12);
+        setBottomSpacerPx(Math.floor(nav.getBoundingClientRect().height));
       } else {
         setBottomSpacerPx(null);
       }
@@ -503,13 +503,13 @@ export function JourneyView({
         </div>
       </div>
 
-      {/* Phone bottom spacer matching landscape green: real tab bar height + safe area + 12px */}
+      {/* Phone bottom spacer equal to the exact tab bar height (no extra 12px gap) */}
       <div
         className="md:hidden w-full bg-[#DCE9C8]"
         style={{
           height: bottomSpacerPx
             ? `${bottomSpacerPx}px`
-            : "calc(78px + env(safe-area-inset-bottom))",
+            : "calc(66px + env(safe-area-inset-bottom))",
         }}
         aria-hidden="true"
       />
