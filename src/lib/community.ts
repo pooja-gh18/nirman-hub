@@ -177,7 +177,7 @@ export async function getOlderGroupMessages(params: {
   const [messagesRes, allBatchmates] = await Promise.all([
     supabase
       .from("community_messages")
-      .select("id, group_id, sender_id, content, created_at")
+      .select("id, group_id, sender_id, content, created_at, edited_at")
       .eq("group_id", params.groupId)
       .lt("created_at", params.beforeCreatedAt)
       .order("created_at", { ascending: false })
@@ -205,6 +205,7 @@ export async function getOlderGroupMessages(params: {
       senderInitials: sender?.initials ?? "NY",
       content: msg.content,
       createdAt: msg.created_at,
+      editedAt: msg.edited_at ?? null,
       isOwn: msg.sender_id === params.userId,
     };
   });
@@ -278,7 +279,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       .eq("group_id", groupId),
     supabase
       .from("community_messages")
-      .select("id, group_id, sender_id, content, created_at")
+      .select("id, group_id, sender_id, content, created_at, edited_at")
       .eq("group_id", groupId)
       .order("created_at", { ascending: false })
       .limit(COMMUNITY_MESSAGES_PAGE_SIZE + 1),
@@ -357,6 +358,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
       senderInitials: sender?.initials ?? "NY",
       content: msg.content,
       createdAt: msg.created_at,
+      editedAt: msg.edited_at ?? null,
       isOwn: msg.sender_id === userId,
     };
   });

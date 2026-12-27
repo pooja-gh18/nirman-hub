@@ -202,6 +202,7 @@ export interface CommunityMessage {
   senderInitials: string;
   content: string;
   createdAt: string;
+  editedAt?: string | null;
   isOwn: boolean;
 }
 

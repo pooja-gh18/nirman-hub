@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   addGroupMembersAction,
   deleteMessageAction,
+  editMessageAction,
   leaveGroupAction,
   loadOlderMessagesAction,
   removeGroupMemberAction,
@@ -87,6 +88,11 @@ export function CommunityChatView({
 
   const [reportTarget, setReportTarget] = useState<CommunityMessage | null>(null);
   const [reportReason, setReportReason] = useState("");
+
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [editingMsg, setEditingMsg] = useState<CommunityMessage | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CommunityMessage | null>(null);
+  const composerInputRef = useRef<HTMLInputElement | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -224,6 +230,34 @@ export function CommunityChatView({
             });
           }
         )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "community_messages",
+            filter: `group_id=eq.${group.id}`,
+          },
+          (payload) => {
+            const row = payload.new as {
+              id?: string;
+              content?: string;
+              edited_at?: string | null;
+            };
+            if (!row?.id || typeof row.content !== "string") return;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === row.id
+                  ? {
+                      ...m,
+                      content: row.content!,
+                      editedAt: row.edited_at ?? m.editedAt ?? new Date().toISOString(),
+                    }
+                  : m
+              )
+            );
+          }
+        )
         // Note: DELETE events may contain only the primary key (`id`) under default
         // REPLICA IDENTITY, so do NOT filter DELETE by `group_id`.
         .on(
@@ -293,11 +327,74 @@ export function CommunityChatView({
     return () => vv.removeEventListener("resize", handleResize);
   }, []);
 
+  // Close the three-dots message menu on outside tap
+  useEffect(() => {
+    if (!openMenuId) return;
+    function handleOutside(e: PointerEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-msg-menu]")) return;
+      setOpenMenuId(null);
+    }
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
+  }, [openMenuId]);
+
+  function startEdit(msg: CommunityMessage) {
+    setOpenMenuId(null);
+    setEditingMsg(msg);
+    setDraft(msg.content);
+    setFeedback(null);
+    requestAnimationFrame(() => composerInputRef.current?.focus());
+  }
+
+  function cancelEdit() {
+    setEditingMsg(null);
+    setDraft("");
+    setFeedback(null);
+  }
+
   function handleSend(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const content = draft.trim();
     if (!content) return;
     setFeedback(null);
+
+    if (editingMsg) {
+      const targetId = editingMsg.id;
+      const previousContent = editingMsg.content;
+      const previousEditedAt = editingMsg.editedAt ?? null;
+      setEditingMsg(null);
+      setDraft("");
+      if (content === previousContent.trim()) return;
+
+      // Optimistic live update for sender; Realtime UPDATE syncs everyone else
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === targetId
+            ? { ...m, content, editedAt: new Date().toISOString() }
+            : m
+        )
+      );
+
+      startTransition(async () => {
+        const res = await editMessageAction({ messageId: targetId, content });
+        if (!res.ok) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === targetId
+                ? { ...m, content: previousContent, editedAt: previousEditedAt }
+                : m
+            )
+          );
+          setFeedback({
+            type: "err",
+            text: res.error ?? t.community.errorEditMessage,
+          });
+        }
+      });
+      return;
+    }
+
     setDraft("");
     shouldForceScrollRef.current = true;
     scrollToBottom("smooth");
@@ -314,8 +411,15 @@ export function CommunityChatView({
     });
   }
 
-  function handleDelete(messageId: string) {
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const messageId = deleteTarget.id;
+    setDeleteTarget(null);
     setFeedback(null);
+    if (editingMsg?.id === messageId) {
+      setEditingMsg(null);
+      setDraft("");
+    }
     startTransition(async () => {
       const res = await deleteMessageAction(messageId);
       if (!res.ok) {
@@ -508,15 +612,61 @@ export function CommunityChatView({
                   {msg.content}
                 </p>
                 <div className="mt-1 flex items-center justify-end gap-2 text-[10px]">
-                  {msg.isOwn ? (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(msg.id)}
-                      className="inline-flex items-center gap-0.5 text-leaf-pale hover:text-white cursor-pointer"
+                  {msg.editedAt && (
+                    <span
+                      className={`italic ${
+                        msg.isOwn ? "text-leaf-pale/90" : "text-ink-muted"
+                      }`}
                     >
-                      <TrashIcon className="h-3 w-3" />
-                      {t.common.delete}
-                    </button>
+                      {t.community.editedLabel}
+                    </span>
+                  )}
+                  {msg.isOwn ? (
+                    <div className="relative" data-msg-menu>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenMenuId((cur) => (cur === msg.id ? null : msg.id))
+                        }
+                        aria-label={t.community.moreOptions}
+                        aria-expanded={openMenuId === msg.id}
+                        className="inline-flex h-7 w-7 -mr-1.5 -my-1 items-center justify-center rounded-full text-leaf-pale hover:bg-white/15 hover:text-white cursor-pointer"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                        >
+                          <circle cx="5" cy="12" r="2" />
+                          <circle cx="12" cy="12" r="2" />
+                          <circle cx="19" cy="12" r="2" />
+                        </svg>
+                      </button>
+
+                      {openMenuId === msg.id && (
+                        <div className="absolute right-0 bottom-full mb-1.5 z-40 min-w-[124px] overflow-hidden rounded-xl bg-card border border-line shadow-lg py-1">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(msg)}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-mud hover:bg-cream cursor-pointer"
+                          >
+                            {t.community.editMsg}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setDeleteTarget(msg);
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-pending hover:bg-pending-soft flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <TrashIcon className="h-3.5 w-3.5" />
+                            {t.common.delete}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -548,31 +698,55 @@ export function CommunityChatView({
         )}
       </div>
 
-      {/* Composer */}
+      {/* Composer (switches to Save / Cancel when editing) */}
       <form
         onSubmit={handleSend}
-        className="shrink-0 z-30 w-full bg-card/95 backdrop-blur-md border-t border-line px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center gap-2"
+        className="shrink-0 z-30 w-full bg-card/95 backdrop-blur-md border-t border-line px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] space-y-2"
       >
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onFocus={() => {
-            if (isNearBottomRef.current) {
-              setTimeout(() => scrollToBottom("auto"), 120);
-            }
-          }}
-          placeholder={t.community.messagePlaceholder}
-          maxLength={1000}
-          className="flex-1 rounded-full bg-cream border border-line px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
-        />
-        <button
-          type="submit"
-          disabled={isPending || !draft.trim()}
-          className="tap-scale rounded-full bg-leaf hover:bg-leaf-dark px-4 py-2.5 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
-        >
-          {t.community.sendBtn}
-        </button>
+        {editingMsg && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-leaf-pale/80 border border-leaf-light px-3 py-1.5 text-[11px] font-bold text-leaf-dark">
+            <span className="truncate">{t.community.editingBanner}</span>
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="shrink-0 underline cursor-pointer"
+            >
+              {t.community.cancelBtn}
+            </button>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <input
+            ref={composerInputRef}
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onFocus={() => {
+              if (!editingMsg && isNearBottomRef.current) {
+                setTimeout(() => scrollToBottom("auto"), 120);
+              }
+            }}
+            placeholder={t.community.messagePlaceholder}
+            maxLength={1000}
+            className="flex-1 rounded-full bg-cream border border-line px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          />
+          {editingMsg && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="tap-scale rounded-full bg-cream border border-line px-3.5 py-2.5 text-xs font-bold text-mud cursor-pointer"
+            >
+              {t.community.cancelBtn}
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={isPending || !draft.trim()}
+            className="tap-scale rounded-full bg-leaf hover:bg-leaf-dark px-4 py-2.5 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
+          >
+            {editingMsg ? t.common.save : t.community.sendBtn}
+          </button>
+        </div>
       </form>
 
       {/* Members Drawer */}
@@ -709,6 +883,46 @@ export function CommunityChatView({
             >
               {t.community.leaveGroupBtn}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-end md:items-center md:p-4 justify-center bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !isPending && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-[430px] md:max-w-sm rounded-t-3xl md:rounded-3xl bg-card border border-line p-5 pb-8 md:pb-6 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-serif text-lg font-bold text-mud">
+              {t.community.confirmDeleteTitle}
+            </h3>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              {t.community.confirmDeleteBody}
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 rounded-2xl bg-cream border border-line py-2.5 text-xs font-bold text-mud cursor-pointer"
+              >
+                {t.community.cancelBtn}
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleConfirmDelete}
+                className="flex-1 rounded-2xl bg-pending py-2.5 text-xs font-bold text-cream disabled:opacity-60 cursor-pointer"
+              >
+                {t.common.delete}
+              </button>
+            </div>
           </div>
         </div>
       )}

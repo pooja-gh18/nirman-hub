@@ -194,6 +194,36 @@ export async function sendMessageAction(input: {
   return { ok: true };
 }
 
+export async function editMessageAction(input: {
+  messageId: string;
+  content: string;
+}): Promise<CommunityActionResult> {
+  const content = input.content.trim();
+  if (!content || content.length > 1000) {
+    return { ok: false, error: "Message must be between 1 and 1000 characters." };
+  }
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Supabase is not configured." };
+  }
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated) {
+    return { ok: false, error: "Please sign in first." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("community_messages")
+    .update({ content })
+    .eq("id", input.messageId)
+    .eq("sender_id", profileRes.profile.id);
+
+  if (error) {
+    return { ok: false, error: "Could not edit message." };
+  }
+
+  return { ok: true };
+}
+
 export async function deleteMessageAction(
   messageId: string
 ): Promise<CommunityActionResult> {
