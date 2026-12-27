@@ -62,6 +62,25 @@ export interface JourneyReflectionEntry {
   points: number;
 }
 
+export interface MonthlyMeeting {
+  id: string;
+  monthNumber: number; // 1..12
+  meetingDate: string | null; // YYYY-MM-DD (IST)
+  meetingTime: string | null; // HH:MM (IST)
+  meetingLink: string | null; // https://...
+  reflectionQuestionEn: string | null;
+  reflectionQuestionHi: string | null;
+  reflectionQuestionMr: string | null;
+  attended: boolean;
+  attendedAt: string | null;
+  reflection: {
+    id: string;
+    questionSnapshot: string;
+    content: string;
+    updatedAt: string;
+  } | null;
+}
+
 export interface JourneyMonth {
   monthNumber: number; // 1..12
   label: string; // e.g., "Month 1"
@@ -73,6 +92,7 @@ export interface JourneyMonth {
   reflections?: JourneyReflectionEntry[];
   completedCount: number;
   totalCount: number;
+  meeting?: MonthlyMeeting | null;
 }
 
 export interface LetterState {
@@ -192,8 +212,40 @@ export interface AdminReportedMessage {
 
 export interface AdminYouthReflection {
   reflectionId: string;
+  kind: "activity" | "meeting";
   resourceTitle: string;
-  resourceType: ResourceType;
+  resourceType: ResourceType | "meeting";
+  question: string | null;
   content: string;
   completedAt: string;
+}
+
+export interface MyReflectionItem {
+  id: string;
+  kind: "activity" | "meeting";
+  title: string;
+  typeLabel: ResourceType | "meeting";
+  question: string | null;
+  content: string;
+  dateKey: string; // YYYY-MM-DD IST
+  timestamp: string; // ISO for sorting
+}
+
+export interface AdminMeetingAttendee {
+  userId: string;
+  fullName: string;
+  attendedAt: string;
+}
+
+export interface AdminMonthlyMeeting {
+  meetingId: string | null;
+  monthNumber: number;
+  meetingDate: string | null;
+  meetingTime: string | null; // HH:MM
+  meetingLink: string | null;
+  reflectionQuestionEn: string | null;
+  reflectionQuestionHi: string | null;
+  reflectionQuestionMr: string | null;
+  attendeeCount: number;
+  attendees: AdminMeetingAttendee[];
 }

@@ -9,6 +9,7 @@ import {
   removePreworkshopItemAction,
   updateBatchAction,
 } from "@/app/actions/admin";
+import { AdminMonthlyMeetingsPanel } from "@/components/AdminMonthlyMeetingsPanel";
 import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
 import { NirmanLoader } from "@/components/NirmanLoader";
@@ -29,6 +30,7 @@ import {
 import { formatLongDate } from "@/lib/dates";
 import type {
   AdminBatchSummary,
+  AdminMonthlyMeeting,
   AdminPreworkshopItem,
   AdminReportedMessage,
   AdminYouthProgress,
@@ -43,6 +45,7 @@ interface AdminViewProps {
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
+  monthlyMeetings: AdminMonthlyMeeting[];
   batchPhotos: BatchPhotoItem[];
   reportedMessages: AdminReportedMessage[];
   adminUserId: string;
@@ -78,6 +81,7 @@ export function AdminView({
   selectedBatchId,
   preworkshopItems,
   youthProgress,
+  monthlyMeetings,
   batchPhotos,
   reportedMessages,
   adminUserId,
@@ -555,6 +559,15 @@ export function AdminView({
         </section>
       )}
 
+      {/* 3b. Monthly meetings (Months 1-12 + attendance) */}
+      {activeBatch && (
+        <AdminMonthlyMeetingsPanel
+          batchId={activeBatch.batchId}
+          batchName={activeBatch.batchName}
+          meetings={monthlyMeetings}
+        />
+      )}
+
       {/* 4. Batch Photo Memories (upload & moderate) */}
       {activeBatch && (
         <BatchPhotosPanel
@@ -630,6 +643,11 @@ export function AdminView({
                     <p className="font-serif text-sm font-bold text-mud">
                       {refl.resourceTitle}
                     </p>
+                    {refl.question && (
+                      <p className="text-xs italic text-mud-soft">
+                        Q: {refl.question}
+                      </p>
+                    )}
                     <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
                       {refl.content}
                     </p>

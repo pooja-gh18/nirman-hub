@@ -24,6 +24,7 @@ async function JourneyContent() {
         months={data.journeyMonths}
         preworkshopSummary={data.preworkshopSummary}
         letter={data.letter}
+        todayIST={data.todayIST}
       />
     </AppShell>
   );

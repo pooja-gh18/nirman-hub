@@ -26,6 +26,7 @@ async function AdminContent({
       selectedBatchId={data.selectedBatchId}
       preworkshopItems={data.preworkshopItems}
       youthProgress={data.youthProgress}
+      monthlyMeetings={data.monthlyMeetings}
       batchPhotos={data.batchPhotos}
       reportedMessages={data.reportedMessages}
       adminUserId={data.adminUserId}

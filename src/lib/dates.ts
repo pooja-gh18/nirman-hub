@@ -98,3 +98,50 @@ export function formatLongDate(dateKey: string | null): string {
   if (m < 1 || m > 12) return dateKey;
   return `${d} ${SHORT_MONTHS[m - 1]} ${y}`;
 }
+
+/**
+ * Returns the UTC epoch ms when attendance unlocks (30 minutes after start in IST),
+ * or null if either date or time is missing.
+ */
+export function getMeetingAttendanceUnlockMs(
+  meetingDate: string | null,
+  meetingTime: string | null
+): number | null {
+  if (!meetingDate || !meetingTime) return null;
+  const hhmm = meetingTime.slice(0, 5);
+  const start = new Date(`${meetingDate}T${hhmm}:00+05:30`);
+  if (Number.isNaN(start.getTime())) return null;
+  return start.getTime() + 30 * 60 * 1000;
+}
+
+/**
+ * Formats the unlock timestamp (e.g. "27 Dec 2026, 6:30 PM IST") for display.
+ */
+export function formatISTTimestamp(epochMs: number): string {
+  const date = new Date(epochMs);
+  const d = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+  return `${d} IST`;
+}
+
+/**
+ * Resolves the meeting reflection question for the user's language, falling back to English.
+ */
+export function resolveLocalizedQuestion(
+  q: { en?: string | null; hi?: string | null; mr?: string | null },
+  lang: "en" | "hi" | "mr"
+): string | null {
+  const en = q.en?.trim() || null;
+  const hi = q.hi?.trim() || null;
+  const mr = q.mr?.trim() || null;
+  if (lang === "hi") return hi || en || mr;
+  if (lang === "mr") return mr || en || hi;
+  return en || hi || mr;
+}

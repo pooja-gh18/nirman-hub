@@ -237,3 +237,97 @@ export async function submitLetterAction(content: string): Promise<ActionResult>
   revalidateAll();
   return { ok: true };
 }
+
+export async function toggleMeetingAttendanceAction(input: {
+  meetingId: string;
+  attended: boolean;
+}): Promise<ActionResult> {
+  if (!input.meetingId) {
+    return { ok: false, error: "Meeting ID is required." };
+  }
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Supabase is not configured yet." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in first." };
+
+  if (input.attended) {
+    const { error } = await supabase.from("meeting_attendance").upsert(
+      {
+        meeting_id: input.meetingId,
+        user_id: user.id,
+      },
+      { onConflict: "meeting_id,user_id" }
+    );
+    if (error) {
+      return {
+        ok: false,
+        error: "You can mark attendance starting 30 minutes after the meeting start time (IST).",
+      };
+    }
+  } else {
+    const { error } = await supabase
+      .from("meeting_attendance")
+      .delete()
+      .eq("meeting_id", input.meetingId)
+      .eq("user_id", user.id);
+    if (error) {
+      return { ok: false, error: "Could not undo attendance." };
+    }
+  }
+
+  revalidatePath("/journey");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function saveMeetingReflectionAction(input: {
+  meetingId: string;
+  questionSnapshot: string;
+  content: string;
+}): Promise<ActionResult> {
+  const trimmed = input.content.trim();
+  if (trimmed.length < 3) {
+    return { ok: false, error: "Please write a short reflection before saving." };
+  }
+  const questionSnapshot = input.questionSnapshot.trim();
+  if (!questionSnapshot) {
+    return { ok: false, error: "No reflection question is set for this meeting." };
+  }
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Supabase is not configured yet." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in first." };
+
+  const { error } = await supabase.from("meeting_reflections").upsert(
+    {
+      meeting_id: input.meetingId,
+      user_id: user.id,
+      question_snapshot: questionSnapshot,
+      content: trimmed,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "meeting_id,user_id" }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Please mark this meeting attended before saving your reflection.",
+    };
+  }
+
+  revalidatePath("/journey");
+  revalidatePath("/reflections");
+  revalidatePath("/admin");
+  return { ok: true };
+}

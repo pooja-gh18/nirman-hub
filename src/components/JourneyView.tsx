@@ -3,15 +3,24 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { submitLetterAction } from "@/app/actions/journey";
 import {
-  CheckIcon,
+  saveMeetingReflectionAction,
+  submitLetterAction,
+  toggleMeetingAttendanceAction,
+} from "@/app/actions/journey";
+import {
   CloseIcon,
   LockIcon,
   SparkLeafIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
-import { formatLongDate } from "@/lib/dates";
+import { MeetingFlower } from "@/components/MeetingFlower";
+import {
+  formatISTTimestamp,
+  formatLongDate,
+  getMeetingAttendanceUnlockMs,
+  resolveLocalizedQuestion,
+} from "@/lib/dates";
 import { fmt } from "@/lib/i18n";
 import type {
   JourneyMonth,
@@ -30,6 +39,7 @@ interface JourneyViewProps {
     reflections?: JourneyReflectionEntry[];
   };
   letter: LetterState;
+  todayIST: string;
 }
 
 type ModalPayload =
@@ -40,6 +50,7 @@ type ModalPayload =
       note: string;
       status: string;
       entries?: JourneyReflectionEntry[];
+      monthNumber?: number;
     }
   | { kind: "letter" };
 
@@ -57,13 +68,75 @@ export function JourneyView({
   months,
   preworkshopSummary,
   letter,
+  todayIST,
 }: JourneyViewProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [modal, setModal] = useState<ModalPayload | null>(null);
   const [letterText, setLetterText] = useState("");
   const [letterError, setLetterError] = useState<string | null>(null);
+  const [attendanceError, setAttendanceError] = useState<string | null>(null);
+  const [reflectionDraft, setReflectionDraft] = useState("");
+  const [reflectionMsg, setReflectionMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [optimisticAttended, setOptimisticAttended] = useState<
+    Record<string, boolean>
+  >({});
+  const [nowMs, setNowMs] = useState<number>(() =>
+    Date.parse(`${todayIST}T00:00:00+05:30`)
+  );
   const [isPending, startTransition] = useTransition();
+
+  // Unlock "Mark attended" precisely at 30 min after meeting start (IST) without refresh
+  useEffect(() => {
+    const MAX_TIMEOUT_MS = 2_147_483_647;
+    let nextTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNext = () => {
+      if (nextTimer !== null) {
+        clearTimeout(nextTimer);
+        nextTimer = null;
+      }
+      const now = Date.now();
+      setNowMs(now);
+
+      let earliestFuture: number | null = null;
+      for (const m of months) {
+        const mtg = m.meeting;
+        if (!mtg) continue;
+        const unlockMs = getMeetingAttendanceUnlockMs(
+          mtg.meetingDate,
+          mtg.meetingTime
+        );
+        if (unlockMs !== null && unlockMs > now) {
+          if (earliestFuture === null || unlockMs < earliestFuture) {
+            earliestFuture = unlockMs;
+          }
+        }
+      }
+
+      if (earliestFuture !== null) {
+        const delay = Math.min(MAX_TIMEOUT_MS, Math.max(0, earliestFuture - now + 150));
+        nextTimer = setTimeout(scheduleNext, delay);
+      }
+    };
+
+    const initTimer = setTimeout(scheduleNext, 0);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        scheduleNext();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      clearTimeout(initTimer);
+      if (nextTimer !== null) clearTimeout(nextTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [months]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const [bottomSpacerPx, setBottomSpacerPx] = useState<number | null>(null);
@@ -146,6 +219,70 @@ export function JourneyView({
       }
     };
   }, []);
+
+  function handleToggleAttendance(meetingId: string, nextAttended: boolean) {
+    setAttendanceError(null);
+    setOptimisticAttended((prev) => ({ ...prev, [meetingId]: nextAttended }));
+    startTransition(async () => {
+      const res = await toggleMeetingAttendanceAction({
+        meetingId,
+        attended: nextAttended,
+      });
+      if (!res.ok) {
+        setOptimisticAttended((prev) => {
+          const copy = { ...prev };
+          delete copy[meetingId];
+          return copy;
+        });
+        setAttendanceError(res.error ?? t.journey.errorUpdateAttendance);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  function handleSaveMeetingReflection(
+    meetingId: string,
+    questionSnapshot: string
+  ) {
+    setReflectionMsg(null);
+    startTransition(async () => {
+      const res = await saveMeetingReflectionAction({
+        meetingId,
+        questionSnapshot,
+        content: reflectionDraft,
+      });
+      if (!res.ok) {
+        setReflectionMsg({
+          type: "err",
+          text: res.error ?? t.journey.errorSaveMeetingReflection,
+        });
+        return;
+      }
+      setReflectionMsg({ type: "ok", text: t.journey.reflectionSavedMsg });
+      router.refresh();
+    });
+  }
+
+  function formatMeetingTime(hhmm: string | null): string {
+    if (!hhmm) return "";
+    const [hStr, mStr] = hhmm.split(":");
+    const h = Number(hStr);
+    const m = Number(mStr);
+    if (Number.isNaN(h) || Number.isNaN(m)) return `${hhmm} ${t.journey.meetingIst}`;
+    const suffix = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${String(m).padStart(2, "0")} ${suffix} ${t.journey.meetingIst}`;
+  }
+
+  function formatShortMeetingDate(dateStr: string): string {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    if (!y || !m || !d) return dateStr;
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "short",
+    }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
 
   function handleSubmitLetter() {
     setLetterError(null);
@@ -295,49 +432,66 @@ export function JourneyView({
             </span>
           </div>
 
-          {/* 12 Month Markers: odd node centre x=385 (card left), even x=505 (card right) */}
+          {/* 12 Monthly Meetings: odd flower centre x=385 (card left), even x=505 (card right) */}
           {months.map((month) => {
             const isOdd = month.monthNumber % 2 === 1;
             const nodeX = isOdd ? 385 : 505;
             const nodeY = 1430 - (month.monthNumber - 1) * 100;
-            const isCurrent = month.status === "current";
-            const isCompleted = month.status === "completed";
+            const meeting = month.meeting ?? null;
+            const attended = meeting
+              ? optimisticAttended[meeting.id] ?? meeting.attended
+              : false;
+            const unlockMs = meeting
+              ? getMeetingAttendanceUnlockMs(meeting.meetingDate, meeting.meetingTime)
+              : null;
+            const canToggleAttendance = Boolean(
+              unlockMs !== null && nowMs >= unlockMs
+            );
             const hasReflections = (month.reflections?.length ?? 0) > 0;
+            const isCurrent = month.status === "current";
             const monthLabel = fmt(t.journey.monthLabel, {
               n: month.monthNumber,
             });
-
-            const nodeClasses =
-              isCompleted || hasReflections
-                ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35] border-[#284721] text-cream shadow-[0_5px_10px_rgba(40,71,33,0.34),inset_0_1px_0_rgba(255,255,255,0.35)]"
-                : isCurrent
-                ? "bg-gradient-to-b from-[#F59F47] to-[#E8892B] border-[#B46316] text-cream ring-4 ring-pending/25 shadow-[0_5px_12px_rgba(180,99,22,0.36),inset_0_1px_0_rgba(255,255,255,0.4)]"
-                : "bg-gradient-to-b from-[#FFFDF8] to-[#EFE6D6] border-[#C5B194] text-mud shadow-[0_4px_9px_rgba(107,74,50,0.22),inset_0_1px_0_rgba(255,255,255,0.9)]";
+            const meetingDateLabel = meeting?.meetingDate
+              ? `${formatShortMeetingDate(meeting.meetingDate)}${
+                  meeting.meetingTime
+                    ? ` • ${formatMeetingTime(meeting.meetingTime)}`
+                    : ""
+                }`
+              : t.journey.meetingTba;
 
             const flagClasses =
-              isCompleted || hasReflections
+              attended || hasReflections
                 ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35] border-b-2 border-[#284721] text-cream"
-                : isCurrent
+                : isCurrent || canToggleAttendance
                 ? "bg-gradient-to-b from-[#F59F47] to-[#E8892B] border-b-2 border-[#B46316] text-cream"
                 : "bg-[#EFE6D6] border-b-2 border-[#C5B194] text-mud-soft";
 
             const cardClasses =
-              isCompleted || hasReflections
+              attended || hasReflections
                 ? "bg-[#F6FBF3]/95 border-[#A8C686] border-b-[#3F6B35]"
-                : isCurrent
+                : isCurrent || canToggleAttendance
                 ? "bg-[#FFF9F0]/95 border-[#F2C18B] border-b-[#E8892B]"
                 : "bg-[#FFFDF8]/95 border-[#DFD2BD] border-b-[#BFA98A]";
 
-            const openMonthModal = () =>
+            const openMonthModal = () => {
+              setAttendanceError(null);
+              setReflectionMsg(null);
+              setReflectionDraft(meeting?.reflection?.content ?? "");
               setModal({
                 kind: "reflection",
-                title: `${monthLabel}: ${month.calendarLabel}`,
-                subtitle: fmt(t.journey.completedSlashTotal, {
-                  done: month.completedCount,
-                  total: month.totalCount,
-                }),
+                title: `${monthLabel}: ${t.journey.meetingTitle}`,
+                subtitle: meeting?.meetingDate
+                  ? `${formatLongDate(meeting.meetingDate)}${
+                      meeting.meetingTime
+                        ? ` • ${formatMeetingTime(meeting.meetingTime)}`
+                        : ""
+                    }`
+                  : t.journey.meetingTba,
                 note: month.reflectionNote ?? month.reflectionPrompt,
-                status: hasReflections
+                status: attended
+                  ? t.journey.attendedBadge
+                  : hasReflections
                   ? fmt(
                       month.completedCount === 1
                         ? t.journey.savedReflectionsSingular
@@ -348,7 +502,9 @@ export function JourneyView({
                   ? t.journey.activeMonthNoReflections
                   : t.journey.upcomingMonth,
                 entries: month.reflections,
+                monthNumber: month.monthNumber,
               });
+            };
 
             return (
               <div
@@ -356,41 +512,93 @@ export function JourneyView({
                 className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
                 style={{ left: pctX(nodeX), top: pctY(nodeY) }}
               >
-                {/* Raised 3D Month Node Dot */}
+                {/* Flower marker: closed bud before attending, full bloom once attended */}
                 <button
                   type="button"
-                  onClick={openMonthModal}
-                  aria-label={monthLabel}
-                  className={`relative inline-flex h-[26px] w-[26px] md:h-9 md:w-9 items-center justify-center rounded-full border-2 border-b-[3px] text-[10px] md:text-xs font-extrabold cursor-pointer transition-transform active:translate-y-[2px] ${nodeClasses}`}
+                  disabled={isPending && Boolean(meeting)}
+                  onClick={() => {
+                    if (meeting && canToggleAttendance) {
+                      handleToggleAttendance(meeting.id, !attended);
+                    } else {
+                      openMonthModal();
+                    }
+                  }}
+                  aria-label={
+                    attended
+                      ? `${monthLabel} — ${t.journey.attendedBadge}`
+                      : canToggleAttendance
+                      ? `${monthLabel} — ${t.journey.markAttended}`
+                      : monthLabel
+                  }
+                  title={
+                    attended
+                      ? t.journey.undoAttendance
+                      : canToggleAttendance
+                      ? t.journey.markAttended
+                      : unlockMs !== null
+                      ? fmt(t.journey.availableFrom, {
+                          time: formatISTTimestamp(unlockMs),
+                        })
+                      : meeting?.meetingDate
+                      ? t.journey.attendanceNoTime
+                      : t.journey.attendanceNoDate
+                  }
+                  className={`relative inline-flex items-center justify-center rounded-full transition-transform cursor-pointer ${
+                    canToggleAttendance ? "active:scale-95 hover:scale-105" : "opacity-90"
+                  }`}
                 >
-                  {isCompleted ? <CheckIcon className="h-3.5 w-3.5 md:h-4 md:w-4" /> : month.monthNumber}
+                  <MeetingFlower attended={attended} canToggle={canToggleAttendance} />
                 </button>
 
-                {/* Raised 3D Month Card beside node (left for odd, right for even) */}
-                <button
-                  type="button"
-                  onClick={openMonthModal}
-                  title={t.journey.openFlagTitle}
-                  className={`absolute top-1/2 -translate-y-1/2 w-[105px] md:w-[140px] min-h-[38px] md:min-h-[58px] rounded-xl md:rounded-2xl border px-1.5 md:px-2.5 py-1 md:py-1.5 flex items-center gap-1 md:gap-2 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] cursor-pointer hover:brightness-[1.02] ${CARD_3D_BASE} ${cardClasses} ${
+                {/* Raised 3D Month Card beside flower (left for odd, right for even) */}
+                <div
+                  className={`absolute top-1/2 -translate-y-1/2 w-[114px] md:w-[162px] rounded-xl md:rounded-2xl border px-1.5 md:px-2.5 py-1 md:py-1.5 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] ${CARD_3D_BASE} ${cardClasses} ${
                     isOdd
-                      ? "right-[calc(100%+6px)] md:right-[calc(100%+12px)] flex-row-reverse text-right"
+                      ? "right-[calc(100%+6px)] md:right-[calc(100%+12px)] text-right"
                       : "left-[calc(100%+6px)] md:left-[calc(100%+12px)] text-left"
                   }`}
                 >
-                  <span
-                    className={`inline-flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md md:rounded-lg font-serif text-[10px] md:text-xs font-bold shadow-xs ${flagClasses}`}
+                  <div
+                    className={`flex items-center gap-1 md:gap-2 ${
+                      isOdd ? "flex-row-reverse" : ""
+                    }`}
                   >
-                    R
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] md:text-[12px] font-bold text-mud leading-tight truncate">
-                      {monthLabel}
-                    </p>
-                    <p className="text-[9.5px] md:text-[10px] font-medium text-ink-muted leading-tight truncate">
-                      {month.calendarLabel}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={openMonthModal}
+                      title={t.journey.openFlagTitle}
+                      aria-label={`${monthLabel} — ${t.journey.openFlagTitle}`}
+                      className={`tap-scale inline-flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md md:rounded-lg font-serif text-[10px] md:text-xs font-bold shadow-xs cursor-pointer ${flagClasses}`}
+                    >
+                      R
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openMonthModal}
+                      className={`min-w-0 flex-1 cursor-pointer ${
+                        isOdd ? "text-right" : "text-left"
+                      }`}
+                    >
+                      <p className="text-[11px] md:text-[12px] font-bold text-mud leading-tight truncate">
+                        {monthLabel}
+                      </p>
+                      <p className="text-[9px] md:text-[10px] font-medium text-ink-muted leading-tight truncate">
+                        {meetingDateLabel}
+                      </p>
+                    </button>
                   </div>
-                </button>
+
+                  {meeting?.meetingLink && (
+                    <a
+                      href={meeting.meetingLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-1 inline-flex w-full items-center justify-center rounded-md md:rounded-lg bg-leaf hover:bg-leaf-dark px-1.5 py-0.5 text-[9px] md:text-[10px] font-bold text-cream whitespace-nowrap`}
+                    >
+                      {t.journey.joinMeeting}
+                    </a>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -646,36 +854,218 @@ export function JourneyView({
                   })}
                 </div>
               )
-            ) : modal.entries && modal.entries.length > 0 ? (
-              <div className="space-y-2.5">
-                {modal.entries.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="rounded-2xl bg-cream border border-line p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
-                        {t.common.resourceTypes[entry.type]} • +{entry.points}{" "}
-                        {t.common.pts}
-                      </span>
-                      <span className="text-[10.5px] text-ink-muted">
-                        {formatLongDate(entry.submittedAt)}
-                      </span>
+            ) : modal.kind === "reflection" ? (
+              <div className="space-y-3">
+                {(() => {
+                  const modalMonth = modal.monthNumber
+                    ? months.find((m) => m.monthNumber === modal.monthNumber)
+                    : null;
+                  const modalMeeting = modalMonth?.meeting ?? null;
+                  if (!modalMonth) return null;
+                  const modalAttended = modalMeeting
+                    ? optimisticAttended[modalMeeting.id] ?? modalMeeting.attended
+                    : false;
+                  const modalUnlockMs = modalMeeting
+                    ? getMeetingAttendanceUnlockMs(
+                        modalMeeting.meetingDate,
+                        modalMeeting.meetingTime
+                      )
+                    : null;
+                  const modalCanToggle = Boolean(
+                    modalUnlockMs !== null && nowMs >= modalUnlockMs
+                  );
+                  const activeQuestion = modalMeeting
+                    ? modalMeeting.reflection?.questionSnapshot ??
+                      resolveLocalizedQuestion(
+                        {
+                          en: modalMeeting.reflectionQuestionEn,
+                          hi: modalMeeting.reflectionQuestionHi,
+                          mr: modalMeeting.reflectionQuestionMr,
+                        },
+                        language
+                      )
+                    : null;
+
+                  return (
+                    <>
+                    <div className="rounded-2xl bg-cream border border-line p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <MeetingFlower
+                            attended={modalAttended}
+                            canToggle={modalCanToggle}
+                            className="h-9 w-9 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-mud">
+                              {t.journey.meetingTitle}
+                            </p>
+                            <p className="text-[11px] text-ink-muted">
+                              {modalMeeting?.meetingDate
+                                ? `${formatLongDate(modalMeeting.meetingDate)}${
+                                    modalMeeting.meetingTime
+                                      ? ` • ${formatMeetingTime(modalMeeting.meetingTime)}`
+                                      : ""
+                                  }`
+                                : t.journey.meetingTba}
+                            </p>
+                          </div>
+                        </div>
+                        {modalAttended && (
+                          <span className="rounded-full bg-leaf-pale border border-leaf-light px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
+                            {t.journey.attendedBadge}
+                          </span>
+                        )}
+                      </div>
+
+                      {attendanceError && (
+                        <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-1.5 text-[11px] font-semibold text-pending">
+                          {attendanceError}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
+                        {modalMeeting?.meetingLink && (
+                          <a
+                            href={modalMeeting.meetingLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tap-scale flex-1 min-w-[120px] inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream"
+                          >
+                            {t.journey.joinMeeting}
+                          </a>
+                        )}
+                        {modalMeeting && (modalCanToggle || modalAttended) ? (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() =>
+                              handleToggleAttendance(modalMeeting.id, !modalAttended)
+                            }
+                            className={`tap-scale flex-1 min-w-[120px] rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer disabled:opacity-60 ${
+                              modalAttended
+                                ? "bg-card border-line text-mud hover:bg-pending-soft hover:text-pending"
+                                : "bg-pending-soft border-pending/50 text-pending hover:bg-pending hover:text-cream"
+                            }`}
+                          >
+                            {modalAttended
+                              ? t.journey.undoAttendance
+                              : t.journey.markAttended}
+                          </button>
+                        ) : (
+                          <div className="w-full space-y-1.5">
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full rounded-xl px-3 py-2 text-xs font-bold border border-line bg-card text-ink-muted opacity-65 cursor-not-allowed"
+                            >
+                              {t.journey.markAttended}
+                            </button>
+                            <p className="text-[11px] text-ink-muted">
+                              {modalUnlockMs !== null
+                                ? fmt(t.journey.availableFrom, {
+                                    time: formatISTTimestamp(modalUnlockMs),
+                                  })
+                                : modalMeeting?.meetingDate
+                                ? t.journey.attendanceNoTime
+                                : t.journey.attendanceNoDate}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <p className="mt-1 font-serif text-sm font-bold text-mud">
-                      {entry.title}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink whitespace-pre-wrap">
-                      {entry.note}
-                    </p>
+
+                    {modalMeeting && activeQuestion && (
+                      <div className="rounded-2xl bg-cream border border-line p-3.5 space-y-2.5">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
+                          {t.journey.meetingReflectionLabel}
+                        </p>
+                        <p className="font-serif text-sm font-semibold text-mud leading-snug">
+                          {activeQuestion}
+                        </p>
+
+                        {modalAttended ? (
+                          <>
+                            <p className="text-[11px] text-ink-muted leading-snug">
+                              {t.calendar.reflectionAdminNotice}
+                            </p>
+                            <textarea
+                              rows={3}
+                              value={reflectionDraft}
+                              onChange={(e) => setReflectionDraft(e.target.value)}
+                              placeholder={t.journey.meetingReflectionPlaceholder}
+                              className="w-full rounded-xl bg-card border border-line p-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                            />
+                            {reflectionMsg && (
+                              <p
+                                className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold border ${
+                                  reflectionMsg.type === "ok"
+                                    ? "bg-leaf-pale border-leaf-light text-leaf-dark"
+                                    : "bg-pending-soft border-pending/40 text-pending"
+                                }`}
+                              >
+                                {reflectionMsg.text}
+                              </p>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isPending || reflectionDraft.trim().length < 3}
+                              onClick={() =>
+                                handleSaveMeetingReflection(
+                                  modalMeeting.id,
+                                  activeQuestion
+                                )
+                              }
+                              className="tap-scale w-full rounded-xl bg-leaf hover:bg-leaf-dark py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
+                            >
+                              {isPending
+                                ? t.journey.savingReflection
+                                : t.journey.saveReflection}
+                            </button>
+                          </>
+                        ) : (
+                          <p className="text-xs text-ink-muted">
+                            {t.journey.answerAfterAttending}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    </>
+                  );
+                })()}
+
+                {modal.entries && modal.entries.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {modal.entries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="rounded-2xl bg-cream border border-line p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
+                            {t.common.resourceTypes[entry.type]} • +{entry.points}{" "}
+                            {t.common.pts}
+                          </span>
+                          <span className="text-[10.5px] text-ink-muted">
+                            {formatLongDate(entry.submittedAt)}
+                          </span>
+                        </div>
+                        <p className="mt-1 font-serif text-sm font-bold text-mud">
+                          {entry.title}
+                        </p>
+                        <p className="mt-1.5 text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                          {entry.note}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : !modal.monthNumber ? (
+                  <div className="rounded-2xl bg-cream border border-line p-4">
+                    <p className="text-sm leading-relaxed text-ink">{modal.note}</p>
+                  </div>
+                ) : null}
               </div>
-            ) : (
-              <div className="rounded-2xl bg-cream border border-line p-4">
-                <p className="text-sm leading-relaxed text-ink">{modal.note}</p>
-              </div>
-            )}
+            ) : null}
 
             {!(modal.kind === "letter" && letter.status === "can_write") && (
               <button

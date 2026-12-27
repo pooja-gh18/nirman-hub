@@ -211,18 +211,137 @@ export async function getYouthReflectionsForAdminAction(
   const reflections: AdminYouthReflection[] = (
     (data ?? []) as {
       reflection_id: string;
+      kind: string;
       resource_title: string;
       resource_type: string;
+      question: string | null;
       content: string;
       completed_at: string;
     }[]
   ).map((r) => ({
     reflectionId: r.reflection_id,
+    kind: r.kind === "meeting" ? "meeting" : "activity",
     resourceTitle: r.resource_title,
-    resourceType: r.resource_type as ResourceType,
+    resourceType:
+      r.resource_type === "meeting"
+        ? "meeting"
+        : (r.resource_type as ResourceType),
+    question: r.question ?? null,
     content: r.content,
     completedAt: r.completed_at,
   }));
 
   return { ok: true, reflections };
+}
+
+function normalizeMeetingLink(raw: string | null | undefined): {
+  ok: true;
+  value: string | null;
+} | {
+  ok: false;
+  error: string;
+} {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { ok: true, value: null };
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      return { ok: false, error: "Meeting link must start with https://" };
+    }
+    return { ok: true, value: parsed.toString() };
+  } catch {
+    return { ok: false, error: "Please enter a valid https:// meeting link." };
+  }
+}
+
+export async function saveMonthlyMeetingAction(input: {
+  batchId: string;
+  monthNumber: number;
+  meetingDate: string | null;
+  meetingTime: string | null;
+  meetingLink: string | null;
+  reflectionQuestionEn?: string | null;
+  reflectionQuestionHi?: string | null;
+  reflectionQuestionMr?: string | null;
+}): Promise<AdminActionResult> {
+  if (!input.batchId) {
+    return { ok: false, error: "Batch is required." };
+  }
+  if (!Number.isInteger(input.monthNumber) || input.monthNumber < 1 || input.monthNumber > 12) {
+    return { ok: false, error: "Month must be between 1 and 12." };
+  }
+
+  const linkCheck = normalizeMeetingLink(input.meetingLink);
+  if (!linkCheck.ok) {
+    return { ok: false, error: linkCheck.error };
+  }
+
+  const cleanDate = input.meetingDate?.trim() || null;
+  const rawTime = input.meetingTime?.trim() || null;
+  const cleanTime = rawTime ? (rawTime.length === 5 ? `${rawTime}:00` : rawTime) : null;
+  const cleanQEn = input.reflectionQuestionEn?.trim() || null;
+  const cleanQHi = input.reflectionQuestionHi?.trim() || null;
+  const cleanQMr = input.reflectionQuestionMr?.trim() || null;
+
+  const auth = await requireAdminClient();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const { error } = await auth.supabase.from("monthly_meetings").upsert(
+    {
+      batch_id: input.batchId,
+      month_number: input.monthNumber,
+      meeting_date: cleanDate,
+      meeting_time: cleanTime,
+      meeting_link: linkCheck.value,
+      reflection_question_en: cleanQEn,
+      reflection_question_hi: cleanQHi,
+      reflection_question_mr: cleanQMr,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "batch_id,month_number" }
+  );
+
+  if (error) {
+    return { ok: false, error: "Could not save monthly meeting." };
+  }
+
+  revalidateAdminPaths();
+  return { ok: true };
+}
+
+/**
+ * Clears ONLY the date, time, and link for a monthly meeting.
+ * Never deletes the meeting row or its attendance records.
+ */
+export async function clearMonthlyMeetingAction(input: {
+  batchId: string;
+  monthNumber: number;
+}): Promise<AdminActionResult> {
+  if (!input.batchId) {
+    return { ok: false, error: "Batch is required." };
+  }
+  if (!Number.isInteger(input.monthNumber) || input.monthNumber < 1 || input.monthNumber > 12) {
+    return { ok: false, error: "Month must be between 1 and 12." };
+  }
+
+  const auth = await requireAdminClient();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const { error } = await auth.supabase
+    .from("monthly_meetings")
+    .update({
+      meeting_date: null,
+      meeting_time: null,
+      meeting_link: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("batch_id", input.batchId)
+    .eq("month_number", input.monthNumber);
+
+  if (error) {
+    return { ok: false, error: "Could not clear meeting details." };
+  }
+
+  revalidateAdminPaths();
+  return { ok: true };
 }

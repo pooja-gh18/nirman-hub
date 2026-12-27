@@ -261,7 +261,7 @@ export function HomeView({
         </section>
 
         {/* Primary CTA on phone/tablet */}
-        <div className="lg:hidden">
+        <div className="lg:hidden space-y-2.5">
           <Link
             href="/calendar"
             className="tap-scale w-full flex items-center justify-between rounded-2xl bg-leaf hover:bg-leaf-dark text-cream px-5 py-4 shadow-[0_8px_20px_rgba(63,107,53,0.28)]"
@@ -272,10 +272,24 @@ export function HomeView({
             </span>
             <ArrowRightIcon className="h-5 w-5" />
           </Link>
+          <Link
+            href="/reflections"
+            className="tap-scale w-full flex items-center justify-between rounded-2xl bg-card border border-line hover:border-leaf-light text-mud px-5 py-3 shadow-xs"
+          >
+            <span className="text-sm font-bold">{t.home.myReflections}</span>
+            <ArrowRightIcon className="h-4 w-4 text-leaf" />
+          </Link>
         </div>
 
         {/* Lower cards: 2 columns on tablet & laptop */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
+            href="/reflections"
+            className="hidden lg:flex tap-scale items-center justify-between gap-3 rounded-2xl bg-card border border-line hover:border-leaf-light px-4 py-3.5 text-mud"
+          >
+            <span className="text-sm font-bold">{t.home.myReflections}</span>
+            <ArrowRightIcon className="h-4 w-4 text-leaf shrink-0" />
+          </Link>
           {letter?.status === "can_write" && (
             <Link
               href="/journey"

@@ -7,6 +7,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type {
   AdminBatchSummary,
+  AdminMeetingAttendee,
+  AdminMonthlyMeeting,
   AdminPreworkshopItem,
   AdminReportedMessage,
   AdminYouthProgress,
@@ -26,6 +28,7 @@ export interface AdminDashboardData {
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
   youthProgress: AdminYouthProgress[];
+  monthlyMeetings: AdminMonthlyMeeting[];
   batchPhotos: BatchPhotoItem[];
   reportedMessages: AdminReportedMessage[];
   resources: ResourceItem[];
@@ -67,6 +70,7 @@ export async function getAdminDashboardData(
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      monthlyMeetings: [],
       batchPhotos: [],
       reportedMessages: [],
       resources: [],
@@ -87,6 +91,7 @@ export async function getAdminDashboardData(
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      monthlyMeetings: [],
       batchPhotos: [],
       reportedMessages: [],
       resources: [],
@@ -104,6 +109,7 @@ export async function getAdminDashboardData(
       selectedBatchId: null,
       preworkshopItems: [],
       youthProgress: [],
+      monthlyMeetings: [],
       batchPhotos: [],
       reportedMessages: [],
       resources: [],
@@ -157,10 +163,11 @@ export async function getAdminDashboardData(
 
   let preworkshopItems: AdminPreworkshopItem[] = [];
   let youthProgress: AdminYouthProgress[] = [];
+  let monthlyMeetings: AdminMonthlyMeeting[] = [];
   let batchPhotos: BatchPhotoItem[] = [];
 
   if (selectedBatchId) {
-    const [preRes, youthRes, photosRes] = await Promise.all([
+    const [preRes, youthRes, meetingsRes, photosRes] = await Promise.all([
       supabase
         .from("preworkshop_items")
         .select(
@@ -172,9 +179,62 @@ export async function getAdminDashboardData(
       supabase.rpc("admin_get_youth_progress", {
         p_batch_id: selectedBatchId,
       }),
+      supabase.rpc("admin_get_batch_meeting_attendance", {
+        p_batch_id: selectedBatchId,
+      }),
       getAdminBatchPhotos(selectedBatchId, profileRes.profile.id),
     ]);
     batchPhotos = photosRes;
+
+    const meetingByMonth = new Map<number, AdminMonthlyMeeting>();
+    for (const row of (meetingsRes.data ?? []) as {
+      meeting_id: string;
+      month_number: number;
+      meeting_date: string | null;
+      meeting_time: string | null;
+      meeting_link: string | null;
+      reflection_question_en: string | null;
+      reflection_question_hi: string | null;
+      reflection_question_mr: string | null;
+      attendee_count: number;
+      attendees: { user_id: string; full_name: string; attended_at: string }[] | null;
+    }[]) {
+      const attendees: AdminMeetingAttendee[] = (row.attendees ?? []).map((a) => ({
+        userId: a.user_id,
+        fullName: a.full_name || "Nirman Youth",
+        attendedAt: a.attended_at,
+      }));
+      meetingByMonth.set(row.month_number, {
+        meetingId: row.meeting_id,
+        monthNumber: row.month_number,
+        meetingDate: row.meeting_date ?? null,
+        meetingTime: row.meeting_time ? row.meeting_time.slice(0, 5) : null,
+        meetingLink: row.meeting_link ?? null,
+        reflectionQuestionEn: row.reflection_question_en ?? null,
+        reflectionQuestionHi: row.reflection_question_hi ?? null,
+        reflectionQuestionMr: row.reflection_question_mr ?? null,
+        attendeeCount: Number(row.attendee_count ?? 0),
+        attendees,
+      });
+    }
+
+    monthlyMeetings = Array.from({ length: 12 }, (_, idx) => {
+      const monthNumber = idx + 1;
+      return (
+        meetingByMonth.get(monthNumber) ?? {
+          meetingId: null,
+          monthNumber,
+          meetingDate: null,
+          meetingTime: null,
+          meetingLink: null,
+          reflectionQuestionEn: null,
+          reflectionQuestionHi: null,
+          reflectionQuestionMr: null,
+          attendeeCount: 0,
+          attendees: [],
+        }
+      );
+    });
 
     preworkshopItems = (preRes.data ?? [])
       .map((row) => {
@@ -245,6 +305,7 @@ export async function getAdminDashboardData(
     selectedBatchId,
     preworkshopItems,
     youthProgress,
+    monthlyMeetings,
     batchPhotos,
     reportedMessages,
     resources,

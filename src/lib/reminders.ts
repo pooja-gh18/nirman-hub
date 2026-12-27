@@ -10,13 +10,33 @@ export interface PendingReminderItem {
   phase: "preworkshop" | "plan";
 }
 
+export interface MeetingReminderItem {
+  meetingId: string;
+  monthNumber: number;
+  meetingDate: string; // YYYY-MM-DD
+  meetingTime: string | null; // HH:MM
+  meetingLink: string | null;
+}
+
 export interface ReminderRunSummary {
   todayIST: string;
   checkedUsers: number;
   usersWithPendingToday: number;
+  usersWithMeetingsToday: number;
   emailsSent: number;
   errors: { email: string; error: string }[];
-  details: { email: string; itemCount: number; status: "sent" | "skipped" | "failed" }[];
+  details: {
+    email: string;
+    itemCount: number;
+    meetingCount: number;
+    status: "sent" | "skipped" | "failed";
+  }[];
+}
+
+const SEND_DELAY_MS = 600; // Respect Resend rate limits (<= ~2 req/sec on free/starter tiers)
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 type ResourceRow = {
@@ -49,33 +69,96 @@ function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
+function formatTimeIST(hhmm: string | null): string | null {
+  if (!hhmm) return null;
+  const [hStr, mStr] = hhmm.slice(0, 5).split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return `${hhmm} IST`;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${suffix} IST`;
+}
+
 function buildReminderHtml(params: {
   name: string;
   todayIST: string;
   items: PendingReminderItem[];
+  meetings: MeetingReminderItem[];
   appUrl: string;
   isTestSample?: boolean;
 }): string {
-  const { name, todayIST, items, appUrl, isTestSample } = params;
+  const { name, todayIST, items, meetings, appUrl, isTestSample } = params;
   const firstName = name.trim().split(/\s+/)[0] || "Nirman Youth";
 
-  const listHtml = items
-    .map(
-      (item) => `
-      <li style="margin-bottom:10px;padding:12px 14px;background:#FFFDF8;border:1px solid #E2D6C3;border-radius:12px;">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E8892B;">
-          ${escapeHtml(item.type)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
+  const meetingsHtml =
+    meetings.length > 0
+      ? `
+      <div style="margin-bottom:18px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#3F6B35;margin-bottom:8px;">
+          Monthly Meeting${meetings.length === 1 ? "" : "s"} Today
         </div>
-        <div style="margin-top:4px;font-size:15px;font-weight:700;color:#6B4A32;">
-          ${escapeHtml(item.title)}
-        </div>
-        ${item.link
-          ? `<div style="margin-top:6px;"><a href="${escapeHtml(item.link)}" style="font-size:12px;color:#3F6B35;font-weight:600;">Open resource &rarr;</a></div>`
-          : ""
-        }
-      </li>`
-    )
-    .join("");
+        ${meetings
+          .map((m) => {
+            const timeLabel = formatTimeIST(m.meetingTime);
+            return `
+          <div style="margin-bottom:10px;padding:12px 14px;background:#F6FBF3;border:1px solid #A8C686;border-radius:12px;">
+            <div style="font-size:15px;font-weight:700;color:#3F6B35;">
+              Month ${m.monthNumber} Meeting
+            </div>
+            <div style="margin-top:3px;font-size:13px;color:#4F3522;">
+              ${escapeHtml(m.meetingDate)}${timeLabel ? ` &bull; ${escapeHtml(timeLabel)}` : ""}
+            </div>
+            ${
+              m.meetingLink
+                ? `<div style="margin-top:8px;"><a href="${escapeHtml(m.meetingLink)}" style="display:inline-block;background:#3F6B35;color:#F7F2E8;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;">Join meeting &rarr;</a></div>`
+                : ""
+            }
+          </div>`;
+          })
+          .join("")}
+      </div>`
+      : "";
+
+  const listHtml =
+    items.length > 0
+      ? `
+      <ul style="list-style:none;padding:0;margin:0 0 20px;">
+        ${items
+          .map(
+            (item) => `
+          <li style="margin-bottom:10px;padding:12px 14px;background:#FFFDF8;border:1px solid #E2D6C3;border-radius:12px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E8892B;">
+              ${escapeHtml(item.type)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
+            </div>
+            <div style="margin-top:4px;font-size:15px;font-weight:700;color:#6B4A32;">
+              ${escapeHtml(item.title)}
+            </div>
+            ${
+              item.link
+                ? `<div style="margin-top:6px;"><a href="${escapeHtml(item.link)}" style="font-size:12px;color:#3F6B35;font-weight:600;">Open resource &rarr;</a></div>`
+                : ""
+            }
+          </li>`
+          )
+          .join("")}
+      </ul>`
+      : "";
+
+  const introText = isTestSample
+    ? `This is a test reminder for <strong>${escapeHtml(todayIST)} (IST)</strong>. You had no activities scheduled for today, so here is a sample preview:`
+    : meetings.length > 0 && items.length > 0
+    ? `Here is your reminder for today (<strong>${escapeHtml(todayIST)} IST</strong>) — your monthly meeting and ${items.length} pending ${items.length === 1 ? "activity" : "activities"}:`
+    : meetings.length > 0
+    ? `Reminder: you have a NIRMAN monthly meeting today (<strong>${escapeHtml(todayIST)} IST</strong>):`
+    : `Here ${items.length === 1 ? "is your pending activity" : `are your ${items.length} pending activities`} scheduled for today (<strong>${escapeHtml(todayIST)} IST</strong>):`;
+
+  const ctaUrl =
+    items.length > 0 ? `${appUrl}/calendar` : `${appUrl}/journey`;
+  const ctaLabel =
+    items.length > 0
+      ? "Open Calendar &amp; Write Reflection (+10 pts)"
+      : "Open Journey &amp; Mark Attended";
 
   return `
   <div style="background:#F7F2E8;padding:24px 16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#2F2318;">
@@ -87,16 +170,12 @@ function buildReminderHtml(params: {
         Namaste ${escapeHtml(firstName)},
       </h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#6F5B49;">
-        ${isTestSample
-      ? `This is a test reminder for <strong>${escapeHtml(todayIST)} (IST)</strong>. You had no activities scheduled for today, so here is a sample preview:`
-      : `Here ${items.length === 1 ? "is your pending activity" : `are your ${items.length} pending activities`} scheduled for today (<strong>${escapeHtml(todayIST)} IST</strong>):`
-    }
+        ${introText}
       </p>
-      <ul style="list-style:none;padding:0;margin:0 0 20px;">
-        ${listHtml}
-      </ul>
-      <a href="${escapeHtml(appUrl)}/calendar" style="display:inline-block;background:#3F6B35;color:#F7F2E8;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:12px;">
-        Open Calendar &amp; Write Reflection (+10 pts)
+      ${meetingsHtml}
+      ${listHtml}
+      <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#3F6B35;color:#F7F2E8;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:12px;">
+        ${ctaLabel}
       </a>
       <p style="margin:20px 0 0;font-size:11px;color:#8D6B52;">
         Rooted in reflection, empathy, and purposeful action.
@@ -109,20 +188,39 @@ function buildReminderText(params: {
   name: string;
   todayIST: string;
   items: PendingReminderItem[];
+  meetings: MeetingReminderItem[];
   appUrl: string;
 }): string {
   const firstName = params.name.trim().split(/\s+/)[0] || "Nirman Youth";
-  const lines = params.items.map(
-    (item, i) => `${i + 1}. [${item.type.toUpperCase()}] ${item.title}${item.link ? ` (${item.link})` : ""}`
-  );
-  return [
-    `Namaste ${firstName},`,
-    "",
-    `Your pending NIRMAN activities for today (${params.todayIST} IST):`,
-    ...lines,
-    "",
-    `Open your Calendar to complete with a reflection (+10 pts): ${params.appUrl}/calendar`,
-  ].join("\n");
+  const parts: string[] = [`Namaste ${firstName},`, ""];
+
+  if (params.meetings.length > 0) {
+    parts.push(`Monthly Meeting${params.meetings.length === 1 ? "" : "s"} today (${params.todayIST} IST):`);
+    for (const m of params.meetings) {
+      const timeLabel = formatTimeIST(m.meetingTime);
+      parts.push(
+        `- Month ${m.monthNumber} Meeting (${m.meetingDate}${timeLabel ? `, ${timeLabel}` : ""})${m.meetingLink ? ` — Join: ${m.meetingLink}` : ""}`
+      );
+    }
+    parts.push("");
+  }
+
+  if (params.items.length > 0) {
+    parts.push(`Your pending NIRMAN activities for today (${params.todayIST} IST):`);
+    params.items.forEach((item, i) => {
+      parts.push(
+        `${i + 1}. [${item.type.toUpperCase()}] ${item.title}${item.link ? ` (${item.link})` : ""}`
+      );
+    });
+    parts.push("");
+    parts.push(
+      `Open your Calendar to complete with a reflection (+10 pts): ${params.appUrl}/calendar`
+    );
+  } else {
+    parts.push(`Open your Journey to mark attendance: ${params.appUrl}/journey`);
+  }
+
+  return parts.join("\n");
 }
 
 export async function runDailyReminders(options?: {
@@ -143,29 +241,40 @@ export async function runDailyReminders(options?: {
   const supabase = createAdminClient();
   const resend = new Resend(resendApiKey);
 
-  // 1. Load profiles, batches, preworkshop_items, plan_items, and reflections in parallel
-  const [profilesRes, batchesRes, preRes, planRes, reflRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, email, full_name, batch_id, setup_completed")
-      .eq("role", "youth")
-      .not("email", "is", null),
-    supabase.from("batches").select("id, workshop1_date"),
-    supabase
-      .from("preworkshop_items")
-      .select("id, batch_id, resource_id, due_date, resources(id, type, title, link)"),
-    supabase
-      .from("plan_items")
-      .select("id, user_id, resource_id, planned_date, resources(id, type, title, link)")
-      .eq("planned_date", todayIST),
-    supabase.from("reflections").select("user_id, resource_id"),
-  ]);
+  // 1. Load profiles, batches, preworkshop_items, plan_items, reflections, today's meetings & reminder logs in parallel
+  const [profilesRes, batchesRes, preRes, planRes, reflRes, meetingsRes, logsRes] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, email, full_name, batch_id, setup_completed")
+        .eq("role", "youth")
+        .not("email", "is", null),
+      supabase.from("batches").select("id, workshop1_date"),
+      supabase
+        .from("preworkshop_items")
+        .select("id, batch_id, resource_id, due_date, resources(id, type, title, link)"),
+      supabase
+        .from("plan_items")
+        .select("id, user_id, resource_id, planned_date, resources(id, type, title, link)")
+        .eq("planned_date", todayIST),
+      supabase.from("reflections").select("user_id, resource_id"),
+      supabase
+        .from("monthly_meetings")
+        .select("id, batch_id, month_number, meeting_date, meeting_time, meeting_link")
+        .eq("meeting_date", todayIST),
+      supabase
+        .from("meeting_reminder_logs")
+        .select("meeting_id, user_id")
+        .eq("meeting_date", todayIST),
+    ]);
 
   if (profilesRes.error) throw profilesRes.error;
   if (batchesRes.error) throw batchesRes.error;
   if (preRes.error) throw preRes.error;
   if (planRes.error) throw planRes.error;
   if (reflRes.error) throw reflRes.error;
+  if (meetingsRes.error) throw meetingsRes.error;
+  if (logsRes.error) throw logsRes.error;
 
   const batchW1Map = new Map<string, string>();
   for (const b of batchesRes.data ?? []) {
@@ -201,6 +310,25 @@ export async function runDailyReminders(options?: {
     planItemsTodayByUser.set(row.user_id, list);
   }
 
+  const meetingsTodayByBatch = new Map<string, MeetingReminderItem[]>();
+  for (const m of meetingsRes.data ?? []) {
+    if (!m.meeting_date) continue;
+    const list = meetingsTodayByBatch.get(m.batch_id) ?? [];
+    list.push({
+      meetingId: m.id,
+      monthNumber: m.month_number,
+      meetingDate: m.meeting_date,
+      meetingTime: m.meeting_time ? m.meeting_time.slice(0, 5) : null,
+      meetingLink: m.meeting_link ?? null,
+    });
+    meetingsTodayByBatch.set(m.batch_id, list);
+  }
+
+  const alreadySentMeetingKeys = new Set<string>();
+  for (const log of logsRes.data ?? []) {
+    alreadySentMeetingKeys.add(`${log.meeting_id}:${log.user_id}`);
+  }
+
   const normalizedTestEmail = options?.testEmail?.trim().toLowerCase() || null;
 
   const profiles = (profilesRes.data ?? []).filter((p) => {
@@ -215,10 +343,13 @@ export async function runDailyReminders(options?: {
     todayIST,
     checkedUsers: profiles.length,
     usersWithPendingToday: 0,
+    usersWithMeetingsToday: 0,
     emailsSent: 0,
     errors: [],
     details: [],
   };
+
+  let sentAttemptCount = 0;
 
   for (const profile of profiles) {
     const email = profile.email!.trim();
@@ -257,67 +388,124 @@ export async function runDailyReminders(options?: {
       }
     }
 
+    // Monthly meetings today for this youth's batch that haven't been reminded yet
+    const meetingsForUser: MeetingReminderItem[] = profile.batch_id
+      ? (meetingsTodayByBatch.get(profile.batch_id) ?? []).filter(
+          (m) => !alreadySentMeetingKeys.has(`${m.meetingId}:${profile.id}`)
+        )
+      : [];
+
     if (pendingItems.length > 0) {
       summary.usersWithPendingToday += 1;
+    }
+    if (meetingsForUser.length > 0) {
+      summary.usersWithMeetingsToday += 1;
     }
 
     const useSampleForForceTest =
       Boolean(options?.forceTest && normalizedTestEmail) &&
-      pendingItems.length === 0;
+      pendingItems.length === 0 &&
+      meetingsForUser.length === 0;
 
-    if (pendingItems.length === 0 && !useSampleForForceTest) {
-      summary.details.push({ email, itemCount: 0, status: "skipped" });
+    if (
+      pendingItems.length === 0 &&
+      meetingsForUser.length === 0 &&
+      !useSampleForForceTest
+    ) {
+      summary.details.push({
+        email,
+        itemCount: 0,
+        meetingCount: 0,
+        status: "skipped",
+      });
       continue;
     }
 
     const itemsToSend: PendingReminderItem[] = useSampleForForceTest
       ? [
-        {
-          title: "Sample Reminder: Nirman Booklet",
-          type: "book",
-          link: null,
-          phase: "preworkshop",
-        },
-      ]
+          {
+            title: "Sample Reminder: Nirman Booklet",
+            type: "book",
+            link: null,
+            phase: "preworkshop",
+          },
+        ]
       : pendingItems;
 
     const subject = useSampleForForceTest
       ? `NIRMAN Test Reminder (${todayIST} IST)`
-      : `NIRMAN Reminder (${todayIST}): ${itemsToSend.length} pending ${itemsToSend.length === 1 ? "activity" : "activities"
-      } today`;
+      : meetingsForUser.length > 0 && itemsToSend.length > 0
+      ? `NIRMAN Reminder (${todayIST}): Month ${meetingsForUser[0].monthNumber} Meeting & ${itemsToSend.length} ${itemsToSend.length === 1 ? "activity" : "activities"}`
+      : meetingsForUser.length > 0
+      ? `NIRMAN Meeting Today (${todayIST} IST): Month ${meetingsForUser[0].monthNumber}`
+      : `NIRMAN Reminder (${todayIST}): ${itemsToSend.length} pending ${itemsToSend.length === 1 ? "activity" : "activities"} today`;
 
-    const { error: sendError } = await resend.emails.send({
-      from: fromEmail,
-      to: email,
-      subject,
-      html: buildReminderHtml({
-        name: profile.full_name || "Nirman Youth",
-        todayIST,
-        items: itemsToSend,
-        appUrl,
-        isTestSample: useSampleForForceTest,
-      }),
-      text: buildReminderText({
-        name: profile.full_name || "Nirman Youth",
-        todayIST,
-        items: itemsToSend,
-        appUrl,
-      }),
-    });
+    // Short delay between emails to stay within Resend's rate limit
+    if (sentAttemptCount > 0) {
+      await sleep(SEND_DELAY_MS);
+    }
+    sentAttemptCount += 1;
 
-    if (sendError) {
-      summary.errors.push({ email, error: sendError.message });
-      summary.details.push({
-        email,
-        itemCount: itemsToSend.length,
-        status: "failed",
+    try {
+      const { error: sendError } = await resend.emails.send({
+        from: fromEmail,
+        to: email,
+        subject,
+        html: buildReminderHtml({
+          name: profile.full_name || "Nirman Youth",
+          todayIST,
+          items: itemsToSend,
+          meetings: meetingsForUser,
+          appUrl,
+          isTestSample: useSampleForForceTest,
+        }),
+        text: buildReminderText({
+          name: profile.full_name || "Nirman Youth",
+          todayIST,
+          items: itemsToSend,
+          meetings: meetingsForUser,
+          appUrl,
+        }),
       });
-    } else {
+
+      if (sendError) {
+        summary.errors.push({ email, error: sendError.message });
+        summary.details.push({
+          email,
+          itemCount: itemsToSend.length,
+          meetingCount: meetingsForUser.length,
+          status: "failed",
+        });
+        continue;
+      }
+
+      // Record per-youth meeting reminder logs ONLY after a successful send
+      if (meetingsForUser.length > 0) {
+        await supabase.from("meeting_reminder_logs").upsert(
+          meetingsForUser.map((m) => ({
+            meeting_id: m.meetingId,
+            user_id: profile.id,
+            meeting_date: m.meetingDate,
+          })),
+          { onConflict: "meeting_id,user_id,meeting_date" }
+        );
+      }
+
       summary.emailsSent += 1;
       summary.details.push({
         email,
         itemCount: itemsToSend.length,
+        meetingCount: meetingsForUser.length,
         status: "sent",
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Send failed";
+      summary.errors.push({ email, error: message });
+      summary.details.push({
+        email,
+        itemCount: itemsToSend.length,
+        meetingCount: meetingsForUser.length,
+        status: "failed",
       });
     }
   }

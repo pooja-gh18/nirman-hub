@@ -185,33 +185,49 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   );
 
   // Run independent queries in parallel (all RLS-scoped to the signed-in user)
-  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes] = await Promise.all([
-    batchId
-      ? supabase
-          .from("preworkshop_items")
-          .select("id, resource_id, due_date, sort_order, resources(id, type, title, link)")
-          .eq("batch_id", batchId)
-          .order("sort_order", { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
-    supabase
-      .from("plan_items")
-      .select("id, resource_id, planned_date, month_number, resources(id, type, title, link)")
-      .eq("user_id", userId)
-      .order("planned_date", { ascending: true, nullsFirst: false }),
-    supabase
-      .from("reflections")
-      .select("id, resource_id, plan_item_id, preworkshop_item_id, content, points, completed_at, resources(id, type, title, link)")
-      .eq("user_id", userId)
-      .order("completed_at", { ascending: false }),
-    phase === "preworkshop"
-      ? Promise.resolve({ data: [], error: null })
-      : supabase
-          .from("resources")
-          .select("id, type, title, link")
-          .order("type", { ascending: true })
-          .order("title", { ascending: true }),
-    supabase.rpc("has_written_letter"),
-  ]);
+  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes, meetingsRes, attendanceRes, meetingReflsRes] =
+    await Promise.all([
+      batchId
+        ? supabase
+            .from("preworkshop_items")
+            .select("id, resource_id, due_date, sort_order, resources(id, type, title, link)")
+            .eq("batch_id", batchId)
+            .order("sort_order", { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("plan_items")
+        .select("id, resource_id, planned_date, month_number, resources(id, type, title, link)")
+        .eq("user_id", userId)
+        .order("planned_date", { ascending: true, nullsFirst: false }),
+      supabase
+        .from("reflections")
+        .select("id, resource_id, plan_item_id, preworkshop_item_id, content, points, completed_at, resources(id, type, title, link)")
+        .eq("user_id", userId)
+        .order("completed_at", { ascending: false }),
+      phase === "preworkshop"
+        ? Promise.resolve({ data: [], error: null })
+        : supabase
+            .from("resources")
+            .select("id, type, title, link")
+            .order("type", { ascending: true })
+            .order("title", { ascending: true }),
+      supabase.rpc("has_written_letter"),
+      batchId
+        ? supabase
+            .from("monthly_meetings")
+            .select("id, month_number, meeting_date, meeting_time, meeting_link, reflection_question_en, reflection_question_hi, reflection_question_mr")
+            .eq("batch_id", batchId)
+            .order("month_number", { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("meeting_attendance")
+        .select("meeting_id, attended_at")
+        .eq("user_id", userId),
+      supabase
+        .from("meeting_reflections")
+        .select("id, meeting_id, question_snapshot, content, updated_at")
+        .eq("user_id", userId),
+    ]);
 
   const reflections = reflRes.data ?? [];
   const reflectionByResourceId = new Map<string, (typeof reflections)[number]>();
@@ -345,6 +361,42 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       ? 0
       : getMonthNumberFromDates(todayIST, batch?.workshop1Date ?? null);
 
+  const attendanceByMeetingId = new Map<string, string>();
+  for (const a of attendanceRes.data ?? []) {
+    attendanceByMeetingId.set(a.meeting_id, a.attended_at);
+  }
+
+  const reflectionByMeetingId = new Map<
+    string,
+    { id: string; questionSnapshot: string; content: string; updatedAt: string }
+  >();
+  for (const mr of meetingReflsRes.data ?? []) {
+    reflectionByMeetingId.set(mr.meeting_id, {
+      id: mr.id,
+      questionSnapshot: mr.question_snapshot,
+      content: mr.content,
+      updatedAt: mr.updated_at,
+    });
+  }
+
+  const meetingByMonth = new Map<number, JourneyMonth["meeting"]>();
+  for (const m of meetingsRes.data ?? []) {
+    const attendedAt = attendanceByMeetingId.get(m.id) ?? null;
+    meetingByMonth.set(m.month_number, {
+      id: m.id,
+      monthNumber: m.month_number,
+      meetingDate: m.meeting_date ?? null,
+      meetingTime: m.meeting_time ? m.meeting_time.slice(0, 5) : null,
+      meetingLink: m.meeting_link ?? null,
+      reflectionQuestionEn: m.reflection_question_en ?? null,
+      reflectionQuestionHi: m.reflection_question_hi ?? null,
+      reflectionQuestionMr: m.reflection_question_mr ?? null,
+      attended: Boolean(attendedAt),
+      attendedAt,
+      reflection: reflectionByMeetingId.get(m.id) ?? null,
+    });
+  }
+
   const journeyMonths: JourneyMonth[] = MONTH_THEMES.map((theme, idx) => {
     const monthNumber = idx + 1;
     const monthActs = activities.filter(
@@ -363,9 +415,10 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
 
     const completedCount = monthRefls.length;
     const totalCount = monthActs.length;
+    const meeting = meetingByMonth.get(monthNumber) ?? null;
 
     let status: JourneyMonth["status"] = "upcoming";
-    if (completedCount > 0 && completedCount >= totalCount) {
+    if (meeting?.attended || (completedCount > 0 && completedCount >= totalCount)) {
       status = "completed";
     } else if (monthNumber === currentMonthNum || (totalCount > 0 && completedCount < totalCount)) {
       status = "current";
@@ -385,6 +438,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       reflections: monthRefls,
       completedCount,
       totalCount,
+      meeting,
     };
   });
 
