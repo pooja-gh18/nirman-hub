@@ -278,6 +278,10 @@ const en = {
     viewerNext: "Next photo",
     loadMore: "Load more photos",
     loadingMore: "Loading more...",
+    momentHeading: "A moment that stayed with you 🌱",
+    momentText: "Special moment from your workshop that still makes you smile.",
+    momentOneMore: "Lovely! One more?",
+    momentFull: "Your moments are planted 🌿 Delete one to add another.",
   },
   community: {
     pageTitle: "Community",

@@ -279,6 +279,10 @@ const hi: Translations = {
     viewerNext: "अगली फ़ोटो",
     loadMore: "और फ़ोटो लोड करें",
     loadingMore: "लोड हो रही हैं...",
+    momentHeading: "एक पल जो आपके साथ रह गया 🌱",
+    momentText: "आपकी कार्यशाला का एक ख़ास पल जो आज भी मुस्कान ला दे।",
+    momentOneMore: "बहुत सुंदर! एक और?",
+    momentFull: "आपकी यादें लग चुकी हैं 🌿 दूसरी जोड़ने के लिए एक हटाएं।",
   },
   community: {
     pageTitle: "समुदाय",

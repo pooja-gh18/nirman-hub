@@ -21,6 +21,7 @@ export interface YouthPhotosData {
   canUploadAndView: boolean;
   photos: BatchPhotoItem[];
   hasMore: boolean;
+  myPhotoCount: number;
 }
 
 async function attachSignedUrls(
@@ -116,6 +117,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       canUploadAndView: false,
       photos: [],
       hasMore: false,
+      myPhotoCount: 0,
     };
   }
 
@@ -137,6 +139,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       canUploadAndView: false,
       photos: [],
       hasMore: false,
+      myPhotoCount: 0,
     };
   }
 
@@ -155,6 +158,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       canUploadAndView: false,
       photos: [],
       hasMore: false,
+      myPhotoCount: 0,
     };
   }
 
@@ -174,6 +178,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       canUploadAndView: false,
       photos: [],
       hasMore: false,
+      myPhotoCount: 0,
     };
   }
 
@@ -197,16 +202,24 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
       canUploadAndView: false,
       photos: [],
       hasMore: false,
+      myPhotoCount: 0,
     };
   }
 
-  const { photos, hasMore } = await getBatchPhotosPage({
-    batchId,
-    currentUserId: profileRes.profile.id,
-    isAdmin: false,
-    offset: 0,
-    limit: BATCH_PHOTOS_PAGE_SIZE,
-  });
+  const supabase = await createClient();
+  const [{ photos, hasMore }, myCountRes] = await Promise.all([
+    getBatchPhotosPage({
+      batchId,
+      currentUserId: profileRes.profile.id,
+      isAdmin: false,
+      offset: 0,
+      limit: BATCH_PHOTOS_PAGE_SIZE,
+    }),
+    supabase
+      .from("batch_photos")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", profileRes.profile.id),
+  ]);
 
   return {
     configured: true,
@@ -222,6 +235,7 @@ export async function getYouthPhotosData(): Promise<YouthPhotosData> {
     canUploadAndView: true,
     photos,
     hasMore,
+    myPhotoCount: myCountRes.count ?? 0,
   };
 }
 

@@ -279,6 +279,10 @@ const mr: Translations = {
     viewerNext: "पुढील फोटो",
     loadMore: "अजून फोटो लोड करा",
     loadingMore: "लोड होत आहेत...",
+    momentHeading: "तुमच्या सोबत राहिलेला एक क्षण 🌱",
+    momentText: "तुमच्या कार्यशाळेतील असा खास क्षण जो आजही चेहऱ्यावर हसू आणतो.",
+    momentOneMore: "खूप छान! अजून एक?",
+    momentFull: "तुमच्या आठवणी जपल्या आहेत 🌿 दुसरा जोडण्यासाठी एक हटवा.",
   },
   community: {
     pageTitle: "समुदाय",

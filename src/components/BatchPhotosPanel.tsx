@@ -30,6 +30,7 @@ interface BatchPhotosPanelProps {
   canUploadAndView: boolean;
   photos: BatchPhotoItem[];
   initialHasMore?: boolean;
+  initialMyPhotoCount?: number;
   isAdminMode?: boolean;
 }
 
@@ -41,6 +42,7 @@ export function BatchPhotosPanel({
   canUploadAndView,
   photos,
   initialHasMore = false,
+  initialMyPhotoCount = 0,
   isAdminMode = false,
 }: BatchPhotosPanelProps) {
   const router = useRouter();
@@ -59,6 +61,26 @@ export function BatchPhotosPanel({
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
   const [hasMoreOverride, setHasMoreOverride] = useState<boolean | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [pendingUploadedPaths, setPendingUploadedPaths] = useState<string[]>([]);
+  const [limitHitFromServer, setLimitHitFromServer] = useState(false);
+
+  // Deduplicate this youth's own count against server-refreshed `photos`
+  // so uploading a 1st photo and calling router.refresh() never double-counts it.
+  const myPhotoCount = useMemo(() => {
+    const serverPaths = new Set(photos.map((p) => p.storagePath));
+    const pendingNotYetInServer = pendingUploadedPaths.filter(
+      (path) => !serverPaths.has(path)
+    ).length;
+    const deletedOwnStillInServer = photos.filter(
+      (p) => p.userId === userId && deletedIds.has(p.id)
+    ).length;
+    return Math.max(
+      0,
+      initialMyPhotoCount + pendingNotYetInServer - deletedOwnStillInServer
+    );
+  }, [initialMyPhotoCount, pendingUploadedPaths, photos, deletedIds, userId]);
+
+  const youthLimitReached = !isAdminMode && (myPhotoCount >= 2 || limitHitFromServer);
 
   const items = useMemo(() => {
     const seen = new Set<string>();
@@ -101,17 +123,23 @@ export function BatchPhotosPanel({
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !batchId || !userId) return;
+    if (youthLimitReached) {
+      setError(t.photos.momentFull);
+      return;
+    }
 
     setError(null);
     setStatusMsg(null);
     setUploading(true);
+
+    let uploadedStoragePath: string | null = null;
+    const supabase = createClient();
 
     try {
       const compressed = await compressImageForUpload(file, "batch");
       const fileName = `${crypto.randomUUID()}.webp`;
       const storagePath = `${batchId}/${userId}/${fileName}`;
 
-      const supabase = createClient();
       const { error: uploadError } = await supabase.storage
         .from("batch-photos")
         .upload(storagePath, compressed, {
@@ -120,10 +148,16 @@ export function BatchPhotosPanel({
         });
 
       if (uploadError) {
-        setError(uploadError.message || t.photos.errorUploadStorage);
+        if (!isAdminMode && myPhotoCount >= 2) {
+          setError(t.photos.momentFull);
+        } else {
+          setError(uploadError.message || t.photos.errorUploadStorage);
+        }
         setUploading(false);
         return;
       }
+
+      uploadedStoragePath = storagePath;
 
       const saved = await saveBatchPhotoRecordAction({
         batchId,
@@ -133,20 +167,35 @@ export function BatchPhotosPanel({
       });
 
       if (!saved.ok) {
-        setError(saved.error ?? t.photos.errorSavePhoto);
-        setUploading(false);
+        setError(
+          saved.error === "PHOTO_LIMIT_REACHED"
+            ? t.photos.momentFull
+            : saved.error ?? t.photos.errorSavePhoto
+        );
+        if (saved.error === "PHOTO_LIMIT_REACHED") {
+          setLimitHitFromServer(true);
+        }
         return;
       }
 
+      uploadedStoragePath = null;
+      if (!isAdminMode) {
+        setPendingUploadedPaths((prev) =>
+          prev.includes(storagePath) ? prev : [...prev, storagePath]
+        );
+      }
       setCaption("");
-      if (fileInputRef.current) fileInputRef.current.value = "";
       setStatusMsg(t.photos.uploadedMsg);
       router.refresh();
     } catch (err) {
+      if (uploadedStoragePath) {
+        await supabase.storage.from("batch-photos").remove([uploadedStoragePath]);
+      }
       setError(
         err instanceof Error ? err.message : t.photos.errorProcessImage
       );
     } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setUploading(false);
     }
   }
@@ -160,11 +209,18 @@ export function BatchPhotosPanel({
         setError(res.error ?? t.photos.errorDeletePhoto);
         return;
       }
+      const deletedPhoto = items.find((p) => p.id === photoId);
       setDeletedIds((prev) => {
         const next = new Set(prev);
         next.add(photoId);
         return next;
       });
+      if (!isAdminMode && deletedPhoto?.userId === userId) {
+        setPendingUploadedPaths((prev) =>
+          prev.filter((path) => path !== deletedPhoto.storagePath)
+        );
+        setLimitHitFromServer(false);
+      }
       setStatusMsg(t.photos.deletedMsg);
       router.refresh();
     });
@@ -205,17 +261,25 @@ export function BatchPhotosPanel({
           <div className="flex items-center justify-between gap-2 lg:shrink-0">
             <div>
               <h2 className="font-serif text-base font-bold text-mud">
-                {isAdminMode ? "Batch Photo Memories" : t.photos.emptyTitle}
+                {isAdminMode ? "Batch Photo Memories" : t.photos.momentHeading}
               </h2>
               <p className="text-[11px] text-ink-muted">
-                {fmt(t.photos.metaLine, { batch: batchName })}
+                {isAdminMode
+                  ? fmt(t.photos.metaLine, { batch: batchName })
+                  : youthLimitReached
+                  ? t.photos.momentFull
+                  : myPhotoCount === 1
+                  ? t.photos.momentOneMore
+                  : t.photos.momentText}
               </p>
             </div>
-            <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
-              {items.length}
-              {hasMore ? "+" : ""}{" "}
-              {items.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
-            </span>
+            {isAdminMode && (
+              <span className="rounded-full bg-leaf-pale px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
+                {items.length}
+                {hasMore ? "+" : ""}{" "}
+                {items.length === 1 ? t.photos.photoSingular : t.photos.photoPlural}
+              </span>
+            )}
           </div>
 
           <input
@@ -224,7 +288,8 @@ export function BatchPhotosPanel({
             onChange={(e) => setCaption(e.target.value)}
             placeholder={t.photos.captionPlaceholder}
             maxLength={140}
-            className="w-full lg:flex-1 lg:min-w-0 rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+            disabled={youthLimitReached}
+            className="w-full lg:flex-1 lg:min-w-0 rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf disabled:opacity-55"
           />
 
           <input
@@ -232,15 +297,18 @@ export function BatchPhotosPanel({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleFileChange}
-            disabled={uploading || isPending}
+            disabled={uploading || isPending || youthLimitReached}
             className="hidden"
             id={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
           />
 
           <label
             htmlFor={`photo-upload-${isAdminMode ? "admin" : "youth"}`}
-            className={`tap-scale w-full lg:w-auto lg:shrink-0 lg:px-5 flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 lg:py-2.5 text-sm font-bold cursor-pointer ${
-              uploading || isPending ? "opacity-60 pointer-events-none" : ""
+            aria-disabled={uploading || isPending || youthLimitReached}
+            className={`tap-scale w-full lg:w-auto lg:shrink-0 lg:px-5 flex items-center justify-center gap-2 rounded-2xl bg-leaf hover:bg-leaf-dark text-cream py-3 lg:py-2.5 text-sm font-bold ${
+              uploading || isPending || youthLimitReached
+                ? "opacity-50 pointer-events-none cursor-not-allowed"
+                : "cursor-pointer"
             }`}
           >
             <PlusIcon className="h-4.5 w-4.5" />

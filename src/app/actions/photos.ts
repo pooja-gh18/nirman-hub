@@ -38,12 +38,6 @@ export async function saveBatchPhotoRecordAction(input: {
   if (!input.batchId || !input.storagePath) {
     return { ok: false, error: "Missing batch or file path." };
   }
-  if (input.fileSize <= 0 || input.fileSize > UPLOAD_IMAGE_LIMITS.batch.maxBytes) {
-    return {
-      ok: false,
-      error: `Compressed image must be under ${UPLOAD_IMAGE_LIMITS.batch.label}.`,
-    };
-  }
 
   const profileRes = await getCurrentProfileResult();
   if (!profileRes.authenticated) {
@@ -51,26 +45,52 @@ export async function saveBatchPhotoRecordAction(input: {
   }
 
   const supabase = await createClient();
+  const cleanupUploadedFile = async () => {
+    await supabase.storage.from("batch-photos").remove([input.storagePath]);
+  };
+
+  if (input.fileSize <= 0 || input.fileSize > UPLOAD_IMAGE_LIMITS.batch.maxBytes) {
+    await cleanupUploadedFile();
+    return {
+      ok: false,
+      error: `Compressed image must be under ${UPLOAD_IMAGE_LIMITS.batch.label}.`,
+    };
+  }
+
   const uploaderName =
     profileRes.profile.role === "admin"
       ? `${profileRes.profile.name} (Admin)`
       : profileRes.profile.name;
 
-  const { error } = await supabase.from("batch_photos").insert({
-    batch_id: input.batchId,
-    user_id: profileRes.profile.id,
-    uploader_name: uploaderName,
-    storage_path: input.storagePath,
-    caption: input.caption.trim() || null,
-    file_size: Math.round(input.fileSize),
-  });
+  try {
+    const { error } = await supabase.from("batch_photos").insert({
+      batch_id: input.batchId,
+      user_id: profileRes.profile.id,
+      uploader_name: uploaderName,
+      storage_path: input.storagePath,
+      caption: input.caption.trim() || null,
+      file_size: Math.round(input.fileSize),
+    });
 
-  if (error) {
-    // Clean up orphaned storage file if DB insert failed (e.g. before workshop1_date)
-    await supabase.storage.from("batch-photos").remove([input.storagePath]);
+    if (error) {
+      // Always clean up orphaned storage file if DB insert failed
+      await cleanupUploadedFile();
+      if (error.message?.includes("PHOTO_LIMIT_REACHED") || error.code === "23514") {
+        return {
+          ok: false,
+          error: "PHOTO_LIMIT_REACHED",
+        };
+      }
+      return {
+        ok: false,
+        error: "Could not save photo. Uploads open on your batch's Workshop .1 date.",
+      };
+    }
+  } catch {
+    await cleanupUploadedFile();
     return {
       ok: false,
-      error: "Could not save photo. Uploads open on your batch's Workshop .1 date.",
+      error: "Could not save photo. Please try again.",
     };
   }
 

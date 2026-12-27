@@ -28,6 +28,7 @@ async function PhotosContent() {
         canUploadAndView={data.canUploadAndView}
         photos={data.photos}
         initialHasMore={data.hasMore}
+        initialMyPhotoCount={data.myPhotoCount}
       />
     </AppShell>
   );
