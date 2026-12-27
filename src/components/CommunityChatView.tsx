@@ -90,6 +90,7 @@ export function CommunityChatView({
   const [reportReason, setReportReason] = useState("");
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [openMenuBelow, setOpenMenuBelow] = useState(false);
   const [editingMsg, setEditingMsg] = useState<CommunityMessage | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CommunityMessage | null>(null);
   const composerInputRef = useRef<HTMLInputElement | null>(null);
@@ -625,9 +626,19 @@ export function CommunityChatView({
                     <div className="relative" data-msg-menu>
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenMenuId((cur) => (cur === msg.id ? null : msg.id))
-                        }
+                        onClick={(e) => {
+                          if (openMenuId === msg.id) {
+                            setOpenMenuId(null);
+                            return;
+                          }
+                          const btnRect = e.currentTarget.getBoundingClientRect();
+                          const listRect = listRef.current?.getBoundingClientRect();
+                          const spaceAbove = listRect
+                            ? btnRect.top - listRect.top
+                            : btnRect.top;
+                          setOpenMenuBelow(spaceAbove < 110);
+                          setOpenMenuId(msg.id);
+                        }}
                         aria-label={t.community.moreOptions}
                         aria-expanded={openMenuId === msg.id}
                         className="inline-flex h-7 w-7 -mr-1.5 -my-1 items-center justify-center rounded-full text-leaf-pale hover:bg-white/15 hover:text-white cursor-pointer"
@@ -645,12 +656,31 @@ export function CommunityChatView({
                       </button>
 
                       {openMenuId === msg.id && (
-                        <div className="absolute right-0 bottom-full mb-1.5 z-40 min-w-[124px] overflow-hidden rounded-xl bg-card border border-line shadow-lg py-1">
+                        <div
+                          className={`absolute right-0 z-40 min-w-[140px] overflow-hidden rounded-xl bg-card border border-line shadow-lg py-1 ${
+                            openMenuBelow
+                              ? "top-full mt-1.5"
+                              : "bottom-full mb-1.5"
+                          }`}
+                        >
                           <button
                             type="button"
                             onClick={() => startEdit(msg)}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-mud hover:bg-cream cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-mud hover:bg-cream flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                           >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            >
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
                             {t.community.editMsg}
                           </button>
                           <button
@@ -659,9 +689,9 @@ export function CommunityChatView({
                               setOpenMenuId(null);
                               setDeleteTarget(msg);
                             }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-pending hover:bg-pending-soft flex items-center gap-1.5 cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-pending hover:bg-pending-soft flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                           >
-                            <TrashIcon className="h-3.5 w-3.5" />
+                            <TrashIcon className="h-3.5 w-3.5 shrink-0" />
                             {t.common.delete}
                           </button>
                         </div>
