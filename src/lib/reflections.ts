@@ -76,7 +76,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
   const userId = profileRes.profile.id;
   const todayIST = getTodayIST();
 
-  const [activityRes, meetingRes] = await Promise.all([
+  const [activityRes, meetingRes, customRes] = await Promise.all([
     supabase
       .from("reflections")
       .select("id, content, completed_at, resources(title, type)")
@@ -87,6 +87,12 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       .select("id, question_snapshot, content, updated_at, monthly_meetings(month_number)")
       .eq("user_id", userId)
       .order("updated_at", { ascending: false }),
+    supabase
+      .from("custom_plan_activities")
+      .select("id, title, details, reflection_content, completed_at")
+      .eq("user_id", userId)
+      .not("completed_at", "is", null)
+      .order("completed_at", { ascending: false }),
   ]);
 
   const items: MyReflectionItem[] = [];
@@ -121,6 +127,22 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       content: row.content,
       dateKey,
       timestamp: row.updated_at,
+    });
+  }
+
+  for (const row of customRes.data ?? []) {
+    if (!row.completed_at || !row.reflection_content) continue;
+    const dateKey = toDateKeyIST(row.completed_at);
+    if (dateKey > todayIST) continue;
+    items.push({
+      id: `cus-${row.id}`,
+      kind: "custom",
+      title: row.title,
+      typeLabel: "custom",
+      question: row.details ?? null,
+      content: row.reflection_content,
+      dateKey,
+      timestamp: row.completed_at,
     });
   }
 

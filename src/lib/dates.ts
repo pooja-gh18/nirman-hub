@@ -145,3 +145,60 @@ export function resolveLocalizedQuestion(
   if (lang === "mr") return mr || en || hi;
   return en || hi || mr;
 }
+
+export interface PlanMonthRange {
+  monthNumber: number;
+  label: string; // e.g. "Dec 2026"
+  startDate: string; // YYYY-MM-DD (for Month 1, clamped to >= workshop1Date)
+  endDate: string; // YYYY-MM-DD
+}
+
+/**
+ * Returns the exact YYYY-MM-DD bounds for Journey plan Month N (1..12).
+ * For Month 1, dates before workshop1Date are excluded.
+ */
+export function getPlanMonthRange(
+  workshop1Date: string | null,
+  monthNumber: number
+): PlanMonthRange | null {
+  if (!workshop1Date || monthNumber < 1 || monthNumber > 12) return null;
+  const [wy, wm] = workshop1Date.split("-").map(Number);
+  if (Number.isNaN(wy) || Number.isNaN(wm)) return null;
+
+  const startUtc = new Date(Date.UTC(wy, wm - 1 + (monthNumber - 1), 1));
+  const endUtc = new Date(Date.UTC(wy, wm - 1 + monthNumber, 0));
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const fmtIso = (d: Date) =>
+    `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+
+  const monthStart = fmtIso(startUtc);
+  const monthEnd = fmtIso(endUtc);
+  const startDate =
+    monthNumber === 1 && workshop1Date > monthStart ? workshop1Date : monthStart;
+
+  return {
+    monthNumber,
+    label: `${SHORT_MONTHS[startUtc.getUTCMonth()]} ${startUtc.getUTCFullYear()}`,
+    startDate,
+    endDate: monthEnd,
+  };
+}
+
+/**
+ * Returns the ongoing plan month (1..12) based on todayIST and workshop1Date,
+ * `null` before workshop1Date, or `13` once Month 12 has finished.
+ */
+export function getOngoingPlanMonth(
+  todayIST: string,
+  workshop1Date: string | null
+): number | null {
+  if (!workshop1Date || todayIST < workshop1Date) return null;
+  const [ty, tm] = todayIST.split("-").map(Number);
+  const [wy, wm] = workshop1Date.split("-").map(Number);
+  if ([ty, tm, wy, wm].some((n) => Number.isNaN(n))) return null;
+  const diffMonths = (ty - wy) * 12 + (tm - wm) + 1;
+  if (diffMonths < 1) return 1;
+  if (diffMonths > 12) return 13;
+  return diffMonths;
+}

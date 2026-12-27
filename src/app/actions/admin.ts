@@ -220,11 +220,18 @@ export async function getYouthReflectionsForAdminAction(
     }[]
   ).map((r) => ({
     reflectionId: r.reflection_id,
-    kind: r.kind === "meeting" ? "meeting" : "activity",
+    kind:
+      r.kind === "meeting"
+        ? "meeting"
+        : r.kind === "custom"
+        ? "custom"
+        : "activity",
     resourceTitle: r.resource_title,
     resourceType:
       r.resource_type === "meeting"
         ? "meeting"
+        : r.resource_type === "custom"
+        ? "custom"
         : (r.resource_type as ResourceType),
     question: r.question ?? null,
     content: r.content,

@@ -19,6 +19,11 @@ export function MyReflectionsView({ items }: MyReflectionsViewProps) {
 
   const filtered = useMemo(() => {
     if (filter === "all") return items;
+    if (filter === "activity") {
+      return items.filter(
+        (item) => item.kind === "activity" || item.kind === "custom"
+      );
+    }
     return items.filter((item) => item.kind === filter);
   }, [items, filter]);
 
@@ -88,6 +93,8 @@ export function MyReflectionsView({ items }: MyReflectionsViewProps) {
             const typeBadge =
               item.typeLabel === "meeting"
                 ? t.reflections.meetingBadge
+                : item.typeLabel === "custom"
+                ? t.calendar.myActivityBadge
                 : t.common.resourceTypes[item.typeLabel];
             return (
               <article

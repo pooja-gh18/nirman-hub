@@ -42,6 +42,9 @@ export interface ActivityItem {
   phase: "preworkshop" | "plan";
   planItemId?: string;
   preworkshopItemId?: string;
+  isCustom?: boolean;
+  customActivityId?: string;
+  details?: string | null;
   scheduledDate: string | null; // YYYY-MM-DD or null ("Schedule")
   status: ActivityStatus;
   points: number;
@@ -126,6 +129,7 @@ export interface AdminBatchSummary {
   moviesCount: number;
   articlesCount: number;
   videosCount: number;
+  customCount?: number;
 }
 
 export interface AdminPreworkshopItem {
@@ -153,6 +157,7 @@ export interface AdminYouthProgress {
   moviesCount: number;
   articlesCount: number;
   videosCount: number;
+  customCount?: number;
   hasWrittenLetter: boolean;
 }
 
@@ -212,9 +217,9 @@ export interface AdminReportedMessage {
 
 export interface AdminYouthReflection {
   reflectionId: string;
-  kind: "activity" | "meeting";
+  kind: "activity" | "meeting" | "custom";
   resourceTitle: string;
-  resourceType: ResourceType | "meeting";
+  resourceType: ResourceType | "meeting" | "custom";
   question: string | null;
   content: string;
   completedAt: string;
@@ -222,9 +227,9 @@ export interface AdminYouthReflection {
 
 export interface MyReflectionItem {
   id: string;
-  kind: "activity" | "meeting";
+  kind: "activity" | "meeting" | "custom";
   title: string;
-  typeLabel: ResourceType | "meeting";
+  typeLabel: ResourceType | "meeting" | "custom";
   question: string | null;
   content: string;
   dateKey: string; // YYYY-MM-DD IST

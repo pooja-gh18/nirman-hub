@@ -5,7 +5,7 @@ import type { ResourceType } from "@/types/nirman";
 
 export interface PendingReminderItem {
   title: string;
-  type: ResourceType;
+  type: ResourceType | "custom";
   link: string | null;
   phase: "preworkshop" | "plan";
 }
@@ -129,7 +129,7 @@ function buildReminderHtml(params: {
             (item) => `
           <li style="margin-bottom:10px;padding:12px 14px;background:#FFFDF8;border:1px solid #E2D6C3;border-radius:12px;">
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E8892B;">
-              ${escapeHtml(item.type)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
+              ${item.type === "custom" ? "My activity" : escapeHtml(item.type)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
             </div>
             <div style="margin-top:4px;font-size:15px;font-weight:700;color:#6B4A32;">
               ${escapeHtml(item.title)}
@@ -208,8 +208,9 @@ function buildReminderText(params: {
   if (params.items.length > 0) {
     parts.push(`Your pending NIRMAN activities for today (${params.todayIST} IST):`);
     params.items.forEach((item, i) => {
+      const label = item.type === "custom" ? "MY ACTIVITY" : item.type.toUpperCase();
       parts.push(
-        `${i + 1}. [${item.type.toUpperCase()}] ${item.title}${item.link ? ` (${item.link})` : ""}`
+        `${i + 1}. [${label}] ${item.title}${item.link ? ` (${item.link})` : ""}`
       );
     });
     parts.push("");
@@ -241,8 +242,8 @@ export async function runDailyReminders(options?: {
   const supabase = createAdminClient();
   const resend = new Resend(resendApiKey);
 
-  // 1. Load profiles, batches, preworkshop_items, plan_items, reflections, today's meetings & reminder logs in parallel
-  const [profilesRes, batchesRes, preRes, planRes, reflRes, meetingsRes, logsRes] =
+  // 1. Load profiles, batches, preworkshop_items, plan_items, custom activities, reflections, today's meetings & reminder logs in parallel
+  const [profilesRes, batchesRes, preRes, planRes, customRes, reflRes, meetingsRes, logsRes] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -257,6 +258,11 @@ export async function runDailyReminders(options?: {
         .from("plan_items")
         .select("id, user_id, resource_id, planned_date, resources(id, type, title, link)")
         .eq("planned_date", todayIST),
+      supabase
+        .from("custom_plan_activities")
+        .select("id, user_id, title, planned_date, completed_at")
+        .eq("planned_date", todayIST)
+        .is("completed_at", null),
       supabase.from("reflections").select("user_id, resource_id"),
       supabase
         .from("monthly_meetings")
@@ -272,6 +278,7 @@ export async function runDailyReminders(options?: {
   if (batchesRes.error) throw batchesRes.error;
   if (preRes.error) throw preRes.error;
   if (planRes.error) throw planRes.error;
+  if (customRes.error) throw customRes.error;
   if (reflRes.error) throw reflRes.error;
   if (meetingsRes.error) throw meetingsRes.error;
   if (logsRes.error) throw logsRes.error;
@@ -308,6 +315,13 @@ export async function runDailyReminders(options?: {
     const list = planItemsTodayByUser.get(row.user_id) ?? [];
     list.push({ resource });
     planItemsTodayByUser.set(row.user_id, list);
+  }
+
+  const customTodayByUser = new Map<string, { title: string }[]>();
+  for (const row of customRes.data ?? []) {
+    const list = customTodayByUser.get(row.user_id) ?? [];
+    list.push({ title: row.title });
+    customTodayByUser.set(row.user_id, list);
   }
 
   const meetingsTodayByBatch = new Map<string, MeetingReminderItem[]>();
@@ -383,6 +397,16 @@ export async function runDailyReminders(options?: {
           title: resource.title,
           type: resource.type,
           link: resource.link,
+          phase: "plan",
+        });
+      }
+
+      const customForUser = customTodayByUser.get(profile.id) ?? [];
+      for (const c of customForUser) {
+        pendingItems.push({
+          title: c.title,
+          type: "custom",
+          link: null,
           phase: "plan",
         });
       }

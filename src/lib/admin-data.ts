@@ -141,6 +141,7 @@ export async function getAdminDashboardData(
       movies_count: number;
       articles_count: number;
       videos_count: number;
+      custom_count?: number;
     }) => ({
       batchId: b.batch_id,
       batchName: b.batch_name,
@@ -153,6 +154,7 @@ export async function getAdminDashboardData(
       moviesCount: Number(b.movies_count ?? 0),
       articlesCount: Number(b.articles_count ?? 0),
       videosCount: Number(b.videos_count ?? 0),
+      customCount: Number(b.custom_count ?? 0),
     })
   );
 
@@ -268,6 +270,7 @@ export async function getAdminDashboardData(
         movies_count: number;
         articles_count: number;
         videos_count: number;
+        custom_count?: number;
         has_written_letter: boolean;
       }) => ({
         userId: y.user_id,
@@ -283,6 +286,7 @@ export async function getAdminDashboardData(
         moviesCount: Number(y.movies_count ?? 0),
         articlesCount: Number(y.articles_count ?? 0),
         videosCount: Number(y.videos_count ?? 0),
+        customCount: Number(y.custom_count ?? 0),
         hasWrittenLetter: Boolean(y.has_written_letter),
       })
     );

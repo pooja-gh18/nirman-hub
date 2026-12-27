@@ -185,7 +185,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   );
 
   // Run independent queries in parallel (all RLS-scoped to the signed-in user)
-  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes, meetingsRes, attendanceRes, meetingReflsRes] =
+  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes, meetingsRes, attendanceRes, meetingReflsRes, customRes] =
     await Promise.all([
       batchId
         ? supabase
@@ -227,6 +227,13 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         .from("meeting_reflections")
         .select("id, meeting_id, question_snapshot, content, updated_at")
         .eq("user_id", userId),
+      phase === "preworkshop"
+        ? Promise.resolve({ data: [], error: null })
+        : supabase
+            .from("custom_plan_activities")
+            .select("id, month_number, title, details, planned_date, reflection_content, completed_at")
+            .eq("user_id", userId)
+            .order("planned_date", { ascending: true }),
     ]);
 
   const reflections = reflRes.data ?? [];
@@ -325,9 +332,37 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
           : undefined,
       });
     }
+
+    // 3. Youth's own custom activities ("My activities" — 0 points, count in progress)
+    for (const c of customRes.data ?? []) {
+      const isCompleted = Boolean(c.completed_at);
+      activities.push({
+        id: `custom-${c.id}`,
+        resourceId: "",
+        type: "article",
+        title: c.title,
+        link: null,
+        phase: "plan",
+        isCustom: true,
+        customActivityId: c.id,
+        details: c.details ?? null,
+        scheduledDate: c.planned_date,
+        status: isCompleted ? "completed" : "pending",
+        points: 0,
+        monthNumber: c.month_number,
+        reflection:
+          isCompleted && c.completed_at && c.reflection_content
+            ? {
+                id: `custom-refl-${c.id}`,
+                submittedAt: toDateKeyIST(c.completed_at),
+                note: c.reflection_content,
+              }
+            : undefined,
+      });
+    }
   }
 
-  // Compute Home stats directly from saved database reflections
+  // Compute Home stats directly from saved database reflections (+ completed custom activities at 0 pts)
   let points = 0;
   let booksCompleted = 0;
   let moviesCompleted = 0;
@@ -344,13 +379,17 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     else if (res.type === "video") videosCompleted += 1;
   }
 
+  const completedCustomCount = (customRes.data ?? []).filter((c) =>
+    Boolean(c.completed_at)
+  ).length;
+
   const stats: HomeStats = {
     points,
     booksCompleted,
     moviesCompleted,
     articlesCompleted,
     videosCompleted,
-    totalCompleted: reflections.length,
+    totalCompleted: reflections.length + completedCustomCount,
     totalPlanned: activities.length,
     pendingPreworkshopCount: prePending,
   };

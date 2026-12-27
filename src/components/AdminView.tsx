@@ -262,6 +262,7 @@ export function AdminView({
       "Movies",
       "Articles",
       "Videos",
+      "My Activities",
       "Letter Written",
     ];
     const rows = youthProgress.map((y) => [
@@ -278,6 +279,7 @@ export function AdminView({
       y.moviesCount,
       y.articlesCount,
       y.videosCount,
+      y.customCount ?? 0,
       y.hasWrittenLetter ? "Yes" : "No",
     ]);
 
@@ -542,7 +544,8 @@ export function AdminView({
 
                   <div className="text-[10.5px] text-ink-muted">
                     Books: {y.booksCount} • Movies: {y.moviesCount} • Articles:{" "}
-                    {y.articlesCount} • Videos: {y.videosCount}
+                    {y.articlesCount} • Videos: {y.videosCount} • My activities:{" "}
+                    {y.customCount ?? 0}
                   </div>
 
                   <button
