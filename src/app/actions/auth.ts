@@ -66,27 +66,51 @@ export async function saveSetupAction(
     (user.user_metadata?.picture as string | undefined) ??
     null;
 
-  // Never take username from Google name or email, and never update `role`.
-  const { error } = await supabase
+  const { data: existingProfile } = await supabase
     .from("profiles")
-    .upsert(
-      {
-        id: user.id,
-        email: user.email ?? null,
-        first_name: firstName,
-        last_name: lastName,
-        full_name: fullName,
-        avatar_url: avatarUrl,
-        phone,
-        batch_id: batchId,
-        language,
-        setup_completed: true,
-      },
-      { onConflict: "id" }
-    );
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (error) {
-    if (error.code === "23505") {
+  const payload = {
+    email: user.email ?? null,
+    first_name: firstName,
+    last_name: lastName,
+    full_name: fullName,
+    avatar_url: avatarUrl,
+    phone,
+    batch_id: batchId,
+    language,
+    setup_completed: true,
+  };
+
+  let error: { code?: string; message?: string; details?: string } | null = null;
+  let savedCount = 0;
+
+  if (existingProfile) {
+    const { data: updatedRows, error: updateErr } = await supabase
+      .from("profiles")
+      .update(payload)
+      .eq("id", user.id)
+      .select("id");
+    error = updateErr;
+    savedCount = updatedRows?.length ?? 0;
+  } else {
+    const { data: insertedRows, error: insertErr } = await supabase
+      .from("profiles")
+      .insert({ id: user.id, ...payload })
+      .select("id");
+    error = insertErr;
+    savedCount = insertedRows?.length ?? 0;
+  }
+
+  if (error || savedCount !== 1) {
+    console.error("[saveSetupAction] Failed to save profile:", {
+      userId: user.id,
+      savedCount,
+      error,
+    });
+    if (error?.code === "23505") {
       const msg = (error.message ?? "").toLowerCase();
       if (msg.includes("phone")) {
         return { error: t.signup.errorPhoneTaken };

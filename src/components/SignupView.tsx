@@ -77,6 +77,10 @@ export function SignupView({
       ? t.signup.errorPhoneTaken
       : initialErrorCode === "session_expired"
       ? t.signup.errorSessionExpired
+      : initialErrorCode === "schema_error"
+      ? "Database columns are missing. Please run migration 0018 in Supabase SQL Editor."
+      : initialErrorCode === "rls_error"
+      ? "Permission blocked saving your profile (RLS). Please check the server logs and database policies."
       : initialErrorCode === "save_failed"
       ? t.setup.errorSaveFailed
       : null

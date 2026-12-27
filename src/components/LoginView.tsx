@@ -6,6 +6,7 @@ import { useState } from "react";
 import { GoogleGIcon, LeafSprig } from "@/components/Icons";
 import { NirmanLogo } from "@/components/NirmanLogo";
 import { getTranslations } from "@/lib/i18n";
+import { clearPendingSignupCookieClient } from "@/lib/signup-cookie";
 import { createClient } from "@/lib/supabase/client";
 import type { LanguageCode } from "@/types/nirman";
 
@@ -42,6 +43,8 @@ export function LoginView({
 
     setLoading(true);
     setError(null);
+    // Clear any stale /signup cookie so /login is always treated as a returning login
+    clearPendingSignupCookieClient();
     try {
       const supabase = createClient();
       const redirectTo = `${window.location.origin}/auth/callback`;

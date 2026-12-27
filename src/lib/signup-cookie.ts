@@ -50,5 +50,18 @@ export function parsePendingSignup(raw: string | undefined): PendingSignupData |
 export function setPendingSignupCookieClient(data: PendingSignupData) {
   if (typeof document === "undefined") return;
   const value = serializePendingSignup(data);
-  document.cookie = `${PENDING_SIGNUP_COOKIE}=${value}; path=/; max-age=600; SameSite=Lax`;
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : "";
+  document.cookie = `${PENDING_SIGNUP_COOKIE}=${value}; path=/; max-age=600; SameSite=Lax${secure}`;
+}
+
+export function clearPendingSignupCookieClient() {
+  if (typeof document === "undefined") return;
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : "";
+  document.cookie = `${PENDING_SIGNUP_COOKIE}=; path=/; max-age=0; SameSite=Lax${secure}`;
 }
