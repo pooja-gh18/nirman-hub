@@ -116,7 +116,7 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
   const { data: row } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(id, name, workshop1_date, workshop2_date)"
+      "id, full_name, first_name, last_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(id, name, workshop1_date, workshop2_date)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -126,6 +126,10 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
     (user.user_metadata?.name as string | undefined) ??
     "Nirman Youth";
   const displayName = row?.full_name || metaName;
+  const parts = displayName.trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+  const firstName = row?.first_name?.trim() || parts[0] || "";
+  const lastName =
+    row?.last_name?.trim() || (parts.length > 1 ? parts.slice(1).join(" ") : "");
 
   let avatarUrl: string | null = row?.avatar_url ?? null;
   let bannerUrl: string | null = null;
@@ -178,6 +182,8 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
     profile: {
       id: user.id,
       name: displayName,
+      firstName,
+      lastName,
       subtitle: "Nirman Youth",
       email: row?.email ?? user.email ?? "",
       phone: row?.phone ?? "",

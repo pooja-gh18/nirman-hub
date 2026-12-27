@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { getCurrentProfileResult } from "@/lib/auth";
-import { DEVICE_LANG_COOKIE } from "@/lib/i18n";
+import { DEVICE_LANG_COOKIE, getTranslations } from "@/lib/i18n";
 import { UPLOAD_IMAGE_LIMITS } from "@/lib/image-compress";
+import { normalizeNamePart } from "@/lib/signup-cookie";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/types/nirman";
@@ -22,12 +23,21 @@ function revalidateProfilePaths() {
 }
 
 export async function updateProfileSettingsAction(input: {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   language: LanguageCode;
 }): Promise<SettingsActionResult> {
-  const fullName = input.fullName.trim();
-  if (fullName.length < 2 || fullName.length > 80) {
-    return { ok: false, error: "Please enter a name between 2 and 80 characters." };
+  const lang = ALLOWED_LANGUAGES.includes(input.language) ? input.language : "en";
+  const t = getTranslations(lang);
+  const firstName = normalizeNamePart(input.firstName ?? "");
+  const lastName = normalizeNamePart(input.lastName ?? "");
+
+  if (!firstName || !lastName) {
+    return { ok: false, error: t.signup.errorMissingName };
+  }
+  const fullName = `${firstName} ${lastName}`;
+  if (fullName.length < 3 || fullName.length > 80) {
+    return { ok: false, error: "Please enter a name between 3 and 80 characters." };
   }
   if (!ALLOWED_LANGUAGES.includes(input.language)) {
     return { ok: false, error: "Please select English, Hindi, or Marathi." };
@@ -46,12 +56,17 @@ export async function updateProfileSettingsAction(input: {
   const { error } = await supabase
     .from("profiles")
     .update({
+      first_name: firstName,
+      last_name: lastName,
       full_name: fullName,
       language: input.language,
     })
     .eq("id", profileRes.profile.id);
 
   if (error) {
+    if (error.code === "23505") {
+      return { ok: false, error: t.signup.errorUsernameTaken };
+    }
     return { ok: false, error: "Could not save settings. Please try again." };
   }
 

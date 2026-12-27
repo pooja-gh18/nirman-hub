@@ -13,8 +13,13 @@ import {
 } from "@/components/Icons";
 import { NirmanLogo } from "@/components/NirmanLogo";
 import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
-import { fmt, getTranslations, setDeviceLanguageCookie } from "@/lib/i18n";
-import { setPendingSignupCookieClient } from "@/lib/signup-cookie";
+import { getTranslations, setDeviceLanguageCookie } from "@/lib/i18n";
+import {
+  normalizeNamePart,
+  normalizePhone10,
+  setPendingSignupCookieClient,
+  type PendingSignupData,
+} from "@/lib/signup-cookie";
 import { createClient } from "@/lib/supabase/client";
 import type { LanguageCode } from "@/types/nirman";
 
@@ -26,9 +31,10 @@ interface BatchOption {
 interface SignupViewProps {
   batches: BatchOption[];
   initialLanguage?: LanguageCode;
+  initialPending?: PendingSignupData | null;
+  initialErrorCode?: string | null;
   isAuthenticatedNewUser: boolean;
   showNewAccountNotice?: boolean;
-  userName?: string;
   supabaseConfigured: boolean;
   hasLogoImage?: boolean;
 }
@@ -38,9 +44,10 @@ const INITIAL_STATE: SetupActionState = { error: null };
 export function SignupView({
   batches,
   initialLanguage = "en",
+  initialPending = null,
+  initialErrorCode = null,
   isAuthenticatedNewUser,
   showNewAccountNotice = false,
-  userName,
   supabaseConfigured,
   hasLogoImage = false,
 }: SignupViewProps) {
@@ -48,13 +55,32 @@ export function SignupView({
     saveSetupAction,
     INITIAL_STATE
   );
-  const [phone, setPhone] = useState("+91 ");
-  const [batchId, setBatchId] = useState(batches[0]?.id || "");
-  const [language, setLanguage] = useState<LanguageCode>(initialLanguage);
+  const [firstName, setFirstName] = useState(initialPending?.firstName ?? "");
+  const [lastName, setLastName] = useState(initialPending?.lastName ?? "");
+  const [phone, setPhone] = useState(initialPending?.phone ?? "");
+  const [batchId, setBatchId] = useState(
+    initialPending?.batchId && batches.some((b) => b.id === initialPending.batchId)
+      ? initialPending.batchId
+      : batches[0]?.id || ""
+  );
+  const [language, setLanguage] = useState<LanguageCode>(
+    initialPending?.language ?? initialLanguage
+  );
   const [oauthLoading, setOauthLoading] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
 
   const t = getTranslations(language);
+
+  const [localError, setLocalError] = useState<string | null>(
+    initialErrorCode === "username_taken"
+      ? t.signup.errorUsernameTaken
+      : initialErrorCode === "phone_taken"
+      ? t.signup.errorPhoneTaken
+      : initialErrorCode === "session_expired"
+      ? t.signup.errorSessionExpired
+      : initialErrorCode === "save_failed"
+      ? t.setup.errorSaveFailed
+      : null
+  );
 
   function handleSelectLanguage(code: LanguageCode) {
     setLanguage(code);
@@ -63,8 +89,15 @@ export function SignupView({
 
   async function handleSignUpWithGoogle() {
     setLocalError(null);
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 10) {
+    const cleanFirst = normalizeNamePart(firstName);
+    const cleanLast = normalizeNamePart(lastName);
+    const cleanPhone = normalizePhone10(phone);
+
+    if (!cleanFirst || !cleanLast) {
+      setLocalError(t.signup.errorMissingName);
+      return;
+    }
+    if (cleanPhone.length !== 10) {
       setLocalError(t.setup.errorInvalidPhone);
       return;
     }
@@ -77,17 +110,52 @@ export function SignupView({
       return;
     }
 
-    // Preserve entered details across the Google OAuth redirect
-    setDeviceLanguageCookie(language);
-    setPendingSignupCookieClient({
-      phone: phone.trim(),
-      batchId,
-      language,
-    });
-
     setOauthLoading(true);
     try {
       const supabase = createClient();
+
+      // Pre-check username & phone availability (RPC returns booleans only)
+      const { data: availability, error: checkErr } = await supabase.rpc(
+        "check_signup_availability",
+        {
+          p_first_name: cleanFirst,
+          p_last_name: cleanLast,
+          p_phone: cleanPhone,
+        }
+      );
+
+      if (checkErr) {
+        setLocalError(t.setup.errorSaveFailed);
+        setOauthLoading(false);
+        return;
+      }
+
+      const result = availability as {
+        username_available?: boolean;
+        phone_available?: boolean;
+      } | null;
+
+      if (result && result.username_available === false) {
+        setLocalError(t.signup.errorUsernameTaken);
+        setOauthLoading(false);
+        return;
+      }
+      if (result && result.phone_available === false) {
+        setLocalError(t.signup.errorPhoneTaken);
+        setOauthLoading(false);
+        return;
+      }
+
+      // Preserve entered details across the Google OAuth redirect
+      setDeviceLanguageCookie(language);
+      setPendingSignupCookieClient({
+        firstName: cleanFirst,
+        lastName: cleanLast,
+        phone: cleanPhone,
+        batchId,
+        language,
+      });
+
       const redirectTo = `${window.location.origin}/auth/callback?flow=signup`;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -112,10 +180,51 @@ export function SignupView({
 
   const formFields = (
     <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label
+            htmlFor="firstName"
+            className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
+          >
+            {t.signup.firstNameLabel}
+          </label>
+          <input
+            id="firstName"
+            name="firstName"
+            type="text"
+            required
+            autoComplete="given-name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            placeholder={t.signup.firstNamePlaceholder}
+            className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="lastName"
+            className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
+          >
+            {t.signup.lastNameLabel}
+          </label>
+          <input
+            id="lastName"
+            name="lastName"
+            type="text"
+            required
+            autoComplete="family-name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            placeholder={t.signup.lastNamePlaceholder}
+            className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          />
+        </div>
+      </div>
+
       <div>
         <label
           htmlFor="batchId"
-          className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
+          className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
         >
           {t.setup.batchLabel}
         </label>
@@ -130,7 +239,7 @@ export function SignupView({
             required
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
+            className="w-full rounded-2xl bg-cream border border-line px-4 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
           >
             {batches.map((batch) => (
               <option key={batch.id} value={batch.id}>
@@ -142,7 +251,7 @@ export function SignupView({
       </div>
 
       <div>
-        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5">
           <GlobeIcon className="h-3.5 w-3.5" />
           {t.setup.languageLabel}
         </p>
@@ -155,7 +264,7 @@ export function SignupView({
                 key={opt.code}
                 type="button"
                 onClick={() => handleSelectLanguage(opt.code)}
-                className={`tap-scale rounded-2xl border px-2 py-2.5 text-center transition-colors cursor-pointer ${
+                className={`tap-scale rounded-2xl border px-2 py-2 text-center transition-colors cursor-pointer ${
                   isSelected
                     ? "bg-leaf text-cream border-leaf shadow-xs"
                     : "bg-cream text-mud border-line hover:border-leaf-light"
@@ -180,7 +289,7 @@ export function SignupView({
       <div>
         <label
           htmlFor="phone"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-2"
+          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
         >
           <PhoneIcon className="h-3.5 w-3.5" />
           {t.setup.phoneLabel}
@@ -193,12 +302,12 @@ export function SignupView({
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder={t.setup.phonePlaceholder}
-          className="w-full rounded-2xl bg-cream border border-line px-4 py-3 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          className="w-full rounded-2xl bg-cream border border-line px-4 py-2.5 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
         />
       </div>
 
       {displayedError && (
-        <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending">
+        <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-semibold text-pending leading-relaxed">
           {displayedError}
         </p>
       )}
@@ -240,9 +349,7 @@ export function SignupView({
           <div className="rounded-3xl bg-card border border-line p-5 md:p-6 shadow-[0_8px_24px_rgba(107,74,50,0.08)] space-y-5">
             <div className="text-center">
               <h1 className="font-serif text-2xl font-bold text-mud">
-                {isAuthenticatedNewUser && userName
-                  ? fmt(t.setup.welcomeName, { name: userName.split(" ")[0] })
-                  : t.signup.title}
+                {t.signup.title}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">{t.signup.subtitle}</p>
             </div>

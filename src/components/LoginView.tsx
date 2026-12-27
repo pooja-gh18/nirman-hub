@@ -25,7 +25,9 @@ export function LoginView({
   const t = getTranslations(language);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
-    errorCode === "auth_failed"
+    errorCode === "no_account"
+      ? t.login.errorNoAccount
+      : errorCode === "auth_failed"
       ? t.login.errorAuthFailed
       : errorCode === "missing_env"
       ? t.login.errorMissingEnv
@@ -114,9 +116,17 @@ export function LoginView({
             </button>
 
             {error && (
-              <p className="mt-4 rounded-xl bg-pending-soft border border-pending/40 px-3 py-2 text-xs font-medium text-mud leading-relaxed">
-                {error}
-              </p>
+              <div className="mt-4 rounded-xl bg-pending-soft border border-pending/40 px-3 py-2.5 text-xs font-medium text-mud leading-relaxed space-y-2.5">
+                <p>{error}</p>
+                {errorCode === "no_account" && (
+                  <Link
+                    href="/signup"
+                    className="tap-scale inline-flex w-full items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream"
+                  >
+                    {t.login.createAccountLink}
+                  </Link>
+                )}
+              </div>
             )}
 
             {!supabaseConfigured && (

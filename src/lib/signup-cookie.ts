@@ -3,9 +3,20 @@ import type { LanguageCode } from "@/types/nirman";
 export const PENDING_SIGNUP_COOKIE = "nirman_pending_signup";
 
 export interface PendingSignupData {
+  firstName: string;
+  lastName: string;
   phone: string;
   batchId: string;
   language: LanguageCode;
+}
+
+export function normalizeNamePart(raw: string): string {
+  return raw.trim().replace(/\s+/g, " ");
+}
+
+export function normalizePhone10(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 
 export function serializePendingSignup(data: PendingSignupData): string {
@@ -16,18 +27,21 @@ export function parsePendingSignup(raw: string | undefined): PendingSignupData |
   if (!raw) return null;
   try {
     const parsed = JSON.parse(decodeURIComponent(raw)) as Partial<PendingSignupData>;
-    const phone = String(parsed.phone ?? "").trim();
+    const firstName = normalizeNamePart(String(parsed.firstName ?? ""));
+    const lastName = normalizeNamePart(String(parsed.lastName ?? ""));
+    const phone = normalizePhone10(String(parsed.phone ?? ""));
     const batchId = String(parsed.batchId ?? "").trim();
     const language = parsed.language;
-    const digits = phone.replace(/\D/g, "");
     if (
-      digits.length < 10 ||
+      !firstName ||
+      !lastName ||
+      phone.length !== 10 ||
       !batchId ||
       (language !== "en" && language !== "hi" && language !== "mr")
     ) {
       return null;
     }
-    return { phone, batchId, language };
+    return { firstName, lastName, phone, batchId, language };
   } catch {
     return null;
   }

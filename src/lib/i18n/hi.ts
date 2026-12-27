@@ -57,6 +57,7 @@ const hi: Translations = {
       "Google साइन-इन शुरू नहीं हो सका। कृपया सेटअप जांचें और फिर प्रयास करें।",
     newHerePrompt: "यहां नए हैं?",
     createAccountLink: "खाता बनाएं",
+    errorNoAccount: "कोई खाता नहीं मिला। कृपया नया खाता बनाएं।",
   },
   signup: {
     title: "खाता बनाएं",
@@ -68,6 +69,16 @@ const hi: Translations = {
     newAccountNotice:
       "यह Google खाता यहां नया है। अपना खाता पूरा करने के लिए नीचे विवरण भरें।",
     completeProfileBtn: "पूरा करें और आगे बढ़ें",
+    firstNameLabel: "पहला नाम",
+    firstNamePlaceholder: "जैसे: आरव",
+    lastNameLabel: "उपनाम / अंतिम नाम",
+    lastNamePlaceholder: "जैसे: कुलकर्णी",
+    errorMissingName: "कृपया पहला नाम और अंतिम नाम दोनों दर्ज करें।",
+    errorUsernameTaken:
+      "यह नाम पहले से लिया जा चुका है। कृपया मध्य अक्षर या संख्या जोड़ें (जैसे 'आरव एस कुलकर्णी' या 'आरव कुलकर्णी 2')।",
+    errorPhoneTaken: "यह फ़ोन नंबर पहले से किसी अन्य खाते से जुड़ा है।",
+    errorSessionExpired:
+      "साइन-अप सत्र समाप्त हो गया। कृपया अपना विवरण फिर से भरें और Google से आगे बढ़ें।",
   },
   setup: {
     welcomeName: "स्वागत है, {name}",

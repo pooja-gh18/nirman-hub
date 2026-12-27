@@ -55,6 +55,7 @@ const en = {
       "Could not start Google sign-in. Please check your setup and try again.",
     newHerePrompt: "New here?",
     createAccountLink: "Create account",
+    errorNoAccount: "No account found. Create a new account",
   },
   signup: {
     title: "Create account",
@@ -66,6 +67,16 @@ const en = {
     newAccountNotice:
       "This Google account is new here. Complete your details below to finish creating your account.",
     completeProfileBtn: "Complete & Continue",
+    firstNameLabel: "First Name",
+    firstNamePlaceholder: "e.g. Aarav",
+    lastNameLabel: "Last Name",
+    lastNamePlaceholder: "e.g. Kulkarni",
+    errorMissingName: "Please enter both your first name and last name.",
+    errorUsernameTaken:
+      "This username is already taken. Please add a middle initial or number (for example, 'Aarav S Kulkarni' or 'Aarav Kulkarni 2').",
+    errorPhoneTaken: "This phone number is already registered with another account.",
+    errorSessionExpired:
+      "Your sign-up session expired before finishing. Please enter your details again and continue with Google.",
   },
   setup: {
     welcomeName: "Welcome, {name}",

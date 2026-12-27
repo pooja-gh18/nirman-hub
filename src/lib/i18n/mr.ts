@@ -57,6 +57,7 @@ const mr: Translations = {
       "Google साइन-इन सुरू होऊ शकले नाही. कृपया सेटअप तपासा आणि पुन्हा प्रयत्न करा.",
     newHerePrompt: "इथे नवीन आहात?",
     createAccountLink: "खाते तयार करा",
+    errorNoAccount: "कोणतेही खाते आढळले नाही. कृपया नवीन खाते तयार करा.",
   },
   signup: {
     title: "खाते तयार करा",
@@ -68,6 +69,16 @@ const mr: Translations = {
     newAccountNotice:
       "हे Google खाते इथे नवीन आहे. तुमचे खाते पूर्ण करण्यासाठी खालील माहिती भरा.",
     completeProfileBtn: "पूर्ण करा आणि पुढे जा",
+    firstNameLabel: "पहिले नाव",
+    firstNamePlaceholder: "उदा. आरव",
+    lastNameLabel: "आडनाव",
+    lastNamePlaceholder: "उदा. कुलकर्णी",
+    errorMissingName: "कृपया पहिले नाव आणि आडनाव दोन्ही टाका.",
+    errorUsernameTaken:
+      "हे नाव आधीच घेतले गेले आहे. कृपया मधले अक्षर किंवा अंक जोडा (उदा. 'आरव एस कुलकर्णी' किंवा 'आरव कुलकर्णी 2').",
+    errorPhoneTaken: "हा फोन नंबर आधीच दुसऱ्या खात्याशी जोडलेला आहे.",
+    errorSessionExpired:
+      "साइन-अप सत्र संपले आहे. कृपया माहिती पुन्हा भरा आणि Google सह पुढे जा.",
   },
   setup: {
     welcomeName: "स्वागत आहे, {name}",

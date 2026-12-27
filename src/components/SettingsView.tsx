@@ -46,7 +46,13 @@ export function SettingsView({
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isPending, startTransition] = useTransition();
-  const [fullName, setFullName] = useState(profile.name);
+  const nameParts = profile.name.trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+  const [firstName, setFirstName] = useState(
+    profile.firstName ?? nameParts[0] ?? ""
+  );
+  const [lastName, setLastName] = useState(
+    profile.lastName ?? (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "")
+  );
   const [uploadingKind, setUploadingKind] = useState<"avatar" | "banner" | null>(
     null
   );
@@ -77,7 +83,8 @@ export function SettingsView({
     setFeedback(null);
     startTransition(async () => {
       const res = await updateProfileSettingsAction({
-        fullName,
+        firstName,
+        lastName,
         language,
       });
       if (!res.ok) {
@@ -324,23 +331,43 @@ export function SettingsView({
         onSubmit={handleSaveProfile}
         className="rounded-3xl bg-card border border-line p-4 lg:p-5 space-y-4"
       >
-        <div>
-          <label
-            htmlFor="settings-name"
-            className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
-          >
-            {t.settings.displayNameLabel}
-          </label>
-          <input
-            id="settings-name"
-            type="text"
-            required
-            minLength={2}
-            maxLength={80}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="settings-first-name"
+              className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
+            >
+              {t.signup.firstNameLabel}
+            </label>
+            <input
+              id="settings-first-name"
+              type="text"
+              required
+              maxLength={40}
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder={t.signup.firstNamePlaceholder}
+              className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="settings-last-name"
+              className="block text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5"
+            >
+              {t.signup.lastNameLabel}
+            </label>
+            <input
+              id="settings-last-name"
+              type="text"
+              required
+              maxLength={40}
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder={t.signup.lastNamePlaceholder}
+              className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-leaf"
+            />
+          </div>
         </div>
 
         <div>

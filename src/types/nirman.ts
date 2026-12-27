@@ -16,6 +16,8 @@ export interface Batch {
 export interface YouthProfile {
   id: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   subtitle: string;
   email: string;
   phone: string;

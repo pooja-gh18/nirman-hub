@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { DEVICE_LANG_COOKIE, getTranslations } from "@/lib/i18n";
+import { normalizeNamePart, normalizePhone10 } from "@/lib/signup-cookie";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type { LanguageCode } from "@/types/nirman";
@@ -18,13 +19,17 @@ export async function saveSetupAction(
   _prevState: SetupActionState,
   formData: FormData
 ): Promise<SetupActionState> {
-  const rawPhone = String(formData.get("phone") ?? "").trim();
+  const firstName = normalizeNamePart(String(formData.get("firstName") ?? ""));
+  const lastName = normalizeNamePart(String(formData.get("lastName") ?? ""));
+  const phone = normalizePhone10(String(formData.get("phone") ?? ""));
   const batchId = String(formData.get("batchId") ?? "").trim();
   const language = String(formData.get("language") ?? "en") as LanguageCode;
   const t = getTranslations(ALLOWED_LANGUAGES.includes(language) ? language : "en");
 
-  const digits = rawPhone.replace(/\D/g, "");
-  if (digits.length < 10) {
+  if (!firstName || !lastName) {
+    return { error: t.signup.errorMissingName };
+  }
+  if (phone.length !== 10) {
     return { error: t.setup.errorInvalidPhone };
   }
   if (!batchId) {
@@ -55,25 +60,24 @@ export async function saveSetupAction(
     redirect("/login");
   }
 
-  // Note: NEVER update `role` from user input (also protected by RLS + trigger).
-  const fullName =
-    (user.user_metadata?.full_name as string | undefined) ??
-    (user.user_metadata?.name as string | undefined) ??
-    null;
+  const fullName = `${firstName} ${lastName}`;
   const avatarUrl =
     (user.user_metadata?.avatar_url as string | undefined) ??
     (user.user_metadata?.picture as string | undefined) ??
     null;
 
+  // Never take username from Google name or email, and never update `role`.
   const { error } = await supabase
     .from("profiles")
     .upsert(
       {
         id: user.id,
         email: user.email ?? null,
+        first_name: firstName,
+        last_name: lastName,
         full_name: fullName,
         avatar_url: avatarUrl,
-        phone: rawPhone,
+        phone,
         batch_id: batchId,
         language,
         setup_completed: true,
@@ -82,6 +86,13 @@ export async function saveSetupAction(
     );
 
   if (error) {
+    if (error.code === "23505") {
+      const msg = (error.message ?? "").toLowerCase();
+      if (msg.includes("phone")) {
+        return { error: t.signup.errorPhoneTaken };
+      }
+      return { error: t.signup.errorUsernameTaken };
+    }
     return { error: t.setup.errorSaveFailed };
   }
 
