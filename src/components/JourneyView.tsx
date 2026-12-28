@@ -1043,8 +1043,7 @@ export function JourneyView({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
-                            {t.common.resourceTypes[entry.type]} • +{entry.points}{" "}
-                            {t.common.pts}
+                            {entry.sectionName ?? t.common.resourceTypes[entry.type]}
                           </span>
                           <span className="text-[10.5px] text-ink-muted">
                             {formatLongDate(entry.submittedAt)}

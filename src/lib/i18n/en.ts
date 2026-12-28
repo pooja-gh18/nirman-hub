@@ -12,7 +12,6 @@ const en = {
     delete: "Delete",
     logout: "Logout",
     demoData: "Demo Data",
-    pts: "pts",
     resourceTypes: {
       all: "All",
       book: "Book",
@@ -100,7 +99,7 @@ const en = {
     progressTitle: "Growing with purpose",
     phasePreworkshop: "Pre-workshop",
     phasePlan: "12-Month Plan",
-    totalPoints: "Total Points",
+    activitiesCompleted: "Activities Completed",
     completed: "Completed",
     doneCount: "{done} / {total} done",
     books: "Books",
@@ -113,7 +112,7 @@ const en = {
     continueLearning: "Continue Learning",
     letterPrompt: "Write your one-time Letter to Self on Journey",
     upNext: "Up Next",
-    pointsOnReflection: "+{points} pts upon reflection",
+    reflectionToComplete: "Write a reflection to complete",
     myReflections: "My Reflections",
   },
   calendar: {
@@ -139,7 +138,7 @@ const en = {
     preworkshopBadge: "Pre-workshop",
     monthBadge: "Month {n}",
     schedule: "Schedule",
-    statusCompletedPts: "Completed (+10 pts)",
+    statusCompletedPts: "Completed",
     statusPending: "Pending",
     statusCompleted: "Completed",
     prevMonth: "Previous month",
@@ -162,8 +161,8 @@ const en = {
     legendCompleted: "Completed",
     legendPending: "Pending",
     legendToday: "Today",
-    modalCompletedBadge: "Completed • +10 pts",
-    modalPendingBadge: "Pending • +10 pts on reflection",
+    modalCompletedBadge: "Completed",
+    modalPendingBadge: "Pending",
     openResourceLink: "Open Resource Link",
     scheduledDateLabel: "Scheduled Date",
     savedReflectionLabel: "Your Saved Reflection ({date})",
@@ -173,7 +172,7 @@ const en = {
     reflectionAdminNotice:
       "The NIRMAN admin can read reflections saved from now on to support your journey.",
     updateReflection: "Update Reflection",
-    saveAndComplete: "Save & Complete (+10 pts)",
+    saveAndComplete: "Save & Complete",
     removeFromPlan: "Remove from plan",
     pickerTitle: "Add to 12-Month Plan",
     pickerSubtitle: "Filter by type, search, and pick a date.",
@@ -201,7 +200,7 @@ const en = {
     saveToMonth: "Save to Month {n}",
     savingMonth: "Saving...",
     monthPlanSaved: "Saved to Month {n}!",
-    noPointsCountsProgress: "No points • Counts in progress",
+    noPointsCountsProgress: "Counts toward your progress",
     saveCustomReflection: "Save & Complete",
     editActivityTitle: "Activity Title",
     editActivityDetails: "Details (optional)",
@@ -447,8 +446,8 @@ const en = {
         body: "Stored in a private batch bucket. Visible only to members of your batch (from Workshop .1 onward) and the admin.",
       },
       {
-        label: "Activities & Points:",
-        body: "Your planned resources and completion counts are visible to you, and batch/individual counts (points, books, movies, articles, videos) are visible to the admin.",
+        label: "Activities & Progress:",
+        body: "Your planned resources and completion counts are visible to you, and batch/individual counts (completed activities, books, movies, articles, videos) are visible to the admin.",
       },
       {
         label: "Reflections:",
@@ -470,7 +469,7 @@ const en = {
     steps: [
       {
         label: "Pre-workshop:",
-        body: "Before your Workshop .1 date, open Calendar to see your batch's pre-workshop items. Complete each item by writing a short reflection (+10 points each).",
+        body: "Before your Workshop .1 date, open Calendar to see your batch's pre-workshop items. Complete each item by writing a short reflection.",
       },
       {
         label: "12-Month Plan:",

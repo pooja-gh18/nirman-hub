@@ -180,7 +180,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       resources: [],
       sections: [],
       stats: {
-        points: 0,
         booksCompleted: 0,
         moviesCompleted: 0,
         articlesCompleted: 0,
@@ -244,7 +243,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         .order("planned_date", { ascending: true, nullsFirst: false }),
       supabase
         .from("reflections")
-        .select("id, resource_id, plan_item_id, preworkshop_item_id, content, question_snapshot, points, completed_at, resources(id, section_id, content_type, instructions, title, link)")
+        .select("id, resource_id, plan_item_id, preworkshop_item_id, content, question_snapshot, completed_at, resources(id, section_id, content_type, instructions, title, link)")
         .eq("user_id", userId)
         .order("completed_at", { ascending: false }),
       phase === "preworkshop"
@@ -328,7 +327,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
           questionSnapshot: refl.question_snapshot ?? null,
           note: refl.content,
           submittedAt: toDateKeyIST(refl.completed_at),
-          points: refl.points,
         });
       }
     } else {
@@ -351,7 +349,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       preworkshopItemId: row.id,
       scheduledDate: row.due_date ?? null,
       status: isCompleted ? "completed" : "pending",
-      points: 10,
       reflection: refl
         ? {
             id: refl.id,
@@ -391,7 +388,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         planItemId: row.id,
         scheduledDate: row.planned_date ?? null,
         status: isCompleted ? "completed" : "pending",
-        points: 10,
         monthNumber,
         reflection: refl
           ? {
@@ -404,7 +400,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       });
     }
 
-    // 3. Youth's own custom activities ("My activities" — 0 points, count in progress)
+    // 3. Youth's own custom activities ("My activities" — count in progress)
     for (const c of customRes.data ?? []) {
       const isCompleted = Boolean(c.completed_at);
       activities.push({
@@ -419,7 +415,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         details: c.details ?? null,
         scheduledDate: c.planned_date,
         status: isCompleted ? "completed" : "pending",
-        points: 0,
         monthNumber: c.month_number,
         reflection:
           isCompleted && c.completed_at && c.reflection_content
@@ -434,7 +429,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   }
 
   // Compute Home stats dynamically from resource_sections + reflections
-  let points = 0;
   let booksCompleted = 0;
   let moviesCompleted = 0;
   let articlesCompleted = 0;
@@ -442,7 +436,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   const countBySectionId = new Map<string, number>();
 
   for (const r of reflections) {
-    points += r.points ?? 10;
     const res = unwrapResource(r.resources, sectionMap);
     if (!res) continue;
     if (res.sectionId) {
@@ -470,7 +463,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   ).length;
 
   const stats: HomeStats = {
-    points,
     booksCompleted,
     moviesCompleted,
     articlesCompleted,
@@ -536,7 +528,6 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         type: a.type,
         note: a.reflection!.note,
         submittedAt: a.reflection!.submittedAt,
-        points: a.points,
       }));
 
     const completedCount = monthRefls.length;

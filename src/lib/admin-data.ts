@@ -178,7 +178,6 @@ export async function getAdminDashboardData(
       workshop2_date: string;
       youth_count: number;
       total_completions: number;
-      total_points: number;
       custom_count?: number;
       section_counts?: Record<string, number> | null;
     }) => ({
@@ -188,7 +187,6 @@ export async function getAdminDashboardData(
       workshop2Date: b.workshop2_date,
       youthCount: Number(b.youth_count ?? 0),
       totalCompletions: Number(b.total_completions ?? 0),
-      totalPoints: Number(b.total_points ?? 0),
       booksCount: 0,
       moviesCount: 0,
       articlesCount: 0,
@@ -309,7 +307,6 @@ export async function getAdminDashboardData(
         setup_completed: boolean;
         planned_count: number;
         completed_count: number;
-        points: number;
         custom_count?: number;
         section_counts?: Record<string, number> | null;
         has_written_letter: boolean;
@@ -322,7 +319,6 @@ export async function getAdminDashboardData(
         setupCompleted: Boolean(y.setup_completed),
         plannedCount: Number(y.planned_count ?? 0),
         completedCount: Number(y.completed_count ?? 0),
-        points: Number(y.points ?? 0),
         booksCount: 0,
         moviesCount: 0,
         articlesCount: 0,

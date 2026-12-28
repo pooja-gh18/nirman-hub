@@ -97,7 +97,6 @@ export interface ActivityItem {
   details?: string | null;
   scheduledDate: string | null; // YYYY-MM-DD or null ("Schedule")
   status: ActivityStatus;
-  points: number;
   monthNumber?: number; // 1-12 for post-1.0 journey months
   reflection?: {
     id: string;
@@ -115,7 +114,6 @@ export interface JourneyReflectionEntry {
   questionSnapshot?: string | null;
   note: string;
   submittedAt: string;
-  points: number;
 }
 
 export interface MonthlyMeeting {
@@ -160,7 +158,6 @@ export interface LetterState {
 }
 
 export interface HomeStats {
-  points: number;
   booksCompleted: number;
   moviesCompleted: number;
   articlesCompleted: number;
@@ -178,7 +175,6 @@ export interface AdminBatchSummary {
   workshop2Date: string;
   youthCount: number;
   totalCompletions: number;
-  totalPoints: number;
   booksCount: number;
   moviesCount: number;
   articlesCount: number;
@@ -211,7 +207,6 @@ export interface AdminYouthProgress {
   setupCompleted: boolean;
   plannedCount: number;
   completedCount: number;
-  points: number;
   booksCount: number;
   moviesCount: number;
   articlesCount: number;

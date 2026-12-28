@@ -170,7 +170,7 @@ function buildReminderHtml(params: {
     items.length > 0 ? `${appUrl}/calendar` : `${appUrl}/journey`;
   const ctaLabel =
     items.length > 0
-      ? "Open Calendar &amp; Write Reflection (+10 pts)"
+      ? "Open Calendar &amp; Write Reflection"
       : "Open Journey &amp; Mark Attended";
 
   return `
@@ -227,7 +227,7 @@ function buildReminderText(params: {
     });
     parts.push("");
     parts.push(
-      `Open your Calendar to complete with a reflection (+10 pts): ${params.appUrl}/calendar`
+      `Open your Calendar to complete with a reflection: ${params.appUrl}/calendar`
     );
   } else {
     parts.push(`Open your Journey to mark attendance: ${params.appUrl}/journey`);

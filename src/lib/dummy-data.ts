@@ -58,7 +58,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: "2026-12-05",
     status: "completed",
-    points: 10,
     monthNumber: 1,
     reflection: {
       id: "refl-1",
@@ -75,7 +74,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "preworkshop",
     scheduledDate: "2026-12-08",
     status: "completed",
-    points: 10,
     reflection: {
       id: "refl-2",
       submittedAt: "2026-12-09",
@@ -91,7 +89,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "preworkshop",
     scheduledDate: "2026-12-12",
     status: "completed",
-    points: 10,
     reflection: {
       id: "refl-3",
       submittedAt: "2026-12-12",
@@ -107,7 +104,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: "2026-12-18",
     status: "completed",
-    points: 10,
     monthNumber: 1,
     reflection: {
       id: "refl-4",
@@ -124,7 +120,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: "2026-12-24",
     status: "pending",
-    points: 10,
     monthNumber: 1,
   },
   {
@@ -136,7 +131,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: "2026-12-27",
     status: "pending",
-    points: 10,
     monthNumber: 1,
   },
   {
@@ -148,7 +142,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: null,
     status: "pending",
-    points: 10,
     monthNumber: 2,
   },
   {
@@ -160,7 +153,6 @@ export const DUMMY_ACTIVITIES: ActivityItem[] = [
     phase: "plan",
     scheduledDate: "2027-01-10",
     status: "pending",
-    points: 10,
     monthNumber: 2,
   },
 ];
@@ -301,7 +293,6 @@ export const DUMMY_PREWORKSHOP_SUMMARY = {
 export function getDummyHomeStats(activities: ActivityItem[] = DUMMY_ACTIVITIES): HomeStats {
   const completed = activities.filter((item) => item.status === "completed");
   return {
-    points: completed.reduce((sum, item) => sum + item.points, 0),
     booksCompleted: completed.filter((item) => item.type === "book").length,
     moviesCompleted: completed.filter((item) => item.type === "movie").length,
     articlesCompleted: completed.filter((item) => item.type === "article").length,

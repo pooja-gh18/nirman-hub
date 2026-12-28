@@ -169,7 +169,7 @@ export async function removePreworkshopItemAction(
   if (!auth.ok) return { ok: false, error: auth.error };
 
   // Removing preworkshop_items sets reflections.preworkshop_item_id = NULL (ON DELETE SET NULL)
-  // so youth reflections and points are never deleted.
+  // so youth reflections are never deleted.
   const { error } = await auth.supabase
     .from("preworkshop_items")
     .delete()

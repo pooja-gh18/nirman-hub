@@ -10,8 +10,8 @@ import {
 } from "@/components/ResourceSectionIcon";
 import {
   ArrowRightIcon,
-  AwardIcon,
   CalendarIcon,
+  CheckIcon,
   CommunityIcon,
   LeafSprig,
   LockIcon,
@@ -157,22 +157,19 @@ export function HomeView({
           </div>
 
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-4 gap-3 lg:gap-4 items-stretch">
-            {/* Points summary card */}
+            {/* Activities completed summary card */}
             <div className="rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 text-cream flex flex-col justify-between">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream/18 ring-1 ring-cream/25">
-                    <AwardIcon className="h-6 w-6 text-leaf-light" />
+                    <CheckIcon className="h-6 w-6 text-leaf-light" />
                   </span>
                   <div>
                     <p className="text-xs font-medium text-leaf-pale">
-                      {t.home.totalPoints}
+                      {t.home.activitiesCompleted}
                     </p>
                     <p className="text-2xl font-bold leading-none mt-1">
-                      {stats.points}{" "}
-                      <span className="text-sm font-medium text-leaf-pale">
-                        {t.common.pts}
-                      </span>
+                      {stats.totalCompleted}
                     </p>
                   </div>
                 </div>
@@ -313,8 +310,8 @@ export function HomeView({
                 {nextActivity.title}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">
-                {t.common.resourceTypes[nextActivity.type]} •{" "}
-                {fmt(t.home.pointsOnReflection, { points: nextActivity.points })}
+                {nextActivity.sectionName ?? t.common.resourceTypes[nextActivity.type]} •{" "}
+                {t.home.reflectionToComplete}
               </p>
             </Link>
           )}

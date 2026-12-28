@@ -14,7 +14,6 @@ const mr: Translations = {
     delete: "हटवा",
     logout: "लॉग आउट",
     demoData: "डेमो डेटा",
-    pts: "गुण",
     resourceTypes: {
       all: "सर्व",
       book: "पुस्तक",
@@ -102,7 +101,7 @@ const mr: Translations = {
     progressTitle: "उद्देशासह वाटचाल",
     phasePreworkshop: "पूर्व-कार्यशाळा",
     phasePlan: "१२ महिन्यांची योजना",
-    totalPoints: "एकूण गुण",
+    activitiesCompleted: "पूर्ण उपक्रम",
     completed: "पूर्ण",
     doneCount: "{done} / {total} पूर्ण",
     books: "पुस्तके",
@@ -115,7 +114,7 @@ const mr: Translations = {
     continueLearning: "शिकणे सुरू ठेवा",
     letterPrompt: "प्रवास पानावर स्वतःला पत्र लिहा",
     upNext: "पुढे काय आहे",
-    pointsOnReflection: "चिंतनानंतर +{points} गुण",
+    reflectionToComplete: "पूर्ण करण्यासाठी चिंतन लिहा",
     myReflections: "माझी चिंतने",
   },
   calendar: {
@@ -141,7 +140,7 @@ const mr: Translations = {
     preworkshopBadge: "पूर्व-कार्यशाळा",
     monthBadge: "महिना {n}",
     schedule: "तारीख ठरवा",
-    statusCompletedPts: "पूर्ण (+10 गुण)",
+    statusCompletedPts: "पूर्ण",
     statusPending: "बाकी",
     statusCompleted: "पूर्ण",
     prevMonth: "मागील महिना",
@@ -164,8 +163,8 @@ const mr: Translations = {
     legendCompleted: "पूर्ण",
     legendPending: "बाकी",
     legendToday: "आज",
-    modalCompletedBadge: "पूर्ण • +10 गुण",
-    modalPendingBadge: "बाकी • चिंतनावर +10 गुण",
+    modalCompletedBadge: "पूर्ण",
+    modalPendingBadge: "बाकी",
     openResourceLink: "संसाधन लिंक उघडा",
     scheduledDateLabel: "ठरवलेली तारीख",
     savedReflectionLabel: "तुमचे जतन केलेले चिंतन ({date})",
@@ -175,7 +174,7 @@ const mr: Translations = {
     reflectionAdminNotice:
       "तुमच्या प्रवासात मदत करण्यासाठी निर्माण अॅडमिन आतापासून जतन केलेली चिंतने वाचू शकतात.",
     updateReflection: "चिंतन अपडेट करा",
-    saveAndComplete: "जतन करा आणि पूर्ण करा (+10 गुण)",
+    saveAndComplete: "जतन करा आणि पूर्ण करा",
     removeFromPlan: "योजनेतून काढा",
     pickerTitle: "१२ महिन्यांच्या योजनेत जोडा",
     pickerSubtitle: "प्रकार निवडा, शोधा आणि तारीख ठरवा.",
@@ -203,7 +202,7 @@ const mr: Translations = {
     saveToMonth: "महिना {n} मध्ये जतन करा",
     savingMonth: "जतन करत आहे...",
     monthPlanSaved: "महिना {n} मध्ये जतन झाले!",
-    noPointsCountsProgress: "गुण नाहीत • प्रगतीत मोजले जाईल",
+    noPointsCountsProgress: "तुमच्या प्रगतीत मोजले जाईल",
     saveCustomReflection: "जतन करा आणि पूर्ण करा",
     editActivityTitle: "उपक्रमाचे नाव",
     editActivityDetails: "तपशील (ऐच्छिक)",
@@ -448,8 +447,8 @@ const mr: Translations = {
         body: "खाजगी बॅच बकेटमध्ये साठवले जातात. फक्त तुमच्या बॅचचे सदस्य (कार्यशाळा .1 नंतर) आणि अॅडमिन पाहू शकतात.",
       },
       {
-        label: "उपक्रम आणि गुण:",
-        body: "तुमचे नियोजित उपक्रम आणि पूर्ण संख्या तुम्हाला दिसते. अॅडमिनला फक्त संख्या (गुण, पुस्तके, चित्रपट, लेख, व्हिडिओ) दिसते.",
+        label: "उपक्रम आणि प्रगती:",
+        body: "तुमचे नियोजित उपक्रम आणि पूर्ण संख्या तुम्हाला दिसते. अॅडमिन बॅच आणि वैयक्तिक पूर्ण संख्या पाहू शकतात.",
       },
       {
         label: "चिंतन (Reflections):",
@@ -471,7 +470,7 @@ const mr: Translations = {
     steps: [
       {
         label: "पूर्व-कार्यशाळा:",
-        body: "कार्यशाळा .1 आधी कॅलेंडरमध्ये तुमच्या बॅचचे उपक्रम पहा. थोडक्यात चिंतन लिहून प्रत्येक उपक्रम पूर्ण करा (+10 गुण).",
+        body: "कार्यशाळा .1 आधी कॅलेंडरमध्ये तुमच्या बॅचचे उपक्रम पहा. थोडक्यात चिंतन लिहून प्रत्येक उपक्रम पूर्ण करा.",
       },
       {
         label: "१२ महिन्यांची योजना:",

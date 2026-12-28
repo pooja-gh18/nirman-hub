@@ -14,7 +14,6 @@ import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
 import { NirmanLoader } from "@/components/NirmanLoader";
 import {
-  AwardIcon,
   CalendarIcon,
   CloseIcon,
   LockIcon,
@@ -229,7 +228,7 @@ export function AdminView({
       }
       setFeedback({
         type: "ok",
-        text: "Item removed. Existing youth reflections and points were kept.",
+        text: "Item removed. Existing youth reflections were kept.",
       });
       router.refresh();
     });
@@ -246,7 +245,6 @@ export function AdminView({
       "Setup Completed",
       "Planned Items",
       "Completed Items",
-      "Points",
       ...sections.map((s) => s.nameEn),
       "My Activities",
       "Letter Written",
@@ -260,7 +258,6 @@ export function AdminView({
       y.setupCompleted ? "Yes" : "No",
       y.plannedCount,
       y.completedCount,
-      y.points,
       ...sections.map((s) => y.sectionCounts?.[s.id] ?? 0),
       y.customCount ?? 0,
       y.hasWrittenLetter ? "Yes" : "No",
@@ -370,7 +367,7 @@ export function AdminView({
                 Pre-workshop Items
               </h2>
               <p className="text-[11px] text-ink-muted">
-                Removing an item keeps all youth reflections &amp; points.
+                Removing an item keeps all youth reflections.
               </p>
             </div>
             <button
@@ -456,9 +453,9 @@ export function AdminView({
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-center">
             <div className="rounded-2xl bg-cream border border-line/80 p-2.5">
               <p className="text-base font-bold text-mud">
-                {activeBatch.totalPoints}
+                {activeBatch.totalCompletions}
               </p>
-              <p className="text-[10px] font-medium text-ink-muted">Points</p>
+              <p className="text-[10px] font-medium text-ink-muted">Completed</p>
             </div>
             {sections
               .filter(
@@ -501,8 +498,7 @@ export function AdminView({
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-bold text-leaf-dark shrink-0">
-                      <AwardIcon className="h-3 w-3" />
-                      {y.points} pts
+                      {y.completedCount} done
                     </span>
                   </div>
 

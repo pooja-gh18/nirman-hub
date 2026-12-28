@@ -14,7 +14,6 @@ const hi: Translations = {
     delete: "मिटाएं",
     logout: "लॉग आउट",
     demoData: "डेमो डेटा",
-    pts: "अंक",
     resourceTypes: {
       all: "सभी",
       book: "पुस्तक",
@@ -102,7 +101,7 @@ const hi: Translations = {
     progressTitle: "उद्देश्य के साथ आगे बढ़ना",
     phasePreworkshop: "पूर्व-कार्यशाला",
     phasePlan: "12 महीने की योजना",
-    totalPoints: "कुल अंक",
+    activitiesCompleted: "पूर्ण गतिविधियाँ",
     completed: "पूर्ण",
     doneCount: "{done} / {total} पूर्ण",
     books: "पुस्तकें",
@@ -115,7 +114,7 @@ const hi: Translations = {
     continueLearning: "सीखना जारी रखें",
     letterPrompt: "यात्रा पेज पर स्वयं को अपना पत्र लिखें",
     upNext: "आगे क्या है",
-    pointsOnReflection: "चिंतन पर +{points} अंक",
+    reflectionToComplete: "पूर्ण करने के लिए चिंतन लिखें",
     myReflections: "मेरे चिंतन",
   },
   calendar: {
@@ -141,7 +140,7 @@ const hi: Translations = {
     preworkshopBadge: "पूर्व-कार्यशाला",
     monthBadge: "माह {n}",
     schedule: "तारीख चुनें",
-    statusCompletedPts: "पूर्ण (+10 अंक)",
+    statusCompletedPts: "पूर्ण",
     statusPending: "बाकी",
     statusCompleted: "पूर्ण",
     prevMonth: "पिछला महीना",
@@ -164,8 +163,8 @@ const hi: Translations = {
     legendCompleted: "पूर्ण",
     legendPending: "बाकी",
     legendToday: "आज",
-    modalCompletedBadge: "पूर्ण • +10 अंक",
-    modalPendingBadge: "बाकी • चिंतन पर +10 अंक",
+    modalCompletedBadge: "पूर्ण",
+    modalPendingBadge: "बाकी",
     openResourceLink: "संसाधन लिंक खोलें",
     scheduledDateLabel: "निर्धारित तारीख",
     savedReflectionLabel: "आपका सहेजा गया चिंतन ({date})",
@@ -175,7 +174,7 @@ const hi: Translations = {
     reflectionAdminNotice:
       "आपकी यात्रा में सहयोग के लिए निर्माण एडमिन अब से सहेजे गए चिंतन पढ़ सकते हैं।",
     updateReflection: "चिंतन अपडेट करें",
-    saveAndComplete: "सहेजें और पूर्ण करें (+10 अंक)",
+    saveAndComplete: "सहेजें और पूर्ण करें",
     removeFromPlan: "योजना से हटाएं",
     pickerTitle: "12 महीने की योजना में जोड़ें",
     pickerSubtitle: "प्रकार चुनें, खोजें और तारीख तय करें।",
@@ -203,7 +202,7 @@ const hi: Translations = {
     saveToMonth: "माह {n} में सहेजें",
     savingMonth: "सहेजा जा रहा है...",
     monthPlanSaved: "माह {n} में सहेजा गया!",
-    noPointsCountsProgress: "कोई अंक नहीं • प्रगति में गिना जाएगा",
+    noPointsCountsProgress: "आपकी प्रगति में गिना जाएगा",
     saveCustomReflection: "सहेजें और पूर्ण करें",
     editActivityTitle: "गतिविधि का नाम",
     editActivityDetails: "विवरण (वैकल्पिक)",
@@ -448,8 +447,8 @@ const hi: Translations = {
         body: "निजी बैच बकेट में सहेजे जाते हैं। केवल आपके बैच के सदस्य (कार्यशाला .1 के बाद) और एडमिन देख सकते हैं।",
       },
       {
-        label: "गतिविधियां और अंक:",
-        body: "आपकी योजना और पूर्ण संख्याएं आपको दिखती हैं। एडमिन केवल संख्याएं (अंक, पुस्तकें, फ़िल्में, लेख, वीडियो) देख सकते हैं।",
+        label: "गतिविधियां और प्रगति:",
+        body: "आपकी योजना और पूर्ण संख्याएं आपको दिखती हैं। एडमिन बैच और व्यक्तिगत पूर्ण संख्याएं देख सकते हैं।",
       },
       {
         label: "चिंतन (Reflections):",
@@ -471,7 +470,7 @@ const hi: Translations = {
     steps: [
       {
         label: "पूर्व-कार्यशाला:",
-        body: "कार्यशाला .1 से पहले कैलेंडर में अपने बैच के कार्य देखें। छोटा चिंतन लिखकर हर कार्य पूरा करें (+10 अंक)।",
+        body: "कार्यशाला .1 से पहले कैलेंडर में अपने बैच के कार्य देखें। छोटा चिंतन लिखकर हर कार्य पूरा करें।",
       },
       {
         label: "12 महीने की योजना:",

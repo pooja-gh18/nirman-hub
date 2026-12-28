@@ -165,7 +165,6 @@ export async function completeWithReflectionAction(input: {
       plan_item_id: input.planItemId ?? null,
       preworkshop_item_id: input.preworkshopItemId ?? null,
       content: trimmed,
-      points: 10,
       completed_at: new Date().toISOString(),
     },
     { onConflict: "user_id,resource_id" }

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
-  bulkImportResourcesAction,
   createSectionAction,
   removeResourceItemAction,
   reorderSectionsAction,
@@ -31,30 +30,6 @@ interface AdminResourcesViewProps {
   sections: ResourceSection[];
   items: ResourceItem[];
   loadError?: string | null;
-}
-
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === "," && !inQuotes) {
-      result.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
 }
 
 export function AdminResourcesView({
@@ -86,10 +61,6 @@ export function AdminResourcesView({
   const [itemTitle, setItemTitle] = useState("");
   const [itemLink, setItemLink] = useState("");
   const [itemInstructions, setItemInstructions] = useState("");
-
-  // CSV bulk import state
-  const [showImport, setShowImport] = useState(false);
-  const [csvText, setCsvText] = useState("");
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -226,54 +197,6 @@ export function AdminResourcesView({
     });
   }
 
-  function handleImportCsv() {
-    setFeedback(null);
-    const lines = csvText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) {
-      setFeedback({ type: "err", text: "Paste CSV rows first." });
-      return;
-    }
-
-    const firstCols = parseCsvLine(lines[0]).map((c) => c.toLowerCase());
-    const startIdx =
-      firstCols[0] === "section" || firstCols[0] === "type" ? 1 : 0;
-
-    const parsedRows = lines.slice(startIdx).map((line) => {
-      const cols = parseCsvLine(line);
-      // Support both: section,content_type,title,link_or_instructions
-      // and legacy: type,title,link
-      if (cols.length >= 3 && ["action", "question", "link"].includes((cols[1] ?? "").toLowerCase())) {
-        return {
-          sectionName: cols[0] ?? "",
-          contentType: (cols[1] ?? "link").toLowerCase() as ResourceContentType,
-          title: cols[2] ?? "",
-          linkOrInstructions: cols[3] ?? "",
-        };
-      }
-      return {
-        sectionName: cols[0] ?? "",
-        contentType: "link" as ResourceContentType,
-        title: cols[1] ?? "",
-        linkOrInstructions: cols[2] ?? "",
-      };
-    });
-
-    startTransition(async () => {
-      const res = await bulkImportResourcesAction(parsedRows);
-      if (!res.ok) {
-        setFeedback({ type: "err", text: res.error ?? "Import failed." });
-        return;
-      }
-      setCsvText("");
-      setShowImport(false);
-      setFeedback({ type: "ok", text: res.message ?? "CSV imported." });
-      router.refresh();
-    });
-  }
-
   const editingItemLocked =
     itemModal !== null && itemModal !== "new" && Boolean(itemModal.isUsed);
 
@@ -388,58 +311,16 @@ export function AdminResourcesView({
               Used items are archived on remove so youth history stays intact.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowImport((v) => !v)}
-              className="tap-scale rounded-xl bg-cream border border-line px-3 py-2 text-xs font-bold text-mud hover:border-leaf-light cursor-pointer"
-            >
-              Bulk CSV Import
-            </button>
-            <button
-              type="button"
-              disabled={sections.length === 0}
-              onClick={openNewItem}
-              className="tap-scale inline-flex items-center gap-1 rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
-            >
-              <PlusIcon className="h-3.5 w-3.5" />
-              Add Item
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={sections.length === 0}
+            onClick={openNewItem}
+            className="tap-scale inline-flex items-center gap-1 rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+            Add Item
+          </button>
         </div>
-
-        {showImport && (
-          <div className="rounded-2xl bg-cream border border-line p-3 space-y-2">
-            <p className="text-[11px] text-ink-muted">
-              Format: <code>section,content_type,title,link_or_instructions</code> (or legacy <code>type,title,link</code>).
-              content_type can be <code>action</code>, <code>question</code>, or <code>link</code>.
-            </p>
-            <textarea
-              rows={5}
-              value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
-              placeholder={"Book,link,Wings of Fire,https://example.com\nReflection,question,What value mattered most this month?,"}
-              className="w-full rounded-xl bg-card border border-line p-2.5 text-xs text-ink font-mono focus:outline-none focus:ring-2 focus:ring-leaf"
-            />
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={handleImportCsv}
-                className="rounded-xl bg-leaf px-3.5 py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
-              >
-                Import Rows
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowImport(false)}
-                className="rounded-xl bg-card border border-line px-3 py-2 text-xs font-bold text-mud cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
