@@ -56,7 +56,7 @@ export function HomeView({
   const ctaLabel = hasStarted ? t.home.continueLearning : t.home.startLearning;
   const progressPct =
     stats.totalPlanned > 0
-      ? Math.round((stats.totalCompleted / stats.totalPlanned) * 100)
+      ? Math.min(100, Math.round((stats.totalCompleted / stats.totalPlanned) * 100))
       : 0;
 
   return (
@@ -156,11 +156,11 @@ export function HomeView({
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-1 lg:grid-cols-4 gap-3 lg:gap-4 items-stretch">
+          <div className="mt-4 grid grid-cols-1 lg:flex lg:flex-col gap-3 lg:gap-4 items-stretch">
             {/* Activities completed summary card */}
-            <div className="rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 text-cream flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+            <div className="rounded-2xl bg-gradient-to-r from-leaf to-leaf-dark p-4 lg:px-6 lg:py-4 lg:min-h-[92px] text-cream flex flex-col lg:flex-row lg:items-center justify-between lg:gap-8">
+              <div className="flex items-center justify-between gap-3 lg:shrink-0">
+                <div className="flex items-center gap-3 lg:gap-3.5">
                   <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream/18 ring-1 ring-cream/25">
                     <CheckIcon className="h-6 w-6 text-leaf-light" />
                   </span>
@@ -185,32 +185,47 @@ export function HomeView({
                   </p>
                 </div>
               </div>
-              <p className="hidden lg:block mt-3 text-xs font-medium text-leaf-pale">
-                {t.home.completed}:{" "}
-                <strong className="text-cream">
-                  {fmt(t.home.doneCount, {
-                    done: stats.totalCompleted,
-                    total: stats.totalPlanned,
-                  })}
-                </strong>
+
+              {/* Middle progress bar (laptop only) */}
+              <div className="hidden lg:flex lg:flex-1 items-center">
+                <div
+                  className="h-2.5 w-full rounded-full bg-cream/20 overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={progressPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full bg-leaf-light transition-all"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Right count (laptop only) */}
+              <p className="hidden lg:block shrink-0 text-sm font-bold text-cream whitespace-nowrap">
+                {fmt(t.home.doneCount, {
+                  done: stats.totalCompleted,
+                  total: stats.totalPlanned,
+                })}
               </p>
             </div>
 
             {/* Dynamic section count cards (driven by admin-managed resource_sections) */}
-            <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 md:gap-3 lg:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5 md:gap-3 lg:gap-3.5">
               {stats.sectionCounts && stats.sectionCounts.length > 0
                 ? stats.sectionCounts.map((sec) => (
                     <div
                       key={sec.sectionId}
-                      className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center"
+                      className="rounded-2xl bg-cream border border-line/80 p-3 lg:px-4 lg:py-3 lg:min-h-[100px] text-center flex flex-col justify-center"
                     >
-                      <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
+                      <span className="mx-auto inline-flex h-8 w-8 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
                         <ResourceSectionIcon
                           icon={sec.icon}
-                          className="h-4 w-4 lg:h-5 lg:w-5"
+                          className="h-4 w-4"
                         />
                       </span>
-                      <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
+                      <p className="mt-2 lg:mt-1.5 text-xl font-bold text-mud leading-none">
                         {sec.count}
                       </p>
                       <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted truncate">
@@ -222,7 +237,7 @@ export function HomeView({
             </div>
           </div>
 
-          <div className="mt-3 lg:mt-4">
+          <div className="mt-3 lg:hidden">
             <div className="h-2 w-full rounded-full bg-cream-dark overflow-hidden">
               <div
                 className="h-full rounded-full bg-leaf transition-all"
