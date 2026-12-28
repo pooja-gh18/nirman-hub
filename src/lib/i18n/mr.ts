@@ -227,6 +227,9 @@ const mr: Translations = {
     actionPlanMonthTitle: "कृती योजना: {month} {year}",
     emptyMonth: "या महिन्यासाठी कोणताही उपक्रम नियोजित नाही",
     todayBtn: "आज",
+    instructionsLabel: "सूचना",
+    writeAnswerLabel: "पूर्ण करण्यासाठी तुमचे उत्तर लिहा",
+    answerPlaceholder: "तुमचे उत्तर येथे लिहा...",
   },
   journey: {
     pageTitle: "तुमचा प्रवास",

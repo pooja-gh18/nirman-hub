@@ -5,15 +5,16 @@ import Link from "next/link";
 import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
 import { NirmanLogo } from "@/components/NirmanLogo";
 import {
+  ResourceSectionIcon,
+  getLocalizedSectionName,
+} from "@/components/ResourceSectionIcon";
+import {
   ArrowRightIcon,
-  ArticleIcon,
   AwardIcon,
-  BookIcon,
   CalendarIcon,
   CommunityIcon,
   LeafSprig,
   LockIcon,
-  MovieIcon,
   SparkLeafIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -50,7 +51,7 @@ export function HomeView({
   letter,
   hasLogoImage = false,
 }: HomeViewProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const hasStarted = stats.totalCompleted > 0;
   const ctaLabel = hasStarted ? t.home.continueLearning : t.home.startLearning;
   const progressPct =
@@ -198,43 +199,29 @@ export function HomeView({
               </p>
             </div>
 
-            {/* Books / Movies / Articles stat cards (single row on laptop!) */}
-            <div className="lg:col-span-3 grid grid-cols-3 gap-2.5 md:gap-3 lg:gap-4">
-              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
-                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
-                  <BookIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                </span>
-                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
-                  {stats.booksCompleted}
-                </p>
-                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
-                  {t.home.books}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
-                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-pending-soft text-pending">
-                  <MovieIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                </span>
-                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
-                  {stats.moviesCompleted}
-                </p>
-                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
-                  {t.home.movies}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center">
-                <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-[#EFE6DA] text-mud">
-                  <ArticleIcon className="h-4 w-4 lg:h-5 lg:w-5" />
-                </span>
-                <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
-                  {stats.articlesCompleted}
-                </p>
-                <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted">
-                  {t.home.articles}
-                </p>
-              </div>
+            {/* Dynamic section count cards (driven by admin-managed resource_sections) */}
+            <div className="lg:col-span-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 md:gap-3 lg:gap-4">
+              {stats.sectionCounts && stats.sectionCounts.length > 0
+                ? stats.sectionCounts.map((sec) => (
+                    <div
+                      key={sec.sectionId}
+                      className="rounded-2xl bg-cream border border-line/80 p-3 lg:p-4 text-center flex flex-col justify-center"
+                    >
+                      <span className="mx-auto inline-flex h-8 w-8 lg:h-9 lg:w-9 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
+                        <ResourceSectionIcon
+                          icon={sec.icon}
+                          className="h-4 w-4 lg:h-5 lg:w-5"
+                        />
+                      </span>
+                      <p className="mt-2 text-xl lg:text-2xl font-bold text-mud leading-none">
+                        {sec.count}
+                      </p>
+                      <p className="mt-1 text-[11px] lg:text-xs font-medium text-ink-muted truncate">
+                        {getLocalizedSectionName(sec, language)}
+                      </p>
+                    </div>
+                  ))
+                : null}
             </div>
           </div>
 

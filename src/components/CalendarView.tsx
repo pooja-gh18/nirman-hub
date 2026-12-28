@@ -11,8 +11,6 @@ import {
   updatePlanDateAction,
 } from "@/app/actions/journey";
 import {
-  ArticleIcon,
-  BookIcon,
   CalendarIcon,
   CheckIcon,
   ChevronLeftIcon,
@@ -20,14 +18,16 @@ import {
   CloseIcon,
   ExternalLinkIcon,
   LockIcon,
-  MovieIcon,
   PlusIcon,
   SparkLeafIcon,
   TrashIcon,
-  VideoIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PlanMonthPickerModal } from "@/components/PlanMonthPickerModal";
+import {
+  ResourceSectionIcon,
+  getLocalizedSectionName,
+} from "@/components/ResourceSectionIcon";
 import { buildMonthGrid, formatShortDate } from "@/lib/calendar";
 import {
   formatLongDate,
@@ -39,34 +39,38 @@ import type {
   ActivityItem,
   JourneyPhase,
   ResourceItem,
-  ResourceType,
+  ResourceSection,
 } from "@/types/nirman";
 
 interface CalendarViewProps {
   activities: ActivityItem[];
   resources: ResourceItem[];
+  sections: ResourceSection[];
   todayIST: string;
   phase: JourneyPhase;
   workshop1Date: string | null;
 }
 
-function ResourceIcon({ type }: { type: ResourceType }) {
-  if (type === "book") return <BookIcon className="h-4.5 w-4.5" />;
-  if (type === "movie") return <MovieIcon className="h-4.5 w-4.5" />;
-  if (type === "video") return <VideoIcon className="h-4.5 w-4.5" />;
-  return <ArticleIcon className="h-4.5 w-4.5" />;
-}
-
 export function CalendarView({
   activities,
   resources,
+  sections,
   todayIST,
   phase,
   workshop1Date,
 }: CalendarViewProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [isPendingAction, startTransition] = useTransition();
+
+  const sectionLabelFor = (item: ActivityItem): string => {
+    if (item.isCustom) return t.calendar.myActivityBadge;
+    const sec = item.sectionId
+      ? sections.find((s) => s.id === item.sectionId)
+      : undefined;
+    if (sec) return getLocalizedSectionName(sec, language);
+    return item.sectionName ?? "Resource";
+  };
 
   const initialYear = Number(todayIST.slice(0, 4)) || 2026;
   const initialMonth = (Number(todayIST.slice(5, 7)) || 12) - 1;
@@ -455,16 +459,17 @@ export function CalendarView({
                   {item.isCustom ? (
                     <SparkLeafIcon className="h-4.5 w-4.5" />
                   ) : (
-                    <ResourceIcon type={item.type} />
+                    <ResourceSectionIcon
+                      icon={item.sectionIcon}
+                      className="h-4.5 w-4.5"
+                    />
                   )}
                 </span>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-mud-soft">
-                      {item.isCustom
-                        ? t.calendar.myActivityBadge
-                        : t.common.resourceTypes[item.type]}
+                      {sectionLabelFor(item)}
                     </span>
                     {item.phase === "preworkshop" && (
                       <span className="rounded-full bg-cream-dark px-1.5 py-0.2 text-[9.5px] font-semibold text-mud">
@@ -694,13 +699,14 @@ export function CalendarView({
                   )}
                 </span>
                 <h3 className="mt-2 font-serif text-lg font-bold text-mud">
-                  {activeItem.title}
+                  {activeItem.contentType === "question" &&
+                  activeItem.status === "completed" &&
+                  activeItem.reflection?.questionSnapshot
+                    ? activeItem.reflection.questionSnapshot
+                    : activeItem.title}
                 </h3>
                 <p className="text-xs text-ink-muted mt-0.5">
-                  {activeItem.isCustom
-                    ? t.calendar.myActivityBadge
-                    : t.common.resourceTypes[activeItem.type]}{" "}
-                  •{" "}
+                  {sectionLabelFor(activeItem)} •{" "}
                   {activeItem.phase === "preworkshop"
                     ? t.calendar.preworkshopBadge
                     : fmt(t.calendar.monthBadge, {
@@ -720,6 +726,17 @@ export function CalendarView({
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
+
+            {activeItem.contentType === "action" && activeItem.instructions && (
+              <div className="rounded-2xl bg-cream border border-line p-3.5 space-y-1">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
+                  {t.calendar.instructionsLabel}
+                </p>
+                <p className="text-xs leading-relaxed text-ink whitespace-pre-wrap">
+                  {activeItem.instructions}
+                </p>
+              </div>
+            )}
 
             {activeItem.link && (
               <a
@@ -859,6 +876,8 @@ export function CalendarView({
                   ? fmt(t.calendar.savedReflectionLabel, {
                       date: formatShortDate(activeItem.reflection!.submittedAt),
                     })
+                  : activeItem.contentType === "question"
+                  ? t.calendar.writeAnswerLabel
                   : t.calendar.writeReflectionLabel}
               </label>
               {activeItem.isCustom && activeItem.status === "completed" ? (
@@ -872,7 +891,11 @@ export function CalendarView({
                     rows={4}
                     value={reflectionText}
                     onChange={(e) => setReflectionText(e.target.value)}
-                    placeholder={t.calendar.reflectionPlaceholder}
+                    placeholder={
+                      activeItem.contentType === "question"
+                        ? t.calendar.answerPlaceholder
+                        : t.calendar.reflectionPlaceholder
+                    }
                     className="w-full rounded-2xl bg-cream border border-line p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
                   />
                   <p className="text-[11px] leading-snug text-ink-muted">
@@ -946,6 +969,7 @@ export function CalendarView({
         <PlanMonthPickerModal
           activities={activities}
           resources={resources}
+          sections={sections}
           workshop1Date={workshop1Date}
           onClose={() => setShowPicker(false)}
         />
@@ -1033,9 +1057,7 @@ export function CalendarView({
                             >
                               <div className="min-w-0 flex-1">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-mud-soft">
-                                  {item.isCustom
-                                    ? t.calendar.myActivityBadge
-                                    : t.common.resourceTypes[item.type]}
+                                  {sectionLabelFor(item)}
                                 </p>
                                 <p className="text-xs font-bold text-mud truncate">
                                   {item.title}

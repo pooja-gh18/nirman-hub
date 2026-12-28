@@ -23,8 +23,12 @@ import type {
   JourneyPhase,
   JourneyReflectionEntry,
   LetterState,
+  ResourceContentType,
   ResourceItem,
+  ResourceSection,
   ResourceType,
+  SectionCountStat,
+  SectionIconKey,
   YouthProfile,
 } from "@/types/nirman";
 
@@ -43,22 +47,52 @@ const MONTH_THEMES = [
   { title: "Closing the Circle", prompt: "Before opening your Letter to Self, what are you grateful for?" },
 ];
 
+type JoinedSection = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_hi: string | null;
+  name_mr: string | null;
+  icon: SectionIconKey;
+};
+
 type JoinedResource = {
   id: string;
   type: ResourceType;
+  sectionId: string;
+  sectionName: string;
+  sectionIcon: SectionIconKey;
+  contentType: ResourceContentType;
+  instructions: string | null;
   title: string;
   link: string | null;
 };
 
-function unwrapResource(rel: unknown): JoinedResource | null {
+function unwrapResource(
+  rel: unknown,
+  sectionMap: Map<string, JoinedSection>
+): JoinedResource | null {
   if (!rel) return null;
   const obj = Array.isArray(rel) ? rel[0] : rel;
   if (!obj || typeof obj !== "object") return null;
-  const r = obj as Partial<JoinedResource>;
-  if (!r.id || !r.type || !r.title) return null;
+  const r = obj as {
+    id?: string;
+    section_id?: string;
+    content_type?: string;
+    instructions?: string | null;
+    title?: string;
+    link?: string | null;
+  };
+  if (!r.id || !r.title) return null;
+  const sec = r.section_id ? sectionMap.get(r.section_id) : undefined;
   return {
     id: r.id,
-    type: r.type,
+    type: (sec?.slug as ResourceType) || "article",
+    sectionId: r.section_id ?? "",
+    sectionName: sec?.name_en ?? "Resource",
+    sectionIcon: sec?.icon ?? "leaf",
+    contentType: (r.content_type as ResourceContentType) ?? "link",
+    instructions: r.instructions ?? null,
     title: r.title,
     link: r.link ?? null,
   };
@@ -76,6 +110,7 @@ export interface UserJourneyBundle {
   phase: JourneyPhase;
   activities: ActivityItem[];
   resources: ResourceItem[];
+  sections: ResourceSection[];
   stats: HomeStats;
   journeyMonths: JourneyMonth[];
   preworkshopSummary: {
@@ -112,7 +147,8 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       phase: "active_plan",
       activities: DUMMY_ACTIVITIES,
       resources: [],
-      stats: { ...dummyStats, videosCompleted: 0, pendingPreworkshopCount: 0 },
+      sections: [],
+      stats: { ...dummyStats, videosCompleted: 0, pendingPreworkshopCount: 0, sectionCounts: [] },
       journeyMonths: DUMMY_JOURNEY_MONTHS,
       preworkshopSummary: { ...DUMMY_PREWORKSHOP_SUMMARY, reflections: [] },
       letter: {
@@ -142,6 +178,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       phase: "preworkshop",
       activities: [],
       resources: [],
+      sections: [],
       stats: {
         points: 0,
         booksCompleted: 0,
@@ -151,6 +188,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         totalCompleted: 0,
         totalPlanned: 0,
         pendingPreworkshopCount: 0,
+        sectionCounts: [],
       },
       journeyMonths: [],
       preworkshopSummary: {
@@ -185,31 +223,36 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   );
 
   // Run independent queries in parallel (all RLS-scoped to the signed-in user)
-  const [preRes, planRes, reflRes, resourcesRes, hasLetterRes, meetingsRes, attendanceRes, meetingReflsRes, customRes] =
+  const [sectionsRes, preRes, planRes, reflRes, resourcesRes, hasLetterRes, meetingsRes, attendanceRes, meetingReflsRes, customRes] =
     await Promise.all([
+      supabase
+        .from("resource_sections")
+        .select("id, slug, name_en, name_hi, name_mr, icon, sort_order, is_active")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
       batchId
         ? supabase
             .from("preworkshop_items")
-            .select("id, resource_id, due_date, sort_order, resources(id, type, title, link)")
+            .select("id, resource_id, due_date, sort_order, resources(id, section_id, content_type, instructions, title, link)")
             .eq("batch_id", batchId)
             .order("sort_order", { ascending: true })
         : Promise.resolve({ data: [], error: null }),
       supabase
         .from("plan_items")
-        .select("id, resource_id, planned_date, month_number, resources(id, type, title, link)")
+        .select("id, resource_id, planned_date, month_number, resources(id, section_id, content_type, instructions, title, link)")
         .eq("user_id", userId)
         .order("planned_date", { ascending: true, nullsFirst: false }),
       supabase
         .from("reflections")
-        .select("id, resource_id, plan_item_id, preworkshop_item_id, content, points, completed_at, resources(id, type, title, link)")
+        .select("id, resource_id, plan_item_id, preworkshop_item_id, content, question_snapshot, points, completed_at, resources(id, section_id, content_type, instructions, title, link)")
         .eq("user_id", userId)
         .order("completed_at", { ascending: false }),
       phase === "preworkshop"
         ? Promise.resolve({ data: [], error: null })
         : supabase
             .from("resources")
-            .select("id, type, title, link")
-            .order("type", { ascending: true })
+            .select("id, section_id, content_type, instructions, title, link, is_archived")
+            .eq("is_archived", false)
             .order("title", { ascending: true }),
       supabase.rpc("has_written_letter"),
       batchId
@@ -236,6 +279,22 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
             .order("planned_date", { ascending: true }),
     ]);
 
+  const sections: ResourceSection[] = (sectionsRes.data ?? []).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    nameEn: s.name_en,
+    nameHi: s.name_hi ?? null,
+    nameMr: s.name_mr ?? null,
+    icon: s.icon as SectionIconKey,
+    sortOrder: s.sort_order ?? 0,
+    isActive: Boolean(s.is_active),
+  }));
+  const sectionMap = new Map<string, JoinedSection>();
+  for (const s of sectionsRes.data ?? []) {
+    sectionMap.set(s.id, s as JoinedSection);
+  }
+  const activeSectionIds = new Set(sections.filter((s) => s.isActive).map((s) => s.id));
+
   const reflections = reflRes.data ?? [];
   const reflectionByResourceId = new Map<string, (typeof reflections)[number]>();
   for (const r of reflections) {
@@ -254,7 +313,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   const preReflections: JourneyReflectionEntry[] = [];
 
   for (const row of preItems) {
-    const resource = unwrapResource(row.resources);
+    const resource = unwrapResource(row.resources, sectionMap);
     if (!resource) continue;
     const refl = reflectionByResourceId.get(resource.id);
     const isCompleted = Boolean(refl);
@@ -265,6 +324,8 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
           id: refl.id,
           title: resource.title,
           type: resource.type,
+          sectionName: resource.sectionName,
+          questionSnapshot: refl.question_snapshot ?? null,
           note: refl.content,
           submittedAt: toDateKeyIST(refl.completed_at),
           points: refl.points,
@@ -274,13 +335,16 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       prePending += 1;
     }
 
-    // Before W1 show all pre-workshop items; after W1 keep unfinished items prominently visible
-    // (and completed ones still show in Calendar so users can inspect their saved reflection).
     seenResourceIds.add(resource.id);
     activities.push({
       id: `pre-${row.id}`,
       resourceId: resource.id,
       type: resource.type,
+      sectionId: resource.sectionId,
+      sectionName: resource.sectionName,
+      sectionIcon: resource.sectionIcon,
+      contentType: resource.contentType,
+      instructions: resource.instructions,
       title: resource.title,
       link: resource.link,
       phase: "preworkshop",
@@ -293,6 +357,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
             id: refl.id,
             submittedAt: toDateKeyIST(refl.completed_at),
             note: refl.content,
+            questionSnapshot: refl.question_snapshot ?? null,
           }
         : undefined,
     });
@@ -301,7 +366,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
   // 2. Plan items (ONLY visible starting on or after workshop1_date)
   if (phase !== "preworkshop") {
     for (const row of planItems) {
-      const resource = unwrapResource(row.resources);
+      const resource = unwrapResource(row.resources, sectionMap);
       if (!resource || seenResourceIds.has(resource.id)) continue;
       const refl = reflectionByResourceId.get(resource.id);
       const isCompleted = Boolean(refl);
@@ -315,6 +380,11 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         id: `plan-${row.id}`,
         resourceId: resource.id,
         type: resource.type,
+        sectionId: resource.sectionId,
+        sectionName: resource.sectionName,
+        sectionIcon: resource.sectionIcon,
+        contentType: resource.contentType,
+        instructions: resource.instructions,
         title: resource.title,
         link: resource.link,
         phase: "plan",
@@ -328,6 +398,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
               id: refl.id,
               submittedAt: toDateKeyIST(refl.completed_at),
               note: refl.content,
+              questionSnapshot: refl.question_snapshot ?? null,
             }
           : undefined,
       });
@@ -362,22 +433,37 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     }
   }
 
-  // Compute Home stats directly from saved database reflections (+ completed custom activities at 0 pts)
+  // Compute Home stats dynamically from resource_sections + reflections
   let points = 0;
   let booksCompleted = 0;
   let moviesCompleted = 0;
   let articlesCompleted = 0;
   let videosCompleted = 0;
+  const countBySectionId = new Map<string, number>();
 
   for (const r of reflections) {
     points += r.points ?? 10;
-    const res = unwrapResource(r.resources);
+    const res = unwrapResource(r.resources, sectionMap);
     if (!res) continue;
+    if (res.sectionId) {
+      countBySectionId.set(res.sectionId, (countBySectionId.get(res.sectionId) ?? 0) + 1);
+    }
     if (res.type === "book") booksCompleted += 1;
     else if (res.type === "movie") moviesCompleted += 1;
     else if (res.type === "article") articlesCompleted += 1;
     else if (res.type === "video") videosCompleted += 1;
   }
+
+  const sectionCounts: SectionCountStat[] = sections
+    .filter((s) => s.isActive || (countBySectionId.get(s.id) ?? 0) > 0)
+    .map((s) => ({
+      sectionId: s.id,
+      nameEn: s.nameEn,
+      nameHi: s.nameHi,
+      nameMr: s.nameMr,
+      icon: s.icon,
+      count: countBySectionId.get(s.id) ?? 0,
+    }));
 
   const completedCustomCount = (customRes.data ?? []).filter((c) =>
     Boolean(c.completed_at)
@@ -392,6 +478,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     totalCompleted: reflections.length + completedCustomCount,
     totalPlanned: activities.length,
     pendingPreworkshopCount: prePending,
+    sectionCounts,
   };
 
   // Build 12 Journey Months from real plan_items & reflections
@@ -515,12 +602,22 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     }
   }
 
-  const resources: ResourceItem[] = (resourcesRes.data ?? []).map((r) => ({
-    id: r.id,
-    type: r.type as ResourceType,
-    title: r.title,
-    link: r.link ?? null,
-  }));
+  const resources: ResourceItem[] = (resourcesRes.data ?? [])
+    .filter((r) => !r.is_archived && activeSectionIds.has(r.section_id))
+    .map((r) => {
+      const sec = sectionMap.get(r.section_id);
+      return {
+        id: r.id,
+        type: (sec?.slug as ResourceType) || "article",
+        sectionId: r.section_id,
+        sectionName: sec?.name_en ?? "Resource",
+        sectionIcon: sec?.icon ?? "leaf",
+        contentType: (r.content_type as ResourceContentType) ?? "link",
+        instructions: r.instructions ?? null,
+        title: r.title,
+        link: r.link ?? null,
+      };
+    });
 
   return {
     configured: true,
@@ -534,6 +631,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     phase,
     activities,
     resources,
+    sections,
     stats,
     journeyMonths,
     preworkshopSummary: {

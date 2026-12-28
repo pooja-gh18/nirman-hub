@@ -95,7 +95,7 @@ export function MyReflectionsView({ items }: MyReflectionsViewProps) {
                 ? t.reflections.meetingBadge
                 : item.typeLabel === "custom"
                 ? t.calendar.myActivityBadge
-                : t.common.resourceTypes[item.typeLabel];
+                : item.sectionName ?? item.typeLabel;
             return (
               <article
                 key={item.id}

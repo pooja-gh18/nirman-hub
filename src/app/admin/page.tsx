@@ -22,6 +22,7 @@ async function AdminContent({
 
   return (
     <AdminView
+      sections={data.sections}
       batches={data.batches}
       selectedBatchId={data.selectedBatchId}
       preworkshopItems={data.preworkshopItems}

@@ -14,8 +14,11 @@ import type {
   AdminYouthProgress,
   BatchPhotoItem,
   LanguageCode,
+  ResourceContentType,
   ResourceItem,
+  ResourceSection,
   ResourceType,
+  SectionIconKey,
 } from "@/types/nirman";
 
 export interface AdminDashboardData {
@@ -24,6 +27,7 @@ export interface AdminDashboardData {
   isAdmin: boolean;
   adminUserId: string;
   todayIST: string;
+  sections: ResourceSection[];
   batches: AdminBatchSummary[];
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
@@ -36,20 +40,38 @@ export interface AdminDashboardData {
 
 type JoinedResource = {
   id: string;
+  sectionId: string;
+  sectionName: string;
+  sectionIcon: SectionIconKey;
   type: ResourceType;
+  contentType: ResourceContentType;
   title: string;
   link: string | null;
 };
 
-function unwrapResource(rel: unknown): JoinedResource | null {
+function unwrapResource(
+  rel: unknown,
+  sectionMap: Map<string, ResourceSection>
+): JoinedResource | null {
   if (!rel) return null;
   const obj = Array.isArray(rel) ? rel[0] : rel;
   if (!obj || typeof obj !== "object") return null;
-  const r = obj as Partial<JoinedResource>;
-  if (!r.id || !r.type || !r.title) return null;
+  const r = obj as {
+    id?: string;
+    section_id?: string;
+    content_type?: string;
+    title?: string;
+    link?: string | null;
+  };
+  if (!r.id || !r.title) return null;
+  const sec = r.section_id ? sectionMap.get(r.section_id) : undefined;
   return {
     id: r.id,
-    type: r.type,
+    sectionId: r.section_id ?? "",
+    sectionName: sec?.nameEn ?? "Resource",
+    sectionIcon: sec?.icon ?? "leaf",
+    type: (sec?.slug as ResourceType) || "article",
+    contentType: (r.content_type as ResourceContentType) ?? "link",
     title: r.title,
     link: r.link ?? null,
   };
@@ -66,6 +88,7 @@ export async function getAdminDashboardData(
       isAdmin: false,
       adminUserId: "",
       todayIST,
+      sections: [],
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
@@ -87,6 +110,7 @@ export async function getAdminDashboardData(
       isAdmin: false,
       adminUserId: "",
       todayIST,
+      sections: [],
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
@@ -105,6 +129,7 @@ export async function getAdminDashboardData(
       isAdmin: false,
       adminUserId: profileRes.profile.id,
       todayIST,
+      sections: [],
       batches: [],
       selectedBatchId: null,
       preworkshopItems: [],
@@ -118,15 +143,32 @@ export async function getAdminDashboardData(
 
   const supabase = await createClient();
 
-  const [batchRes, resourcesRes, reportedMessages] = await Promise.all([
+  const [sectionsRes, batchRes, resourcesRes, reportedMessages] = await Promise.all([
+    supabase
+      .from("resource_sections")
+      .select("id, slug, name_en, name_hi, name_mr, icon, sort_order, is_active")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase.rpc("admin_get_batch_progress"),
     supabase
       .from("resources")
-      .select("id, type, title, link")
-      .order("type", { ascending: true })
+      .select("id, section_id, content_type, instructions, title, link, is_archived")
+      .eq("is_archived", false)
       .order("title", { ascending: true }),
     getAdminReportedMessages(),
   ]);
+
+  const sections: ResourceSection[] = (sectionsRes.data ?? []).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    nameEn: s.name_en,
+    nameHi: s.name_hi ?? null,
+    nameMr: s.name_mr ?? null,
+    icon: s.icon as SectionIconKey,
+    sortOrder: s.sort_order ?? 0,
+    isActive: Boolean(s.is_active),
+  }));
+  const sectionMap = new Map(sections.map((s) => [s.id, s]));
 
   const batches: AdminBatchSummary[] = (batchRes.data ?? []).map(
     (b: {
@@ -137,11 +179,8 @@ export async function getAdminDashboardData(
       youth_count: number;
       total_completions: number;
       total_points: number;
-      books_count: number;
-      movies_count: number;
-      articles_count: number;
-      videos_count: number;
       custom_count?: number;
+      section_counts?: Record<string, number> | null;
     }) => ({
       batchId: b.batch_id,
       batchName: b.batch_name,
@@ -150,11 +189,12 @@ export async function getAdminDashboardData(
       youthCount: Number(b.youth_count ?? 0),
       totalCompletions: Number(b.total_completions ?? 0),
       totalPoints: Number(b.total_points ?? 0),
-      booksCount: Number(b.books_count ?? 0),
-      moviesCount: Number(b.movies_count ?? 0),
-      articlesCount: Number(b.articles_count ?? 0),
-      videosCount: Number(b.videos_count ?? 0),
+      booksCount: 0,
+      moviesCount: 0,
+      articlesCount: 0,
+      videosCount: 0,
       customCount: Number(b.custom_count ?? 0),
+      sectionCounts: (b.section_counts ?? {}) as Record<string, number>,
     })
   );
 
@@ -173,7 +213,7 @@ export async function getAdminDashboardData(
       supabase
         .from("preworkshop_items")
         .select(
-          "id, batch_id, resource_id, due_date, sort_order, resources(id, type, title, link)"
+          "id, batch_id, resource_id, due_date, sort_order, resources(id, section_id, content_type, title, link)"
         )
         .eq("batch_id", selectedBatchId)
         .order("sort_order", { ascending: true })
@@ -239,14 +279,18 @@ export async function getAdminDashboardData(
     });
 
     preworkshopItems = (preRes.data ?? [])
-      .map((row) => {
-        const res = unwrapResource(row.resources);
+      .map((row): AdminPreworkshopItem | null => {
+        const res = unwrapResource(row.resources, sectionMap);
         if (!res) return null;
         return {
           id: row.id,
           batchId: row.batch_id,
           resourceId: row.resource_id,
           type: res.type,
+          sectionId: res.sectionId,
+          sectionName: res.sectionName,
+          sectionIcon: res.sectionIcon,
+          contentType: res.contentType,
           title: res.title,
           link: res.link,
           dueDate: row.due_date ?? null,
@@ -266,11 +310,8 @@ export async function getAdminDashboardData(
         planned_count: number;
         completed_count: number;
         points: number;
-        books_count: number;
-        movies_count: number;
-        articles_count: number;
-        videos_count: number;
         custom_count?: number;
+        section_counts?: Record<string, number> | null;
         has_written_letter: boolean;
       }) => ({
         userId: y.user_id,
@@ -282,22 +323,31 @@ export async function getAdminDashboardData(
         plannedCount: Number(y.planned_count ?? 0),
         completedCount: Number(y.completed_count ?? 0),
         points: Number(y.points ?? 0),
-        booksCount: Number(y.books_count ?? 0),
-        moviesCount: Number(y.movies_count ?? 0),
-        articlesCount: Number(y.articles_count ?? 0),
-        videosCount: Number(y.videos_count ?? 0),
+        booksCount: 0,
+        moviesCount: 0,
+        articlesCount: 0,
+        videosCount: 0,
         customCount: Number(y.custom_count ?? 0),
+        sectionCounts: (y.section_counts ?? {}) as Record<string, number>,
         hasWrittenLetter: Boolean(y.has_written_letter),
       })
     );
   }
 
-  const resources: ResourceItem[] = (resourcesRes.data ?? []).map((r) => ({
-    id: r.id,
-    type: r.type as ResourceType,
-    title: r.title,
-    link: r.link ?? null,
-  }));
+  const resources: ResourceItem[] = (resourcesRes.data ?? []).map((r) => {
+    const sec = sectionMap.get(r.section_id);
+    return {
+      id: r.id,
+      type: (sec?.slug as ResourceType) || "article",
+      sectionId: r.section_id,
+      sectionName: sec?.nameEn ?? "Resource",
+      sectionIcon: sec?.icon ?? "leaf",
+      contentType: (r.content_type as ResourceContentType) ?? "link",
+      instructions: r.instructions ?? null,
+      title: r.title,
+      link: r.link ?? null,
+    };
+  });
 
   return {
     configured: true,
@@ -305,6 +355,7 @@ export async function getAdminDashboardData(
     isAdmin: true,
     adminUserId: profileRes.profile.id,
     todayIST,
+    sections,
     batches,
     selectedBatchId,
     preworkshopItems,

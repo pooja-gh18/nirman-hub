@@ -23,6 +23,7 @@ async function CalendarContent() {
       <CalendarView
         activities={data.activities}
         resources={data.resources}
+        sections={data.sections}
         todayIST={data.todayIST}
         phase={data.phase}
         workshop1Date={data.batch?.workshop1Date ?? null}

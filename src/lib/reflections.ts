@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   LanguageCode,
   MyReflectionItem,
-  ResourceType,
+  SectionIconKey,
 } from "@/types/nirman";
 
 export interface MyReflectionsData {
@@ -18,13 +18,16 @@ export interface MyReflectionsData {
   items: MyReflectionItem[];
 }
 
-function unwrapResource(rel: unknown): { title: string; type: ResourceType } | null {
+function unwrapJoinedResource(rel: unknown): {
+  title: string;
+  sectionId: string | null;
+} | null {
   if (!rel) return null;
   const obj = Array.isArray(rel) ? rel[0] : rel;
   if (!obj || typeof obj !== "object") return null;
-  const r = obj as { title?: string; type?: ResourceType };
-  if (!r.title || !r.type) return null;
-  return { title: r.title, type: r.type };
+  const r = obj as { title?: string; section_id?: string | null };
+  if (!r.title) return null;
+  return { title: r.title, sectionId: r.section_id ?? null };
 }
 
 function unwrapMeetingMonth(rel: unknown): number | null {
@@ -74,12 +77,16 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
 
   const supabase = await createClient();
   const userId = profileRes.profile.id;
+  const lang = profileRes.profile.language;
   const todayIST = getTodayIST();
 
-  const [activityRes, meetingRes, customRes] = await Promise.all([
+  const [sectionsRes, activityRes, meetingRes, customRes] = await Promise.all([
+    supabase
+      .from("resource_sections")
+      .select("id, name_en, name_hi, name_mr, icon"),
     supabase
       .from("reflections")
-      .select("id, content, completed_at, resources(title, type)")
+      .select("id, content, question_snapshot, completed_at, resources(title, section_id)")
       .eq("user_id", userId)
       .order("completed_at", { ascending: false }),
     supabase
@@ -95,19 +102,36 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       .order("completed_at", { ascending: false }),
   ]);
 
+  const secMap = new Map<
+    string,
+    { name: string; icon: SectionIconKey }
+  >();
+  for (const s of sectionsRes.data ?? []) {
+    const name =
+      lang === "hi"
+        ? s.name_hi?.trim() || s.name_en
+        : lang === "mr"
+        ? s.name_mr?.trim() || s.name_en
+        : s.name_en;
+    secMap.set(s.id, { name, icon: s.icon as SectionIconKey });
+  }
+
   const items: MyReflectionItem[] = [];
 
   for (const row of activityRes.data ?? []) {
-    const res = unwrapResource(row.resources);
+    const res = unwrapJoinedResource(row.resources);
     if (!res) continue;
     const dateKey = toDateKeyIST(row.completed_at);
     if (dateKey > todayIST) continue;
+    const sec = res.sectionId ? secMap.get(res.sectionId) : undefined;
     items.push({
       id: `act-${row.id}`,
       kind: "activity",
       title: res.title,
-      typeLabel: res.type,
-      question: null,
+      typeLabel: sec?.name ?? "Resource",
+      sectionName: sec?.name ?? "Resource",
+      sectionIcon: sec?.icon ?? "leaf",
+      question: row.question_snapshot ?? null,
       content: row.content,
       dateKey,
       timestamp: row.completed_at,
@@ -153,7 +177,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
     authenticated: true,
     setupCompleted: profileRes.setupCompleted,
     isAdmin: false,
-    language: profileRes.profile.language,
+    language: lang,
     items,
   };
 }

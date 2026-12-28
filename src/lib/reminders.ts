@@ -1,12 +1,12 @@
 import { Resend } from "resend";
 import { getTodayIST } from "@/lib/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { ResourceType } from "@/types/nirman";
 
 export interface PendingReminderItem {
   title: string;
-  type: ResourceType | "custom";
+  sectionLabel: string;
   link: string | null;
+  instructions?: string | null;
   phase: "preworkshop" | "plan";
 }
 
@@ -41,22 +41,30 @@ function sleep(ms: number): Promise<void> {
 
 type ResourceRow = {
   id: string;
-  type: ResourceType;
+  sectionId: string | null;
   title: string;
   link: string | null;
+  instructions: string | null;
 };
 
 function unwrapResource(rel: unknown): ResourceRow | null {
   if (!rel) return null;
   const obj = Array.isArray(rel) ? rel[0] : rel;
   if (!obj || typeof obj !== "object") return null;
-  const r = obj as Partial<ResourceRow>;
-  if (!r.id || !r.type || !r.title) return null;
+  const r = obj as {
+    id?: string;
+    section_id?: string | null;
+    title?: string;
+    link?: string | null;
+    instructions?: string | null;
+  };
+  if (!r.id || !r.title) return null;
   return {
     id: r.id,
-    type: r.type,
+    sectionId: r.section_id ?? null,
     title: r.title,
     link: r.link ?? null,
+    instructions: r.instructions ?? null,
   };
 }
 
@@ -129,11 +137,16 @@ function buildReminderHtml(params: {
             (item) => `
           <li style="margin-bottom:10px;padding:12px 14px;background:#FFFDF8;border:1px solid #E2D6C3;border-radius:12px;">
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#E8892B;">
-              ${item.type === "custom" ? "My activity" : escapeHtml(item.type)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
+              ${escapeHtml(item.sectionLabel)} &bull; ${item.phase === "preworkshop" ? "Pre-workshop" : "12-Month Plan"}
             </div>
             <div style="margin-top:4px;font-size:15px;font-weight:700;color:#6B4A32;">
               ${escapeHtml(item.title)}
             </div>
+            ${
+              item.instructions
+                ? `<div style="margin-top:4px;font-size:12px;color:#6F5B49;">${escapeHtml(item.instructions)}</div>`
+                : ""
+            }
             ${
               item.link
                 ? `<div style="margin-top:6px;"><a href="${escapeHtml(item.link)}" style="font-size:12px;color:#3F6B35;font-weight:600;">Open resource &rarr;</a></div>`
@@ -208,9 +221,8 @@ function buildReminderText(params: {
   if (params.items.length > 0) {
     parts.push(`Your pending NIRMAN activities for today (${params.todayIST} IST):`);
     params.items.forEach((item, i) => {
-      const label = item.type === "custom" ? "MY ACTIVITY" : item.type.toUpperCase();
       parts.push(
-        `${i + 1}. [${label}] ${item.title}${item.link ? ` (${item.link})` : ""}`
+        `${i + 1}. [${item.sectionLabel.toUpperCase()}] ${item.title}${item.link ? ` (${item.link})` : ""}`
       );
     });
     parts.push("");
@@ -242,8 +254,8 @@ export async function runDailyReminders(options?: {
   const supabase = createAdminClient();
   const resend = new Resend(resendApiKey);
 
-  // 1. Load profiles, batches, preworkshop_items, plan_items, custom activities, reflections, today's meetings & reminder logs in parallel
-  const [profilesRes, batchesRes, preRes, planRes, customRes, reflRes, meetingsRes, logsRes] =
+  // 1. Load profiles, batches, sections, preworkshop_items, plan_items, custom activities, reflections, today's meetings & reminder logs in parallel
+  const [profilesRes, batchesRes, sectionsRes, preRes, planRes, customRes, reflRes, meetingsRes, logsRes] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -251,12 +263,13 @@ export async function runDailyReminders(options?: {
         .eq("role", "youth")
         .not("email", "is", null),
       supabase.from("batches").select("id, workshop1_date"),
+      supabase.from("resource_sections").select("id, name_en"),
       supabase
         .from("preworkshop_items")
-        .select("id, batch_id, resource_id, due_date, resources(id, type, title, link)"),
+        .select("id, batch_id, resource_id, due_date, resources(id, section_id, title, link, instructions)"),
       supabase
         .from("plan_items")
-        .select("id, user_id, resource_id, planned_date, resources(id, type, title, link)")
+        .select("id, user_id, resource_id, planned_date, resources(id, section_id, title, link, instructions)")
         .eq("planned_date", todayIST),
       supabase
         .from("custom_plan_activities")
@@ -282,6 +295,11 @@ export async function runDailyReminders(options?: {
   if (reflRes.error) throw reflRes.error;
   if (meetingsRes.error) throw meetingsRes.error;
   if (logsRes.error) throw logsRes.error;
+
+  const sectionNameById = new Map<string, string>();
+  for (const s of sectionsRes.data ?? []) {
+    sectionNameById.set(s.id, s.name_en);
+  }
 
   const batchW1Map = new Map<string, string>();
   for (const b of batchesRes.data ?? []) {
@@ -379,8 +397,9 @@ export async function runDailyReminders(options?: {
         seenResourceIds.add(resource.id);
         pendingItems.push({
           title: resource.title,
-          type: resource.type,
+          sectionLabel: (resource.sectionId && sectionNameById.get(resource.sectionId)) || "Resource",
           link: resource.link,
+          instructions: resource.instructions,
           phase: "preworkshop",
         });
       }
@@ -395,8 +414,9 @@ export async function runDailyReminders(options?: {
         seenResourceIds.add(resource.id);
         pendingItems.push({
           title: resource.title,
-          type: resource.type,
+          sectionLabel: (resource.sectionId && sectionNameById.get(resource.sectionId)) || "Resource",
           link: resource.link,
+          instructions: resource.instructions,
           phase: "plan",
         });
       }
@@ -405,7 +425,7 @@ export async function runDailyReminders(options?: {
       for (const c of customForUser) {
         pendingItems.push({
           title: c.title,
-          type: "custom",
+          sectionLabel: "My activity",
           link: null,
           phase: "plan",
         });
@@ -449,7 +469,7 @@ export async function runDailyReminders(options?: {
       ? [
           {
             title: "Sample Reminder: Nirman Booklet",
-            type: "book",
+            sectionLabel: "Book",
             link: null,
             phase: "preworkshop",
           },

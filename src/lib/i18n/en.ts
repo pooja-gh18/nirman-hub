@@ -225,6 +225,9 @@ const en = {
     actionPlanMonthTitle: "Action plan: {month} {year}",
     emptyMonth: "No activities planned for this month",
     todayBtn: "Today",
+    instructionsLabel: "Instructions",
+    writeAnswerLabel: "Write your answer to complete",
+    answerPlaceholder: "Type your answer here...",
   },
   journey: {
     pageTitle: "Your Journey",

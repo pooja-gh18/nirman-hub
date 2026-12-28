@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminYouthReflection, ResourceType } from "@/types/nirman";
+import type {
+  AdminYouthReflection,
+  ResourceContentType,
+} from "@/types/nirman";
 
 export interface AdminActionResult {
   ok: boolean;
@@ -213,7 +216,8 @@ export async function getYouthReflectionsForAdminAction(
       reflection_id: string;
       kind: string;
       resource_title: string;
-      resource_type: string;
+      section_name?: string;
+      content_type?: string;
       question: string | null;
       content: string;
       completed_at: string;
@@ -227,12 +231,9 @@ export async function getYouthReflectionsForAdminAction(
         ? "custom"
         : "activity",
     resourceTitle: r.resource_title,
-    resourceType:
-      r.resource_type === "meeting"
-        ? "meeting"
-        : r.resource_type === "custom"
-        ? "custom"
-        : (r.resource_type as ResourceType),
+    resourceType: r.section_name ?? "Resource",
+    sectionName: r.section_name ?? "Resource",
+    contentType: (r.content_type as ResourceContentType | undefined) ?? "link",
     question: r.question ?? null,
     content: r.content,
     completedAt: r.completed_at,

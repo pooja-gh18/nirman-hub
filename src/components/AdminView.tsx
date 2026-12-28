@@ -14,19 +14,16 @@ import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
 import { NirmanLoader } from "@/components/NirmanLoader";
 import {
-  ArticleIcon,
   AwardIcon,
-  BookIcon,
   CalendarIcon,
   CloseIcon,
   LockIcon,
-  MovieIcon,
   PhoneIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
-  VideoIcon,
 } from "@/components/Icons";
+import { ResourceSectionIcon } from "@/components/ResourceSectionIcon";
 import { formatLongDate } from "@/lib/dates";
 import type {
   AdminBatchSummary,
@@ -37,10 +34,11 @@ import type {
   AdminYouthReflection,
   BatchPhotoItem,
   ResourceItem,
-  ResourceType,
+  ResourceSection,
 } from "@/types/nirman";
 
 interface AdminViewProps {
+  sections: ResourceSection[];
   batches: AdminBatchSummary[];
   selectedBatchId: string | null;
   preworkshopItems: AdminPreworkshopItem[];
@@ -53,21 +51,6 @@ interface AdminViewProps {
   resources: ResourceItem[];
 }
 
-const TYPE_FILTERS: { key: "all" | ResourceType; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "book", label: "Books" },
-  { key: "movie", label: "Movies" },
-  { key: "article", label: "Articles" },
-  { key: "video", label: "Videos" },
-];
-
-function ResourceIcon({ type }: { type: ResourceType }) {
-  if (type === "book") return <BookIcon className="h-4 w-4" />;
-  if (type === "movie") return <MovieIcon className="h-4 w-4" />;
-  if (type === "video") return <VideoIcon className="h-4 w-4" />;
-  return <ArticleIcon className="h-4 w-4" />;
-}
-
 function escapeCsvCell(value: string | number | boolean): string {
   const str = String(value ?? "");
   if (/[",\n\r]/.test(str)) {
@@ -77,6 +60,7 @@ function escapeCsvCell(value: string | number | boolean): string {
 }
 
 export function AdminView({
+  sections,
   batches,
   selectedBatchId,
   preworkshopItems,
@@ -101,7 +85,7 @@ export function AdminView({
 
   // Pre-workshop resource picker modal
   const [showResourcePicker, setShowResourcePicker] = useState(false);
-  const [typeFilter, setTypeFilter] = useState<"all" | ResourceType>("all");
+  const [sectionFilter, setSectionFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedResource, setSelectedResource] = useState<ResourceItem | null>(null);
   const [dueDate, setDueDate] = useState("");
@@ -141,14 +125,19 @@ export function AdminView({
     [preworkshopItems]
   );
 
+  const activeSections = useMemo(
+    () => sections.filter((s) => s.isActive),
+    [sections]
+  );
+
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return resources.filter((r) => {
-      if (typeFilter !== "all" && r.type !== typeFilter) return false;
+      if (sectionFilter !== "all" && r.sectionId !== sectionFilter) return false;
       if (q && !r.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [resources, typeFilter, searchQuery]);
+  }, [resources, sectionFilter, searchQuery]);
 
   function handleSelectBatch(batchId: string) {
     setFeedback(null);
@@ -258,10 +247,7 @@ export function AdminView({
       "Planned Items",
       "Completed Items",
       "Points",
-      "Books",
-      "Movies",
-      "Articles",
-      "Videos",
+      ...sections.map((s) => s.nameEn),
       "My Activities",
       "Letter Written",
     ];
@@ -275,10 +261,7 @@ export function AdminView({
       y.plannedCount,
       y.completedCount,
       y.points,
-      y.booksCount,
-      y.moviesCount,
-      y.articlesCount,
-      y.videosCount,
+      ...sections.map((s) => y.sectionCounts?.[s.id] ?? 0),
       y.customCount ?? 0,
       y.hasWrittenLetter ? "Yes" : "No",
     ]);
@@ -416,11 +399,11 @@ export function AdminView({
                   className="rounded-2xl bg-cream border border-line p-3 flex items-center gap-3"
                 >
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
-                    <ResourceIcon type={item.type} />
+                    <ResourceSectionIcon icon={item.sectionIcon} className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-mud-soft">
-                      {item.type}
+                      {item.sectionName ?? "Resource"}
                     </p>
                     <p className="text-sm font-semibold text-mud truncate">
                       {item.title}
@@ -469,32 +452,31 @@ export function AdminView({
             </button>
           </div>
 
-          {/* Batch aggregate counts */}
-          <div className="grid grid-cols-4 gap-2 text-center">
+          {/* Batch aggregate counts (dynamic sections) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-center">
             <div className="rounded-2xl bg-cream border border-line/80 p-2.5">
               <p className="text-base font-bold text-mud">
                 {activeBatch.totalPoints}
               </p>
               <p className="text-[10px] font-medium text-ink-muted">Points</p>
             </div>
-            <div className="rounded-2xl bg-cream border border-line/80 p-2.5">
-              <p className="text-base font-bold text-mud">
-                {activeBatch.booksCount}
-              </p>
-              <p className="text-[10px] font-medium text-ink-muted">Books</p>
-            </div>
-            <div className="rounded-2xl bg-cream border border-line/80 p-2.5">
-              <p className="text-base font-bold text-mud">
-                {activeBatch.moviesCount}
-              </p>
-              <p className="text-[10px] font-medium text-ink-muted">Movies</p>
-            </div>
-            <div className="rounded-2xl bg-cream border border-line/80 p-2.5">
-              <p className="text-base font-bold text-mud">
-                {activeBatch.articlesCount + activeBatch.videosCount}
-              </p>
-              <p className="text-[10px] font-medium text-ink-muted">Art / Vid</p>
-            </div>
+            {sections
+              .filter(
+                (s) => s.isActive || (activeBatch.sectionCounts?.[s.id] ?? 0) > 0
+              )
+              .map((sec) => (
+                <div
+                  key={sec.id}
+                  className="rounded-2xl bg-cream border border-line/80 p-2.5"
+                >
+                  <p className="text-base font-bold text-mud">
+                    {activeBatch.sectionCounts?.[sec.id] ?? 0}
+                  </p>
+                  <p className="text-[10px] font-medium text-ink-muted truncate">
+                    {sec.nameEn}
+                  </p>
+                </div>
+              ))}
           </div>
 
           {/* Individual Youth List */}
@@ -543,9 +525,14 @@ export function AdminView({
                   </div>
 
                   <div className="text-[10.5px] text-ink-muted">
-                    Books: {y.booksCount} • Movies: {y.moviesCount} • Articles:{" "}
-                    {y.articlesCount} • Videos: {y.videosCount} • My activities:{" "}
-                    {y.customCount ?? 0}
+                    {sections
+                      .filter(
+                        (s) => s.isActive || (y.sectionCounts?.[s.id] ?? 0) > 0
+                      )
+                      .map((s) => `${s.nameEn}: ${y.sectionCounts?.[s.id] ?? 0}`)
+                      .join(" • ")}
+                    {sections.length > 0 ? " • " : ""}
+                    My activities: {y.customCount ?? 0}
                   </div>
 
                   <button
@@ -793,7 +780,7 @@ export function AdminView({
               <div className="pt-4 space-y-4">
                 <div className="rounded-2xl bg-cream border border-line p-3.5">
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
-                    {selectedResource.type}
+                    {selectedResource.sectionName ?? "Resource"}
                   </span>
                   <p className="mt-0.5 font-serif text-base font-bold text-mud">
                     {selectedResource.title}
@@ -848,20 +835,31 @@ export function AdminView({
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                  {TYPE_FILTERS.map((f) => {
-                    const active = typeFilter === f.key;
+                  <button
+                    type="button"
+                    onClick={() => setSectionFilter("all")}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                      sectionFilter === "all"
+                        ? "bg-leaf text-cream border-leaf"
+                        : "bg-cream text-mud border-line hover:border-leaf-light"
+                    }`}
+                  >
+                    All
+                  </button>
+                  {activeSections.map((sec) => {
+                    const active = sectionFilter === sec.id;
                     return (
                       <button
-                        key={f.key}
+                        key={sec.id}
                         type="button"
-                        onClick={() => setTypeFilter(f.key)}
+                        onClick={() => setSectionFilter(sec.id)}
                         className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
                           active
                             ? "bg-leaf text-cream border-leaf"
                             : "bg-cream text-mud border-line hover:border-leaf-light"
                         }`}
                       >
-                        {f.label}
+                        {sec.nameEn}
                       </button>
                     );
                   })}
@@ -883,11 +881,14 @@ export function AdminView({
                         }`}
                       >
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-leaf-pale text-leaf-dark">
-                          <ResourceIcon type={resource.type} />
+                          <ResourceSectionIcon
+                            icon={resource.sectionIcon}
+                            className="h-4 w-4"
+                          />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-[10px] font-bold uppercase tracking-wider text-mud-soft">
-                            {resource.type}
+                            {resource.sectionName ?? "Resource"}
                           </p>
                           <p className="text-sm font-semibold text-mud truncate">
                             {resource.title}

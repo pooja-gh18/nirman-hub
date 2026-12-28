@@ -4,24 +4,25 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { saveMonthPlanBatchAction } from "@/app/actions/journey";
 import {
-  ArticleIcon,
-  BookIcon,
   CheckIcon,
   ChevronLeftIcon,
   CloseIcon,
-  MovieIcon,
   SearchIcon,
   TrashIcon,
-  VideoIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
+import {
+  ResourceSectionIcon,
+  getLocalizedSectionName,
+} from "@/components/ResourceSectionIcon";
 import { getPlanMonthRange, type PlanMonthRange } from "@/lib/dates";
 import { fmt } from "@/lib/i18n";
-import type { ActivityItem, ResourceItem, ResourceType } from "@/types/nirman";
+import type { ActivityItem, ResourceItem, ResourceSection } from "@/types/nirman";
 
 interface PlanMonthPickerModalProps {
   activities: ActivityItem[];
   resources: ResourceItem[];
+  sections: ResourceSection[];
   workshop1Date: string | null;
   onClose: () => void;
 }
@@ -30,21 +31,6 @@ interface CustomDraftRow {
   clientKey: string;
   title: string;
   details: string;
-}
-
-const FILTER_KEYS: ("all" | ResourceType)[] = [
-  "all",
-  "book",
-  "movie",
-  "article",
-  "video",
-];
-
-function ResourceIcon({ type }: { type: ResourceType }) {
-  if (type === "book") return <BookIcon className="h-4 w-4" />;
-  if (type === "movie") return <MovieIcon className="h-4 w-4" />;
-  if (type === "video") return <VideoIcon className="h-4 w-4" />;
-  return <ArticleIcon className="h-4 w-4" />;
 }
 
 function makeDraftRow(): CustomDraftRow {
@@ -61,15 +47,21 @@ function makeDraftRow(): CustomDraftRow {
 export function PlanMonthPickerModal({
   activities,
   resources,
+  sections,
   workshop1Date,
   onClose,
 }: PlanMonthPickerModalProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [isPending, startTransition] = useTransition();
 
+  const activeSections = useMemo(
+    () => sections.filter((s) => s.isActive),
+    [sections]
+  );
+
   const [selectedMonthNum, setSelectedMonthNum] = useState<number | null>(null);
-  const [typeFilter, setTypeFilter] = useState<"all" | ResourceType>("all");
+  const [sectionFilter, setSectionFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedResourceIds, setSelectedResourceIds] = useState<string[]>([]);
   const [customRows, setCustomRows] = useState<CustomDraftRow[]>([]);
@@ -113,7 +105,7 @@ export function PlanMonthPickerModal({
     setSelectedMonthNum(range.monthNumber);
     setSelectedResourceIds([]);
     setCustomRows([makeDraftRow()]);
-    setTypeFilter("all");
+    setSectionFilter("all");
     setSearchQuery("");
     setError(null);
   }
@@ -143,11 +135,11 @@ export function PlanMonthPickerModal({
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return resources.filter((r) => {
-      if (typeFilter !== "all" && r.type !== typeFilter) return false;
+      if (sectionFilter !== "all" && r.sectionId !== sectionFilter) return false;
       if (q && !r.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [resources, typeFilter, searchQuery]);
+  }, [resources, sectionFilter, searchQuery]);
 
   const nonEmptyCustomRows = customRows.filter(
     (r) => r.title.trim().length > 0 || r.details.trim().length > 0
@@ -321,26 +313,34 @@ export function PlanMonthPickerModal({
                   />
                 </div>
 
-                {/* Type filters */}
+                {/* Dynamic Section filters */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                  {FILTER_KEYS.map((key) => {
-                    const active = typeFilter === key;
-                    const label =
-                      key === "all"
-                        ? t.common.resourceTypesPlural.all
-                        : t.common.resourceTypes[key];
+                  <button
+                    type="button"
+                    onClick={() => setSectionFilter("all")}
+                    className={`tap-scale rounded-full px-3 py-1 text-[11px] font-bold border whitespace-nowrap cursor-pointer ${
+                      sectionFilter === "all"
+                        ? "bg-leaf text-cream border-leaf"
+                        : "bg-cream text-mud border-line hover:border-leaf-light"
+                    }`}
+                  >
+                    {t.common.resourceTypesPlural.all}
+                  </button>
+                  {activeSections.map((sec) => {
+                    const active = sectionFilter === sec.id;
                     return (
                       <button
-                        key={key}
+                        key={sec.id}
                         type="button"
-                        onClick={() => setTypeFilter(key)}
-                        className={`tap-scale rounded-full px-3 py-1 text-[11px] font-bold border whitespace-nowrap cursor-pointer ${
+                        onClick={() => setSectionFilter(sec.id)}
+                        className={`tap-scale inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold border whitespace-nowrap cursor-pointer ${
                           active
                             ? "bg-leaf text-cream border-leaf"
                             : "bg-cream text-mud border-line hover:border-leaf-light"
                         }`}
                       >
-                        {label}
+                        <ResourceSectionIcon icon={sec.icon} className="h-3 w-3" />
+                        {getLocalizedSectionName(sec, language)}
                       </button>
                     );
                   })}
@@ -356,6 +356,10 @@ export function PlanMonthPickerModal({
                     filteredResources.slice(0, 80).map((res) => {
                       const isPicked = selectedResourceIds.includes(res.id);
                       const alreadyPlanned = alreadyPlannedResourceIds.has(res.id);
+                      const secObj = sections.find((s) => s.id === res.sectionId);
+                      const secLabel = secObj
+                        ? getLocalizedSectionName(secObj, language)
+                        : res.sectionName ?? "Resource";
                       return (
                         <button
                           key={res.id}
@@ -378,7 +382,10 @@ export function PlanMonthPickerModal({
                               {isPicked ? (
                                 <CheckIcon className="h-4 w-4" />
                               ) : (
-                                <ResourceIcon type={res.type} />
+                                <ResourceSectionIcon
+                                  icon={res.sectionIcon}
+                                  className="h-4 w-4"
+                                />
                               )}
                             </span>
                             <div className="min-w-0">
@@ -386,7 +393,7 @@ export function PlanMonthPickerModal({
                                 {res.title}
                               </p>
                               <p className="text-[10.5px] text-ink-muted">
-                                {t.common.resourceTypes[res.type]}
+                                {secLabel}
                                 {alreadyPlanned ? ` • ${t.calendar.addedLabel}` : ""}
                               </p>
                             </div>

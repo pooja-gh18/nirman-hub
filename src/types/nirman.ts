@@ -1,5 +1,41 @@
 export type ResourceType = "book" | "movie" | "article" | "video";
 
+export type SectionIconKey =
+  | "book"
+  | "movie"
+  | "article"
+  | "video"
+  | "question"
+  | "action"
+  | "compass"
+  | "heart"
+  | "leaf"
+  | "lightbulb"
+  | "users"
+  | "sparkles";
+
+export type ResourceContentType = "action" | "question" | "link";
+
+export interface ResourceSection {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameHi: string | null;
+  nameMr: string | null;
+  icon: SectionIconKey;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface SectionCountStat {
+  sectionId: string;
+  nameEn: string;
+  nameHi: string | null;
+  nameMr: string | null;
+  icon: SectionIconKey;
+  count: number;
+}
+
 export type LanguageCode = "en" | "hi" | "mr";
 
 export type ActivityStatus = "completed" | "pending";
@@ -31,6 +67,13 @@ export interface YouthProfile {
 export interface ResourceItem {
   id: string;
   type: ResourceType;
+  sectionId?: string;
+  sectionName?: string;
+  sectionIcon?: SectionIconKey;
+  contentType?: ResourceContentType;
+  instructions?: string | null;
+  isArchived?: boolean;
+  isUsed?: boolean;
   title: string;
   link: string | null;
 }
@@ -39,6 +82,11 @@ export interface ActivityItem {
   id: string;
   resourceId: string;
   type: ResourceType;
+  sectionId?: string;
+  sectionName?: string;
+  sectionIcon?: SectionIconKey;
+  contentType?: ResourceContentType;
+  instructions?: string | null;
   title: string;
   link: string | null;
   phase: "preworkshop" | "plan";
@@ -55,6 +103,7 @@ export interface ActivityItem {
     id: string;
     submittedAt: string; // YYYY-MM-DD
     note: string;
+    questionSnapshot?: string | null;
   };
 }
 
@@ -62,6 +111,8 @@ export interface JourneyReflectionEntry {
   id: string;
   title: string;
   type: ResourceType;
+  sectionName?: string;
+  questionSnapshot?: string | null;
   note: string;
   submittedAt: string;
   points: number;
@@ -117,6 +168,7 @@ export interface HomeStats {
   totalCompleted: number;
   totalPlanned: number;
   pendingPreworkshopCount: number;
+  sectionCounts?: SectionCountStat[];
 }
 
 export interface AdminBatchSummary {
@@ -132,6 +184,7 @@ export interface AdminBatchSummary {
   articlesCount: number;
   videosCount: number;
   customCount?: number;
+  sectionCounts?: Record<string, number>;
 }
 
 export interface AdminPreworkshopItem {
@@ -139,6 +192,10 @@ export interface AdminPreworkshopItem {
   batchId: string;
   resourceId: string;
   type: ResourceType;
+  sectionId?: string;
+  sectionName?: string;
+  sectionIcon?: SectionIconKey;
+  contentType?: ResourceContentType;
   title: string;
   link: string | null;
   dueDate: string | null;
@@ -160,6 +217,7 @@ export interface AdminYouthProgress {
   articlesCount: number;
   videosCount: number;
   customCount?: number;
+  sectionCounts?: Record<string, number>;
   hasWrittenLetter: boolean;
 }
 
@@ -222,7 +280,9 @@ export interface AdminYouthReflection {
   reflectionId: string;
   kind: "activity" | "meeting" | "custom";
   resourceTitle: string;
-  resourceType: ResourceType | "meeting" | "custom";
+  resourceType: ResourceType | "meeting" | "custom" | string;
+  sectionName?: string;
+  contentType?: ResourceContentType;
   question: string | null;
   content: string;
   completedAt: string;
@@ -232,7 +292,9 @@ export interface MyReflectionItem {
   id: string;
   kind: "activity" | "meeting" | "custom";
   title: string;
-  typeLabel: ResourceType | "meeting" | "custom";
+  typeLabel: ResourceType | "meeting" | "custom" | string;
+  sectionName?: string;
+  sectionIcon?: SectionIconKey;
   question: string | null;
   content: string;
   dateKey: string; // YYYY-MM-DD IST

@@ -227,6 +227,9 @@ const hi: Translations = {
     actionPlanMonthTitle: "कार्य योजना: {month} {year}",
     emptyMonth: "इस महीने के लिए कोई गतिविधि तय नहीं है",
     todayBtn: "आज",
+    instructionsLabel: "निर्देश",
+    writeAnswerLabel: "पूर्ण करने के लिए अपना उत्तर लिखें",
+    answerPlaceholder: "अपना उत्तर यहाँ लिखें...",
   },
   journey: {
     pageTitle: "आपकी यात्रा",
