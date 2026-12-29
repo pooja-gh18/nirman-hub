@@ -19,19 +19,20 @@ export function NirmanLogo({
       <div
         className={`inline-flex items-center justify-center ${
           variant === "pill"
-            ? "rounded-full bg-cream/90 backdrop-blur-sm px-2.5 py-1 shadow-sm"
+            ? "rounded-2xl bg-[#F7F2E8] px-2 py-1 shadow-sm"
             : ""
         }`}
       >
         <Image
           src="/logo.png"
           alt="NIRMAN logo"
-          width={isLarge ? 220 : 110}
-          height={isLarge ? 80 : 32}
+          width={isLarge ? 240 : 83}
+          height={isLarge ? 185 : 64}
+          unoptimized
           className={
             isLarge
-              ? "w-[220px] h-auto object-contain"
-              : "h-7 w-auto object-contain"
+              ? "w-[240px] h-auto object-contain"
+              : "h-16 w-auto object-contain"
           }
           priority
         />

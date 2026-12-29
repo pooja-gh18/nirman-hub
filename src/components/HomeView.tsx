@@ -72,12 +72,12 @@ export function HomeView({
           />
         ) : (
           <Image
-            src="/campus.jpg"
+            src="/home-banner.jpeg"
             alt={t.common.brand}
             fill
             priority
             sizes="100vw"
-            className="object-cover"
+            className="object-cover object-[50%_52%]"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />

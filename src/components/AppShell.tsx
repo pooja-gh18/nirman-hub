@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -11,7 +12,6 @@ import {
   JourneyIcon,
   PhotosIcon,
   SettingsIcon,
-  SparkLeafIcon,
 } from "@/components/Icons";
 import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import type { LanguageCode } from "@/types/nirman";
@@ -94,8 +94,15 @@ function AppShellInner({
         className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh bg-card border-r border-line px-4 py-6 z-40"
       >
         <Link href="/" className="flex items-center gap-2.5 px-2 mb-8">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-leaf text-cream shadow-xs">
-            <SparkLeafIcon className="h-5 w-5" />
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white border border-line/80 shadow-xs overflow-hidden p-0.5">
+            <Image
+              src="/plant-logo.png"
+              alt={t.common.brand}
+              width={40}
+              height={40}
+              className="h-full w-full object-contain"
+              priority
+            />
           </span>
           <div className="min-w-0">
             <p className="font-serif text-lg font-bold text-mud leading-tight truncate">
@@ -147,8 +154,15 @@ function AppShellInner({
                   <ChevronLeftIcon className="h-5 w-5" />
                 </Link>
               ) : (
-                <span className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-leaf text-cream">
-                  <SparkLeafIcon className="h-4.5 w-4.5" />
+                <span className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white border border-line/80 overflow-hidden p-0.5">
+                  <Image
+                    src="/plant-logo.png"
+                    alt={t.common.brand}
+                    width={32}
+                    height={32}
+                    className="h-full w-full object-contain"
+                    priority
+                  />
                 </span>
               )}
               <div className="min-w-0">

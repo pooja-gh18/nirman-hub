@@ -1,7 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/actions/auth";
-import { LogoutIcon, SparkLeafIcon } from "@/components/Icons";
+import { LogoutIcon } from "@/components/Icons";
 
 interface AdminShellProps {
   children: ReactNode;
@@ -14,8 +15,15 @@ export function AdminShell({ children, activeTab = "batches" }: AdminShellProps)
       <div className="nirman-surface relative w-full max-w-[430px] md:max-w-none min-h-dvh flex flex-col shadow-[0_0_40px_rgba(107,74,50,0.14)] md:shadow-none">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-4 md:px-6 lg:px-8 py-3 bg-cream/92 backdrop-blur-md border-b border-line/80">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex h-8 w-8 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl bg-leaf text-cream">
-              <SparkLeafIcon className="h-4.5 w-4.5 lg:h-5 lg:w-5" />
+            <span className="inline-flex h-8 w-8 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-line/80 overflow-hidden p-0.5">
+              <Image
+                src="/plant-logo.png"
+                alt="NIRMAN"
+                width={36}
+                height={36}
+                className="h-full w-full object-contain"
+                priority
+              />
             </span>
             <div className="min-w-0">
               <h1 className="font-serif text-[17px] lg:text-xl font-bold leading-tight text-mud truncate">

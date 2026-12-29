@@ -72,22 +72,13 @@ export function LoginView({
       {/* Left half campus photo on laptop */}
       <div className="hidden lg:block relative min-h-dvh w-full overflow-hidden bg-mud">
         <Image
-          src="/campus.jpg"
+          src="/login-bg.jpeg"
           alt={t.common.brand}
           fill
           priority
           sizes="50vw"
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/65 via-mud-dark/15 to-transparent" />
-        <div className="absolute bottom-10 left-10 right-10 text-cream max-w-md">
-          <p className="font-serif text-3xl font-bold leading-tight">
-            {t.common.brand}
-          </p>
-          <p className="mt-2 text-sm text-cream/90 leading-relaxed">
-            {t.login.footerTagline}
-          </p>
-        </div>
       </div>
 
       {/* Right half (full centered mobile frame on < lg) */}

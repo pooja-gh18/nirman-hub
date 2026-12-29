@@ -1,4 +1,6 @@
-import { useId } from "react";
+"use client";
+
+import { useId, useState } from "react";
 import { SparkLeafIcon } from "@/components/Icons";
 
 interface DesertRoseAvatarProps {
@@ -19,7 +21,9 @@ export function DesertRoseAvatar({
   showLeafBadge = true,
 }: DesertRoseAvatarProps) {
   const gradId = useId();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const isLarge = size === "lg";
+  const showImage = Boolean(avatarUrl && avatarUrl !== failedUrl);
 
   const outerClass = isLarge ? "h-24 w-24" : "h-16 w-16";
   const innerClass = isLarge ? "h-16 w-16" : "h-11 w-11";
@@ -65,12 +69,13 @@ export function DesertRoseAvatar({
       <div
         className={`relative z-10 ${innerClass} rounded-full bg-cream border-2 border-card overflow-hidden flex items-center justify-center shadow-xs`}
       >
-        {avatarUrl ? (
+        {showImage && avatarUrl ? (
           /* Signed private Storage URLs & Google avatars both work cleanly with <img> */
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={avatarUrl}
             alt={alt}
+            onError={() => setFailedUrl(avatarUrl)}
             className="h-full w-full object-cover"
           />
         ) : (
