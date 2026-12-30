@@ -1,14 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { SparkLeafIcon } from "@/components/Icons";
 
 interface DesertRoseAvatarProps {
   avatarUrl?: string | null;
   initials: string;
   alt: string;
   size?: "md" | "lg";
-  showLeafBadge?: boolean;
 }
 
 const PETAL_COUNT = 12;
@@ -18,7 +16,6 @@ export function DesertRoseAvatar({
   initials,
   alt,
   size = "lg",
-  showLeafBadge = true,
 }: DesertRoseAvatarProps) {
   const gradId = useId();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -86,15 +83,6 @@ export function DesertRoseAvatar({
           </span>
         )}
       </div>
-
-      {showLeafBadge && (
-        <span
-          className="absolute bottom-1 right-1 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full bg-leaf text-cream border-2 border-card shadow-xs"
-          aria-hidden="true"
-        >
-          <SparkLeafIcon className="h-3 w-3" />
-        </span>
-      )}
     </div>
   );
 }

@@ -116,7 +116,8 @@ const mr: Translations = {
     upNext: "पुढे काय आहे",
     reflectionToComplete: "पूर्ण करण्यासाठी चिंतन लिहा",
     myReflections: "माझी चिंतने",
-    addYourPurpose: "तुमचा उद्देश जोडा",
+    myPurpose: "माझा उद्देश",
+    addYourPurpose: "+ तुमचा उद्देश जोडा",
   },
   calendar: {
     pageTitle: "कॅलेंडर",

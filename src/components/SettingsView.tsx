@@ -293,7 +293,6 @@ export function SettingsView({
             initials={profile.avatarInitials}
             alt={profile.name}
             size="md"
-            showLeafBadge={false}
           />
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-base font-bold text-mud truncate">

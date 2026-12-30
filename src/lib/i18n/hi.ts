@@ -116,7 +116,8 @@ const hi: Translations = {
     upNext: "आगे क्या है",
     reflectionToComplete: "पूर्ण करने के लिए चिंतन लिखें",
     myReflections: "मेरे चिंतन",
-    addYourPurpose: "अपना उद्देश्य जोड़ें",
+    myPurpose: "मेरा उद्देश्य",
+    addYourPurpose: "+ अपना उद्देश्य जोड़ें",
   },
   calendar: {
     pageTitle: "कैलेंडर",

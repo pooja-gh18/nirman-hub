@@ -103,7 +103,7 @@ export function HomeView({
       <div className="w-full px-4 md:px-6 lg:px-8 -mt-12 lg:-mt-14 relative z-10 space-y-4 lg:space-y-6 pb-4">
         {/* Overlapping profile identity card */}
         <div className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.08)] p-4 lg:p-5 flex flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-4 min-w-0 flex-1">
             <DesertRoseAvatar
               avatarUrl={avatarUrl}
               initials={profile.avatarInitials}
@@ -111,27 +111,38 @@ export function HomeView({
               size="lg"
             />
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <h1 className="font-serif text-[21px] lg:text-2xl font-bold text-mud leading-snug truncate">
                 {profile.name}
               </h1>
-              {profile.purpose ? (
-                <p className="text-xs lg:text-sm italic text-ink-muted leading-snug mt-0.5 line-clamp-2">
-                  {profile.purpose}
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <p className="text-xs lg:text-sm font-medium text-leaf">
+                  {t.common.youthSubtitle}
                 </p>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-semibold text-leaf-dark">
+                  <span className="h-1.5 w-1.5 rounded-full bg-leaf shrink-0" />
+                  {profile.batchName}
+                </span>
+              </div>
+
+              {profile.purpose ? (
+                <div className="mt-1 inline-block max-w-full rounded-xl bg-leaf-pale/65 border border-leaf-light/60 px-3 py-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-leaf-dark leading-none">
+                    {t.home.myPurpose}
+                  </p>
+                  <p className="mt-1 text-xs lg:text-sm font-normal text-ink leading-snug break-words">
+                    {profile.purpose}
+                  </p>
+                </div>
               ) : (
                 <Link
                   href="/settings"
-                  className="inline-block text-xs font-medium text-leaf hover:underline mt-0.5"
+                  className="inline-block text-xs font-semibold text-leaf hover:underline pt-0.5"
                 >
                   {t.home.addYourPurpose}
                 </Link>
               )}
-              <p className="text-xs font-medium text-leaf/85 mt-0.5">{t.common.youthSubtitle}</p>
-              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-semibold text-leaf-dark">
-                <span className="h-1.5 w-1.5 rounded-full bg-leaf" />
-                {profile.batchName}
-              </div>
             </div>
           </div>
 

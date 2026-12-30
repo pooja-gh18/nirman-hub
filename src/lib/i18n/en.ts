@@ -114,7 +114,8 @@ const en = {
     upNext: "Up Next",
     reflectionToComplete: "Write a reflection to complete",
     myReflections: "My Reflections",
-    addYourPurpose: "Add your purpose",
+    myPurpose: "My purpose",
+    addYourPurpose: "+ Add your purpose",
   },
   calendar: {
     pageTitle: "Calendar",
