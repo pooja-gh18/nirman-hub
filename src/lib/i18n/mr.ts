@@ -511,6 +511,22 @@ const mr: Translations = {
     emptyActivities: "अजून कोणतेही उपक्रम चिंतन जतन केलेले नाही.",
     emptyMeetings: "अजून कोणतेही बैठक चिंतन जतन केलेले नाही.",
     backHome: "होमवर परत जा",
+    replyFromAdmin: "अॅडमिनचे उत्तर",
+  },
+  notifications: {
+    ariaLabel: "सूचना",
+    title: "सूचना",
+    empty: "अजून कोणतीही सूचना नाही.",
+    announcementLabel: "सूचना",
+    newResourceSingular: "नवीन साहित्य जोडले गेले",
+    newResourcePlural: "{count} नवीन साहित्य जोडले गेले",
+    latestResource: "नवीनतम: {title}",
+    replyFromAdmin: "अॅडमिनचे उत्तर",
+    tapToViewReflection: "चिंतन आणि उत्तर पाहण्यासाठी टॅप करा",
+    loadingPreview: "चिंतन लोड होत आहे...",
+    errorPreview: "हे चिंतन लोड करता आले नाही.",
+    yourReflectionLabel: "तुमचे चिंतन",
+    backToList: "सूचनांकडे परत जा",
   },
 };
 

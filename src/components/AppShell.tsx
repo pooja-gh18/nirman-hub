@@ -23,7 +23,8 @@ export type AppShellPageKey =
   | "community"
   | "settings"
   | "privacy"
-  | "help";
+  | "help"
+  | "notifications";
 
 interface AppShellProps {
   children: ReactNode;
@@ -59,6 +60,7 @@ function AppShellInner({
     if (pageKey === "settings") return t.settings.pageTitle;
     if (pageKey === "privacy") return t.privacy.pageTitle;
     if (pageKey === "help") return t.help.pageTitle;
+    if (pageKey === "notifications") return t.notifications.title;
     return title ?? t.common.brand;
   })();
 
@@ -70,6 +72,7 @@ function AppShellInner({
     if (pageKey === "settings") return t.settings.pageSubtitle;
     if (pageKey === "privacy") return t.privacy.pageSubtitle;
     if (pageKey === "help") return t.help.pageSubtitle;
+    if (pageKey === "notifications") return undefined;
     return subtitle;
   })();
 

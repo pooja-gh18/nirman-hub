@@ -256,20 +256,40 @@ export async function saveResourceItemAction(input: {
       return { ok: false, error: "Could not update resource item." };
     }
   } else {
-    const { error } = await auth.supabase.from("resources").insert({
-      section_id: input.sectionId,
-      content_type: input.contentType,
-      title,
-      link: cleanLink,
-      instructions: cleanInstructions,
-      is_archived: false,
-    });
+    const { data: inserted, error } = await auth.supabase
+      .from("resources")
+      .insert({
+        section_id: input.sectionId,
+        content_type: input.contentType,
+        title,
+        link: cleanLink,
+        instructions: cleanInstructions,
+        is_archived: false,
+      })
+      .select("id")
+      .single();
 
     if (error) {
       if (error.code === "23505") {
         return { ok: false, error: "An item with this title already exists in that section." };
       }
       return { ok: false, error: "Could not create resource item." };
+    }
+
+    // Best-effort notification: DB reads title & skips hidden sections.
+    // If notification fails, keep the saved resource and only log the error.
+    if (inserted?.id) {
+      try {
+        const { error: notifyErr } = await auth.supabase.rpc(
+          "admin_notify_new_resource",
+          { p_resource_id: inserted.id }
+        );
+        if (notifyErr) {
+          console.error("[notifications] new resource notify failed:", notifyErr);
+        }
+      } catch (err) {
+        console.error("[notifications] new resource notify threw:", err);
+      }
     }
   }
 

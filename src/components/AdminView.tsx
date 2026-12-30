@@ -9,6 +9,8 @@ import {
   removePreworkshopItemAction,
   updateBatchAction,
 } from "@/app/actions/admin";
+import { replyToReflectionAction } from "@/app/actions/notifications";
+import { AdminAnnouncementsPanel } from "@/components/AdminAnnouncementsPanel";
 import { AdminMonthlyMeetingsPanel } from "@/components/AdminMonthlyMeetingsPanel";
 import { AdminReportsPanel } from "@/components/AdminReportsPanel";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
@@ -94,11 +96,18 @@ export function AdminView({
   const [youthReflections, setYouthReflections] = useState<AdminYouthReflection[]>([]);
   const [loadingReflections, setLoadingReflections] = useState(false);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replySendingId, setReplySendingId] = useState<string | null>(null);
+  const [replyFeedback, setReplyFeedback] = useState<
+    Record<string, { type: "ok" | "err"; text: string }>
+  >({});
 
   async function openYouthReflections(youth: AdminYouthProgress) {
     setReflectionYouth(youth);
     setYouthReflections([]);
     setReflectionError(null);
+    setReplyDrafts({});
+    setReplyFeedback({});
     setLoadingReflections(true);
     try {
       const res = await getYouthReflectionsForAdminAction(youth.userId);
@@ -111,6 +120,52 @@ export function AdminView({
       setReflectionError("Could not load reflections.");
     } finally {
       setLoadingReflections(false);
+    }
+  }
+
+  async function handleSendReply(refl: AdminYouthReflection) {
+    const key = `${refl.kind}:${refl.reflectionId}`;
+    const text = (replyDrafts[key] ?? "").trim();
+    if (!text || replySendingId) return;
+
+    setReplySendingId(key);
+    setReplyFeedback((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    try {
+      const res = await replyToReflectionAction({
+        reflectionKind: refl.kind,
+        reflectionId: refl.reflectionId,
+        replyText: text,
+      });
+      if (!res.ok || !res.reply) {
+        setReplyFeedback((prev) => ({
+          ...prev,
+          [key]: { type: "err", text: res.error ?? "Could not send reply." },
+        }));
+        return;
+      }
+      setYouthReflections((prev) =>
+        prev.map((item) =>
+          item.kind === refl.kind && item.reflectionId === refl.reflectionId
+            ? { ...item, replies: [...(item.replies ?? []), res.reply!] }
+            : item
+        )
+      );
+      setReplyDrafts((prev) => ({ ...prev, [key]: "" }));
+      setReplyFeedback((prev) => ({
+        ...prev,
+        [key]: { type: "ok", text: "Reply sent and youth notified." },
+      }));
+    } catch {
+      setReplyFeedback((prev) => ({
+        ...prev,
+        [key]: { type: "err", text: "Could not send reply." },
+      }));
+    } finally {
+      setReplySendingId(null);
     }
   }
 
@@ -570,6 +625,12 @@ export function AdminView({
       {/* 5. Reported Community Messages (moderation only) */}
       <AdminReportsPanel reports={reportedMessages} />
 
+      {/* 6. Announcements (one batch or all batches) */}
+      <AdminAnnouncementsPanel
+        batches={batches}
+        defaultBatchId={activeBatch?.batchId ?? null}
+      />
+
       {/* Individual Youth Reflections Modal (read-only; only post-0010 reflections) */}
       {reflectionYouth && (
         <div
@@ -613,32 +674,95 @@ export function AdminView({
                   No visible reflections for this youth yet.
                 </p>
               ) : (
-                youthReflections.map((refl) => (
-                  <div
-                    key={refl.reflectionId}
-                    className="rounded-2xl bg-cream border border-line p-3.5 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                      <span className="font-bold uppercase tracking-wider text-leaf-dark">
-                        {refl.resourceType}
-                      </span>
-                      <span className="text-ink-muted">
-                        {formatLongDate(refl.completedAt.slice(0, 10))}
-                      </span>
-                    </div>
-                    <p className="font-serif text-sm font-bold text-mud">
-                      {refl.resourceTitle}
-                    </p>
-                    {refl.question && (
-                      <p className="text-xs italic text-mud-soft">
-                        Q: {refl.question}
+                youthReflections.map((refl) => {
+                  const key = `${refl.kind}:${refl.reflectionId}`;
+                  const draft = replyDrafts[key] ?? "";
+                  const rf = replyFeedback[key];
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-2xl bg-cream border border-line p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                        <span className="font-bold uppercase tracking-wider text-leaf-dark">
+                          {refl.resourceType}
+                        </span>
+                        <span className="text-ink-muted">
+                          {formatLongDate(refl.completedAt.slice(0, 10))}
+                        </span>
+                      </div>
+                      <p className="font-serif text-sm font-bold text-mud">
+                        {refl.resourceTitle}
                       </p>
-                    )}
-                    <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
-                      {refl.content}
-                    </p>
-                  </div>
-                ))
+                      {refl.question && (
+                        <p className="text-xs italic text-mud-soft">
+                          Q: {refl.question}
+                        </p>
+                      )}
+                      <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
+                        {refl.content}
+                      </p>
+
+                      {refl.replies && refl.replies.length > 0 && (
+                        <div className="space-y-1.5 pt-1">
+                          {refl.replies.map((r) => (
+                            <div
+                              key={r.id}
+                              className="rounded-xl bg-leaf-pale/80 border border-leaf-light px-3 py-2 space-y-0.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-[10px]">
+                                <span className="font-bold uppercase tracking-wide text-leaf-dark">
+                                  Admin Reply
+                                </span>
+                                <span className="text-ink-muted">
+                                  {formatLongDate(r.createdAt.slice(0, 10))}
+                                </span>
+                              </div>
+                              <p className="text-xs text-ink whitespace-pre-wrap">
+                                {r.replyText}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-1.5 border-t border-line/60 space-y-1.5">
+                        <textarea
+                          rows={2}
+                          maxLength={2000}
+                          value={draft}
+                          onChange={(e) =>
+                            setReplyDrafts((prev) => ({
+                              ...prev,
+                              [key]: e.target.value,
+                            }))
+                          }
+                          placeholder="Write a reply to this reflection..."
+                          className="w-full rounded-xl bg-card border border-line px-2.5 py-2 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-[10.5px] font-semibold ${
+                              rf?.type === "ok"
+                                ? "text-leaf-dark"
+                                : "text-pending"
+                            }`}
+                          >
+                            {rf?.text ?? ""}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={replySendingId === key || !draft.trim()}
+                            onClick={() => handleSendReply(refl)}
+                            className="tap-scale rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-1.5 text-[11px] font-bold text-cream disabled:opacity-50 cursor-pointer shrink-0"
+                          >
+                            {replySendingId === key ? "Sending..." : "Send Reply"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
 

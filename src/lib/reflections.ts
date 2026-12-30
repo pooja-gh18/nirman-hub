@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   LanguageCode,
   MyReflectionItem,
+  ReflectionReply,
   SectionIconKey,
 } from "@/types/nirman";
 
@@ -80,27 +81,45 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
   const lang = profileRes.profile.language;
   const todayIST = getTodayIST();
 
-  const [sectionsRes, activityRes, meetingRes, customRes] = await Promise.all([
-    supabase
-      .from("resource_sections")
-      .select("id, name_en, name_hi, name_mr, icon"),
-    supabase
-      .from("reflections")
-      .select("id, content, question_snapshot, completed_at, resources(title, section_id)")
-      .eq("user_id", userId)
-      .order("completed_at", { ascending: false }),
-    supabase
-      .from("meeting_reflections")
-      .select("id, question_snapshot, content, updated_at, monthly_meetings(month_number)")
-      .eq("user_id", userId)
-      .order("updated_at", { ascending: false }),
-    supabase
-      .from("custom_plan_activities")
-      .select("id, title, details, reflection_content, completed_at")
-      .eq("user_id", userId)
-      .not("completed_at", "is", null)
-      .order("completed_at", { ascending: false }),
-  ]);
+  const [sectionsRes, activityRes, meetingRes, customRes, repliesRes] =
+    await Promise.all([
+      supabase
+        .from("resource_sections")
+        .select("id, name_en, name_hi, name_mr, icon"),
+      supabase
+        .from("reflections")
+        .select("id, content, question_snapshot, completed_at, resources(title, section_id)")
+        .eq("user_id", userId)
+        .order("completed_at", { ascending: false }),
+      supabase
+        .from("meeting_reflections")
+        .select("id, question_snapshot, content, updated_at, monthly_meetings(month_number)")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false }),
+      supabase
+        .from("custom_plan_activities")
+        .select("id, title, details, reflection_content, completed_at")
+        .eq("user_id", userId)
+        .not("completed_at", "is", null)
+        .order("completed_at", { ascending: false }),
+      supabase
+        .from("reflection_replies")
+        .select("id, reflection_kind, reflection_id, reply_text, created_at")
+        .eq("youth_id", userId)
+        .order("created_at", { ascending: true }),
+    ]);
+
+  const repliesMap = new Map<string, ReflectionReply[]>();
+  for (const r of repliesRes.data ?? []) {
+    const key = `${r.reflection_kind}:${r.reflection_id}`;
+    const list = repliesMap.get(key) ?? [];
+    list.push({
+      id: r.id,
+      replyText: r.reply_text,
+      createdAt: r.created_at,
+    });
+    repliesMap.set(key, list);
+  }
 
   const secMap = new Map<
     string,
@@ -135,6 +154,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       content: row.content,
       dateKey,
       timestamp: row.completed_at,
+      replies: repliesMap.get(`activity:${row.id}`) ?? [],
     });
   }
 
@@ -151,6 +171,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       content: row.content,
       dateKey,
       timestamp: row.updated_at,
+      replies: repliesMap.get(`meeting:${row.id}`) ?? [],
     });
   }
 
@@ -167,6 +188,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
       content: row.reflection_content,
       dateKey,
       timestamp: row.completed_at,
+      replies: repliesMap.get(`custom:${row.id}`) ?? [],
     });
   }
 

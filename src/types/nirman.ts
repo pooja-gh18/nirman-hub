@@ -272,6 +272,40 @@ export interface AdminReportedMessage {
   reportedAt: string;
 }
 
+export interface ReflectionReply {
+  id: string;
+  replyText: string;
+  createdAt: string;
+}
+
+export type NotificationType =
+  | "resource_added"
+  | "announcement"
+  | "reflection_reply";
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  resourceCount: number;
+  reflectionKind: "activity" | "meeting" | "custom" | null;
+  reflectionId: string | null;
+  replyId: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ReflectionWithRepliesPreview {
+  kind: "activity" | "meeting" | "custom";
+  reflectionId: string;
+  title: string;
+  question: string | null;
+  content: string;
+  dateKey: string;
+  replies: ReflectionReply[];
+}
+
 export interface AdminYouthReflection {
   reflectionId: string;
   kind: "activity" | "meeting" | "custom";
@@ -282,6 +316,7 @@ export interface AdminYouthReflection {
   question: string | null;
   content: string;
   completedAt: string;
+  replies?: ReflectionReply[];
 }
 
 export interface MyReflectionItem {
@@ -295,6 +330,7 @@ export interface MyReflectionItem {
   content: string;
   dateKey: string; // YYYY-MM-DD IST
   timestamp: string; // ISO for sorting
+  replies?: ReflectionReply[];
 }
 
 export interface AdminMeetingAttendee {

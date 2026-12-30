@@ -221,6 +221,7 @@ export async function getYouthReflectionsForAdminAction(
       question: string | null;
       content: string;
       completed_at: string;
+      replies?: { id: string; replyText: string; createdAt: string }[] | null;
     }[]
   ).map((r) => ({
     reflectionId: r.reflection_id,
@@ -237,6 +238,7 @@ export async function getYouthReflectionsForAdminAction(
     question: r.question ?? null,
     content: r.content,
     completedAt: r.completed_at,
+    replies: Array.isArray(r.replies) ? r.replies : [],
   }));
 
   return { ok: true, reflections };

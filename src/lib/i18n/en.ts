@@ -510,6 +510,22 @@ const en = {
     emptyActivities: "No activity reflections saved yet.",
     emptyMeetings: "No meeting reflections saved yet.",
     backHome: "Back to Home",
+    replyFromAdmin: "Reply from admin",
+  },
+  notifications: {
+    ariaLabel: "Notifications",
+    title: "Notifications",
+    empty: "No notifications yet.",
+    announcementLabel: "Announcement",
+    newResourceSingular: "New resource added",
+    newResourcePlural: "{count} new resources added",
+    latestResource: "Latest: {title}",
+    replyFromAdmin: "Reply from admin",
+    tapToViewReflection: "Tap to view reflection & reply",
+    loadingPreview: "Loading reflection...",
+    errorPreview: "Could not load this reflection.",
+    yourReflectionLabel: "Your reflection",
+    backToList: "Back to notifications",
   },
 };
 

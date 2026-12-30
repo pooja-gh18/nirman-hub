@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
 import { NirmanLogo } from "@/components/NirmanLogo";
+import { NotificationsBell } from "@/components/NotificationsBell";
 import {
   ResourceSectionIcon,
   getLocalizedSectionName,
@@ -38,6 +39,7 @@ interface HomeViewProps {
   phase?: JourneyPhase;
   letter?: LetterState;
   hasLogoImage?: boolean;
+  unreadNotificationsCount?: number;
 }
 
 export function HomeView({
@@ -50,6 +52,7 @@ export function HomeView({
   phase = "active_plan",
   letter,
   hasLogoImage = false,
+  unreadNotificationsCount = 0,
 }: HomeViewProps) {
   const { language, t } = useLanguage();
   const hasStarted = stats.totalCompleted > 0;
@@ -86,14 +89,20 @@ export function HomeView({
           <NirmanLogo hasLogoImage={hasLogoImage} variant="pill" />
         </div>
 
-        <Link
-          href="/community"
-          aria-label={t.nav.community}
-          title={t.nav.communityComingSoon}
-          className="tap-scale lg:hidden absolute top-3 right-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream/90 backdrop-blur-sm text-mud shadow-sm border border-line/70 hover:bg-leaf-pale"
-        >
-          <CommunityIcon className="h-5 w-5" />
-        </Link>
+        <div className="absolute top-3 right-3.5 lg:top-5 lg:right-8 flex items-center gap-2 z-10">
+          <NotificationsBell
+            initialUnreadCount={unreadNotificationsCount}
+            isDemoData={isDemoData}
+          />
+          <Link
+            href="/community"
+            aria-label={t.nav.community}
+            title={t.nav.communityComingSoon}
+            className="tap-scale lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full bg-cream/90 backdrop-blur-sm text-mud shadow-sm border border-line/70 hover:bg-leaf-pale"
+          >
+            <CommunityIcon className="h-5 w-5" />
+          </Link>
+        </div>
       </div>
 
       {/* Main Home Content Container */}

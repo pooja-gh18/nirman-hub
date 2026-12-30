@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
-import { formatLongDate } from "@/lib/dates";
+import { formatLongDate, toDateKeyIST } from "@/lib/dates";
 import type { MyReflectionItem } from "@/types/nirman";
 
 type ReflectionFilter = "all" | "activity" | "meeting";
@@ -129,6 +129,29 @@ export function MyReflectionsView({ items }: MyReflectionsViewProps) {
                 <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
                   {item.content}
                 </p>
+
+                {item.replies && item.replies.length > 0 && (
+                  <div className="pt-2 space-y-2">
+                    {item.replies.map((reply) => (
+                      <div
+                        key={reply.id}
+                        className="rounded-2xl bg-leaf-pale/75 border border-leaf-light px-3 py-2.5 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                          <span className="font-bold uppercase tracking-wider text-leaf-dark">
+                            {t.reflections.replyFromAdmin}
+                          </span>
+                          <span className="text-ink-muted">
+                            {formatLongDate(toDateKeyIST(reply.createdAt))}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-ink whitespace-pre-wrap">
+                          {reply.replyText}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </article>
             );
           })}

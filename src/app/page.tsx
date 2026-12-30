@@ -5,9 +5,13 @@ import { AppShell } from "@/components/AppShell";
 import { HomeView } from "@/components/HomeView";
 import { hasPublicLogo } from "@/lib/assets";
 import { getUserJourneyData } from "@/lib/journey-data";
+import { getUserNotificationsData } from "@/lib/notifications";
 
 async function HomeContent() {
-  const data = await getUserJourneyData();
+  const [data, notifData] = await Promise.all([
+    getUserJourneyData(),
+    getUserNotificationsData(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -34,6 +38,7 @@ async function HomeContent() {
         phase={data.phase}
         letter={data.letter}
         hasLogoImage={hasPublicLogo()}
+        unreadNotificationsCount={notifData.unreadCount}
       />
     </AppShell>
   );

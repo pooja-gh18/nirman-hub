@@ -511,6 +511,22 @@ const hi: Translations = {
     emptyActivities: "अभी तक कोई गतिविधि चिंतन नहीं सहेजा गया है।",
     emptyMeetings: "अभी तक कोई बैठक चिंतन नहीं सहेजा गया है।",
     backHome: "होम पर वापस जाएं",
+    replyFromAdmin: "एडमिन का जवाब",
+  },
+  notifications: {
+    ariaLabel: "सूचनाएं",
+    title: "सूचनाएं",
+    empty: "अभी कोई सूचना नहीं है।",
+    announcementLabel: "घोषणा",
+    newResourceSingular: "नया संसाधन जोड़ा गया",
+    newResourcePlural: "{count} नए संसाधन जोड़े गए",
+    latestResource: "नवीनतम: {title}",
+    replyFromAdmin: "एडमिन का जवाब",
+    tapToViewReflection: "चिंतन और जवाब देखने के लिए टैप करें",
+    loadingPreview: "चिंतन लोड हो रहा है...",
+    errorPreview: "यह चिंतन लोड नहीं हो सका।",
+    yourReflectionLabel: "आपका चिंतन",
+    backToList: "सूचनाओं पर वापस जाएं",
   },
 };
 
