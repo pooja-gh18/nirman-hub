@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { DesertRoseAvatar } from "@/components/DesertRoseAvatar";
-import { NirmanLogo } from "@/components/NirmanLogo";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import {
   ResourceSectionIcon,
@@ -51,7 +50,6 @@ export function HomeView({
   isDemoData = false,
   phase = "active_plan",
   letter,
-  hasLogoImage = false,
   unreadNotificationsCount = 0,
 }: HomeViewProps) {
   const { language, t } = useLanguage();
@@ -85,10 +83,6 @@ export function HomeView({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-mud-dark/70 via-mud-dark/15 to-black/25" />
 
-        <div className="absolute top-3.5 left-4 lg:top-5 lg:left-8">
-          <NirmanLogo hasLogoImage={hasLogoImage} variant="pill" />
-        </div>
-
         <div className="absolute top-3 right-3.5 lg:top-5 lg:right-8 flex items-center gap-2 z-10">
           <NotificationsBell
             initialUnreadCount={unreadNotificationsCount}
@@ -121,7 +115,19 @@ export function HomeView({
               <h1 className="font-serif text-[21px] lg:text-2xl font-bold text-mud leading-snug truncate">
                 {profile.name}
               </h1>
-              <p className="text-sm font-medium text-leaf">{t.common.youthSubtitle}</p>
+              {profile.purpose ? (
+                <p className="text-xs lg:text-sm italic text-ink-muted leading-snug mt-0.5 line-clamp-2">
+                  {profile.purpose}
+                </p>
+              ) : (
+                <Link
+                  href="/settings"
+                  className="inline-block text-xs font-medium text-leaf hover:underline mt-0.5"
+                >
+                  {t.home.addYourPurpose}
+                </Link>
+              )}
+              <p className="text-xs font-medium text-leaf/85 mt-0.5">{t.common.youthSubtitle}</p>
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-leaf-pale px-2.5 py-0.5 text-[11px] font-semibold text-leaf-dark">
                 <span className="h-1.5 w-1.5 rounded-full bg-leaf" />
                 {profile.batchName}

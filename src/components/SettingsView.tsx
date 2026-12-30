@@ -24,6 +24,11 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { LANGUAGE_OPTIONS } from "@/lib/dummy-data";
 import { compressImageForUpload } from "@/lib/image-compress";
+import {
+  PURPOSE_MAX_CHARS,
+  PURPOSE_MAX_WORDS,
+  countPurposeWords,
+} from "@/lib/purpose";
 import { createClient } from "@/lib/supabase/client";
 import type { LanguageCode, YouthProfile } from "@/types/nirman";
 
@@ -53,6 +58,10 @@ export function SettingsView({
   const [lastName, setLastName] = useState(
     profile.lastName ?? (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "")
   );
+  const [purpose, setPurpose] = useState(profile.purpose ?? "");
+  const purposeWordCount = countPurposeWords(purpose);
+  const purposeOverLimit =
+    purposeWordCount > PURPOSE_MAX_WORDS || purpose.trim().length > PURPOSE_MAX_CHARS;
   const [uploadingKind, setUploadingKind] = useState<"avatar" | "banner" | null>(
     null
   );
@@ -81,11 +90,20 @@ export function SettingsView({
   function handleSaveProfile(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFeedback(null);
+    if (purposeWordCount > PURPOSE_MAX_WORDS) {
+      setFeedback({ type: "err", text: t.settings.errorPurposeTooManyWords });
+      return;
+    }
+    if (purpose.trim().length > PURPOSE_MAX_CHARS) {
+      setFeedback({ type: "err", text: t.settings.errorPurposeTooLong });
+      return;
+    }
     startTransition(async () => {
       const res = await updateProfileSettingsAction({
         firstName,
         lastName,
         language,
+        purpose,
       });
       if (!res.ok) {
         setFeedback({ type: "err", text: res.error ?? t.settings.errorSaveSettings });
@@ -371,6 +389,41 @@ export function SettingsView({
         </div>
 
         <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="settings-purpose"
+              className="text-xs font-bold uppercase tracking-wider text-mud-soft"
+            >
+              {t.settings.myPurposeLabel}
+            </label>
+            <span
+              className={`text-[11px] font-semibold ${
+                purposeOverLimit ? "text-pending" : "text-ink-muted"
+              }`}
+            >
+              {t.settings.purposeWordCounter.replace(
+                "{count}",
+                String(purposeWordCount)
+              )}
+            </span>
+          </div>
+          <input
+            id="settings-purpose"
+            type="text"
+            maxLength={PURPOSE_MAX_CHARS}
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            placeholder={t.settings.myPurposePlaceholder}
+            className="w-full rounded-2xl bg-cream border border-line px-3.5 py-2.5 text-sm font-medium text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+          />
+          <p className="mt-1 text-[10.5px] text-ink-muted">
+            {purposeOverLimit
+              ? t.settings.errorPurposeTooManyWords
+              : t.settings.myPurposeHint}
+          </p>
+        </div>
+
+        <div>
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-mud-soft mb-1.5">
             <GlobeIcon className="h-3.5 w-3.5" />
             {t.settings.languageLabel}
@@ -410,7 +463,7 @@ export function SettingsView({
 
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || purposeOverLimit}
           className="tap-scale w-full rounded-2xl bg-leaf hover:bg-leaf-dark py-3 text-sm font-bold text-cream disabled:opacity-60 cursor-pointer"
         >
           {isPending ? t.common.saving : t.settings.saveChanges}

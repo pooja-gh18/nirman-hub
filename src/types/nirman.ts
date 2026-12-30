@@ -63,6 +63,7 @@ export interface YouthProfile {
   language: LanguageCode;
   role: "youth" | "admin";
   approvalStatus?: ApprovalStatus;
+  purpose?: string | null;
   avatarInitials: string;
 }
 
@@ -237,6 +238,7 @@ export interface BatchmateProfile {
   fullName: string;
   avatarUrl: string | null;
   initials: string;
+  purpose?: string | null;
 }
 
 export interface CommunityGroupSummary {

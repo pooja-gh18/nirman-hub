@@ -29,6 +29,7 @@ const resolveBatchmatesWithAvatars = cache(
       full_name: string;
       avatar_url: string | null;
       avatar_path: string | null;
+      purpose?: string | null;
     }[];
 
     const customPaths = list
@@ -52,6 +53,7 @@ const resolveBatchmatesWithAvatars = cache(
       fullName: r.full_name || "Nirman Youth",
       avatarUrl: (r.avatar_path && signedMap.get(r.avatar_path)) || r.avatar_url || null,
       initials: makeInitials(r.full_name || "NY"),
+      purpose: r.purpose?.trim() || null,
     }));
   }
 );
@@ -335,6 +337,7 @@ export async function getGroupChatData(groupId: string): Promise<GroupChatData> 
         fullName: profileRes.profile.name,
         avatarUrl: profileRes.avatarUrl,
         initials: profileRes.profile.avatarInitials,
+        purpose: profileRes.profile.purpose ?? null,
       });
     }
   }

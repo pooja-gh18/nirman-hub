@@ -5,6 +5,12 @@ import { cookies } from "next/headers";
 import { getCurrentProfileResult } from "@/lib/auth";
 import { DEVICE_LANG_COOKIE, getTranslations } from "@/lib/i18n";
 import { UPLOAD_IMAGE_LIMITS } from "@/lib/image-compress";
+import {
+  PURPOSE_MAX_CHARS,
+  PURPOSE_MAX_WORDS,
+  countPurposeWords,
+  normalizePurpose,
+} from "@/lib/purpose";
 import { normalizeNamePart } from "@/lib/signup-cookie";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -26,11 +32,22 @@ export async function updateProfileSettingsAction(input: {
   firstName: string;
   lastName: string;
   language: LanguageCode;
+  purpose?: string | null;
 }): Promise<SettingsActionResult> {
   const lang = ALLOWED_LANGUAGES.includes(input.language) ? input.language : "en";
   const t = getTranslations(lang);
   const firstName = normalizeNamePart(input.firstName ?? "");
   const lastName = normalizeNamePart(input.lastName ?? "");
+  const purpose = normalizePurpose(input.purpose);
+
+  if (purpose) {
+    if (purpose.length > PURPOSE_MAX_CHARS) {
+      return { ok: false, error: t.settings.errorPurposeTooLong };
+    }
+    if (countPurposeWords(purpose) > PURPOSE_MAX_WORDS) {
+      return { ok: false, error: t.settings.errorPurposeTooManyWords };
+    }
+  }
 
   if (!firstName || !lastName) {
     return { ok: false, error: t.signup.errorMissingName };
@@ -60,6 +77,7 @@ export async function updateProfileSettingsAction(input: {
       last_name: lastName,
       full_name: fullName,
       language: input.language,
+      purpose,
     })
     .eq("id", profileRes.profile.id);
 

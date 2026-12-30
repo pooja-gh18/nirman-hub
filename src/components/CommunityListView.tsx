@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { createGroupAction } from "@/app/actions/community";
 import {
   CheckIcon,
@@ -11,6 +11,7 @@ import {
   CommunityIcon,
   LockIcon,
   PlusIcon,
+  SearchIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
 import { fmt } from "@/lib/i18n";
@@ -53,8 +54,19 @@ export function CommunityListView({
   const [isPending, startTransition] = useTransition();
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredBatchmates = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    if (!q) return batchmates;
+    return batchmates.filter(
+      (b) =>
+        b.fullName.toLowerCase().includes(q) ||
+        (b.purpose ?? "").toLowerCase().includes(q)
+    );
+  }, [batchmates, memberSearch]);
 
   function toggleMember(uid: string) {
     setSelectedIds((prev) =>
@@ -80,6 +92,7 @@ export function CommunityListView({
       }
       setShowCreate(false);
       setGroupName("");
+      setMemberSearch("");
       setSelectedIds([]);
       router.push(`/community/${res.groupId}`);
     });
@@ -225,39 +238,64 @@ export function CommunityListView({
                   {t.community.noBatchmates}
                 </p>
               ) : (
-                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                  {batchmates.map((person) => {
-                    const checked = selectedIds.includes(person.userId);
-                    return (
-                      <button
-                        key={person.userId}
-                        type="button"
-                        onClick={() => toggleMember(person.userId)}
-                        className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-2.5 text-left transition-colors cursor-pointer ${
-                          checked
-                            ? "bg-leaf-pale border-leaf"
-                            : "bg-cream border-line"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <SmallAvatar person={person} />
-                          <span className="text-sm font-semibold text-mud truncate">
-                            {person.fullName}
-                          </span>
-                        </div>
-                        <span
-                          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                            checked
-                              ? "bg-leaf border-leaf text-cream"
-                              : "border-line bg-card"
-                          }`}
-                        >
-                          {checked && <CheckIcon className="h-3.5 w-3.5" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <>
+                  <div className="relative">
+                    <SearchIcon className="h-4 w-4 text-mud-soft absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={memberSearch}
+                      onChange={(e) => setMemberSearch(e.target.value)}
+                      placeholder={t.community.searchBatchmatesPlaceholder}
+                      className="w-full rounded-2xl bg-cream border border-line pl-9 pr-3 py-2 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                    />
+                  </div>
+                  {filteredBatchmates.length === 0 ? (
+                    <p className="rounded-2xl bg-cream border border-dashed border-line p-3.5 text-xs text-ink-muted">
+                      {t.community.noMatchingBatchmates}
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                      {filteredBatchmates.map((person) => {
+                        const checked = selectedIds.includes(person.userId);
+                        return (
+                          <button
+                            key={person.userId}
+                            type="button"
+                            onClick={() => toggleMember(person.userId)}
+                            className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-2.5 text-left transition-colors cursor-pointer ${
+                              checked
+                                ? "bg-leaf-pale border-leaf"
+                                : "bg-cream border-line"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <SmallAvatar person={person} />
+                              <div className="min-w-0">
+                                <span className="block text-sm font-semibold text-mud truncate">
+                                  {person.fullName}
+                                </span>
+                                {person.purpose && (
+                                  <span className="block text-[11px] italic text-ink-muted leading-snug line-clamp-1">
+                                    {person.purpose}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span
+                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                                checked
+                                  ? "bg-leaf border-leaf text-cream"
+                                  : "border-line bg-card"
+                              }`}
+                            >
+                              {checked && <CheckIcon className="h-3.5 w-3.5" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
             </div>
 

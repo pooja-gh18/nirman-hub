@@ -116,7 +116,7 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
   const { data: row } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, first_name, last_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, approval_status, batches(id, name, workshop1_date, workshop2_date)"
+      "id, full_name, first_name, last_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, approval_status, purpose, batches(id, name, workshop1_date, workshop2_date)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -195,6 +195,7 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
         row?.role === "admin"
           ? "approved"
           : ((row?.approval_status as ApprovalStatus | undefined) ?? "pending"),
+      purpose: row?.purpose?.trim() || null,
       avatarInitials: makeInitials(displayName),
     },
   };
