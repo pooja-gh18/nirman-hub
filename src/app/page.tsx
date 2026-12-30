@@ -22,6 +22,13 @@ async function HomeContent() {
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
   }
+  if (
+    data.configured &&
+    data.authenticated &&
+    data.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
+  }
 
   const nextActivity =
     data.activities.find((item) => item.status === "pending") ?? null;

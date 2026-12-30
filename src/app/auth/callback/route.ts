@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 
   const { data: profile, error: profileReadError } = await adminClient
     .from("profiles")
-    .select("id, role, setup_completed, language")
+    .select("id, role, setup_completed, approval_status, language")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -78,9 +78,10 @@ export async function GET(request: NextRequest) {
     return clearPending(NextResponse.redirect(`${origin}/admin`));
   }
 
-  // 2. Existing completed user -> go to Home WITHOUT overwriting details (NEVER delete)
+  // 2. Existing completed user -> route by approval_status (NEVER overwrite or delete)
   if (profile?.setup_completed === true) {
-    const res = clearPending(NextResponse.redirect(`${origin}/`));
+    const dest = profile.approval_status === "approved" ? "/" : "/pending";
+    const res = clearPending(NextResponse.redirect(`${origin}${dest}`));
     if (profile.language) {
       res.cookies.set(DEVICE_LANG_COOKIE, profile.language, {
         path: "/",
@@ -140,14 +141,17 @@ export async function GET(request: NextRequest) {
         language: pending.language,
         role: "youth",
         setup_completed: true,
+        approval_status: "pending",
+        requested_at: new Date().toISOString(),
       },
       { onConflict: "id" }
     )
-    .select("id, setup_completed")
+    .select("id, setup_completed, approval_status")
     .single();
 
   if (!saveError && savedRow?.id === user.id && savedRow.setup_completed === true) {
-    const res = clearPending(NextResponse.redirect(`${origin}/`));
+    const dest = savedRow.approval_status === "approved" ? "/" : "/pending";
+    const res = clearPending(NextResponse.redirect(`${origin}${dest}`));
     res.cookies.set(DEVICE_LANG_COOKIE, pending.language, {
       path: "/",
       maxAge: 31536000,

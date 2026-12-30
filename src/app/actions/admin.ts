@@ -355,3 +355,33 @@ export async function clearMonthlyMeetingAction(input: {
   revalidateAdminPaths();
   return { ok: true };
 }
+
+export async function setYouthApprovalAction(
+  userId: string,
+  status: "approved" | "rejected"
+): Promise<AdminActionResult> {
+  if (!userId) return { ok: false, error: "User ID is required." };
+  if (status !== "approved" && status !== "rejected") {
+    return { ok: false, error: "Invalid approval status." };
+  }
+
+  const auth = await requireAdminClient();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const { error } = await auth.supabase.rpc("admin_set_youth_approval", {
+    p_user_id: userId,
+    p_status: status,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Could not update account approval status.",
+    };
+  }
+
+  revalidateAdminPaths();
+  revalidatePath("/admin/requests");
+  revalidatePath("/pending");
+  return { ok: true };
+}

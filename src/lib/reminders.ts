@@ -261,6 +261,7 @@ export async function runDailyReminders(options?: {
         .from("profiles")
         .select("id, email, full_name, batch_id, setup_completed")
         .eq("role", "youth")
+        .eq("approval_status", "approved")
         .not("email", "is", null),
       supabase.from("batches").select("id, workshop1_date"),
       supabase.from("resource_sections").select("id, name_en"),

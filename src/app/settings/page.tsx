@@ -17,6 +17,13 @@ async function SettingsContent() {
   if (result.configured && result.authenticated && !result.setupCompleted) {
     redirect("/setup");
   }
+  if (
+    result.configured &&
+    result.authenticated &&
+    result.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
+  }
 
   return (
     <AppShell pageKey="settings" language={result.profile.language}>

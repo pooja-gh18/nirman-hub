@@ -14,7 +14,7 @@ export async function deleteIncompleteUserIfSafe(userId: string): Promise<boolea
 
     const { data: profile, error: readErr } = await admin
       .from("profiles")
-      .select("id, role, setup_completed")
+      .select("id, role, setup_completed, approval_status")
       .eq("id", userId)
       .maybeSingle();
 
@@ -23,12 +23,19 @@ export async function deleteIncompleteUserIfSafe(userId: string): Promise<boolea
       return false;
     }
 
-    // NEVER delete admins or completed accounts
-    if (profile && (profile.role === "admin" || profile.setup_completed === true)) {
+    // NEVER delete admins, completed accounts, or completed pending/rejected accounts
+    if (
+      profile &&
+      (profile.role === "admin" ||
+        profile.setup_completed === true ||
+        profile.approval_status === "approved" ||
+        profile.approval_status === "rejected")
+    ) {
       console.warn("[signup-cleanup] Refused to delete protected account:", {
         userId,
         role: profile.role,
         setupCompleted: profile.setup_completed,
+        approvalStatus: profile.approval_status,
       });
       return false;
     }

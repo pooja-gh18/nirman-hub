@@ -527,6 +527,14 @@ const en = {
     yourReflectionLabel: "Your reflection",
     backToList: "Back to notifications",
   },
+  approval: {
+    pendingTitle: "Waiting for approval",
+    pendingBody:
+      "Thank you for signing up! The NIRMAN team is reviewing your request. Once approved, you can access your journey here.",
+    rejectedTitle: "Request not approved",
+    rejectedBody:
+      "Your request was not approved. Please contact the Nirman team.",
+  },
 };
 
 export type Translations = typeof en;

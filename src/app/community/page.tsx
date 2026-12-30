@@ -4,11 +4,15 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CommunityListView } from "@/components/CommunityListView";
 import { CommunityIcon } from "@/components/Icons";
+import { getCurrentProfileResult } from "@/lib/auth";
 import { getCommunityOverview } from "@/lib/community";
 import { getTranslations } from "@/lib/i18n";
 
 async function CommunityContent() {
-  const data = await getCommunityOverview();
+  const [profileRes, data] = await Promise.all([
+    getCurrentProfileResult(),
+    getCommunityOverview(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -18,6 +22,13 @@ async function CommunityContent() {
   }
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
+  }
+  if (
+    data.configured &&
+    data.authenticated &&
+    profileRes.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
   }
 
   const t = getTranslations(data.language);

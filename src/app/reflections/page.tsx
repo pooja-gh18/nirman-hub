@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { MyReflectionsView } from "@/components/MyReflectionsView";
 import { NirmanLoader } from "@/components/NirmanLoader";
+import { getCurrentProfileResult } from "@/lib/auth";
 import { getMyReflectionsData } from "@/lib/reflections";
 
 async function MyReflectionsContent() {
-  const data = await getMyReflectionsData();
+  const [profileRes, data] = await Promise.all([
+    getCurrentProfileResult(),
+    getMyReflectionsData(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -16,6 +20,13 @@ async function MyReflectionsContent() {
   }
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
+  }
+  if (
+    data.configured &&
+    data.authenticated &&
+    profileRes.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
   }
 
   return (

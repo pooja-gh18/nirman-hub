@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { DUMMY_BATCHES, DUMMY_PROFILE } from "@/lib/dummy-data";
-import type { Batch, LanguageCode, YouthProfile } from "@/types/nirman";
+import type { ApprovalStatus, Batch, LanguageCode, YouthProfile } from "@/types/nirman";
 
 function makeInitials(name: string): string {
   const parts = name
@@ -116,7 +116,7 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
   const { data: row } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, first_name, last_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, batches(id, name, workshop1_date, workshop2_date)"
+      "id, full_name, first_name, last_name, email, avatar_url, avatar_path, banner_path, phone, batch_id, language, role, setup_completed, approval_status, batches(id, name, workshop1_date, workshop2_date)"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -191,6 +191,10 @@ export const getCurrentProfileResult = cache(async (): Promise<ProfileResult> =>
       batchName,
       language: (row?.language as LanguageCode | undefined) ?? "en",
       role: row?.role === "admin" ? "admin" : "youth",
+      approvalStatus:
+        row?.role === "admin"
+          ? "approved"
+          : ((row?.approval_status as ApprovalStatus | undefined) ?? "pending"),
       avatarInitials: makeInitials(displayName),
     },
   };

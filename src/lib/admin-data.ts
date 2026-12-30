@@ -6,6 +6,7 @@ import { getAdminBatchPhotos } from "@/lib/photos";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  AdminApprovalRequest,
   AdminBatchSummary,
   AdminMeetingAttendee,
   AdminMonthlyMeeting,
@@ -361,4 +362,73 @@ export async function getAdminDashboardData(
     reportedMessages,
     resources,
   };
+}
+
+export async function getAdminPendingRequestsCount(): Promise<number> {
+  if (!isSupabaseConfigured()) return 0;
+  await io();
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated || profileRes.profile.role !== "admin") return 0;
+
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "youth")
+    .eq("setup_completed", true)
+    .eq("approval_status", "pending");
+
+  return count ?? 0;
+}
+
+export async function getAdminApprovalRequestsData(): Promise<{
+  configured: boolean;
+  authenticated: boolean;
+  isAdmin: boolean;
+  requests: AdminApprovalRequest[];
+}> {
+  if (!isSupabaseConfigured()) {
+    return { configured: false, authenticated: false, isAdmin: false, requests: [] };
+  }
+
+  await io();
+  const profileRes = await getCurrentProfileResult();
+  if (!profileRes.authenticated) {
+    return { configured: true, authenticated: false, isAdmin: false, requests: [] };
+  }
+  if (profileRes.profile.role !== "admin") {
+    return { configured: true, authenticated: true, isAdmin: false, requests: [] };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_get_approval_requests");
+
+  if (error) {
+    console.error("[admin] failed to load approval requests:", error);
+    return { configured: true, authenticated: true, isAdmin: true, requests: [] };
+  }
+
+  const requests: AdminApprovalRequest[] = (
+    (data ?? []) as {
+      user_id: string;
+      full_name: string;
+      email: string;
+      phone: string;
+      batch_name: string;
+      approval_status: string;
+      requested_at: string;
+      reviewed_at: string | null;
+    }[]
+  ).map((r) => ({
+    userId: r.user_id,
+    fullName: r.full_name,
+    email: r.email,
+    phone: r.phone,
+    batchName: r.batch_name,
+    approvalStatus: r.approval_status === "rejected" ? "rejected" : "pending",
+    requestedAt: r.requested_at,
+    reviewedAt: r.reviewed_at ?? null,
+  }));
+
+  return { configured: true, authenticated: true, isAdmin: true, requests };
 }

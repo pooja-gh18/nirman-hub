@@ -23,6 +23,13 @@ async function NotificationsContent() {
   if (configured && profileRes.authenticated && !profileRes.setupCompleted) {
     redirect("/setup");
   }
+  if (
+    configured &&
+    profileRes.authenticated &&
+    profileRes.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
+  }
 
   return (
     <AppShell

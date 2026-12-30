@@ -17,6 +17,13 @@ async function CalendarContent() {
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
   }
+  if (
+    data.configured &&
+    data.authenticated &&
+    data.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
+  }
 
   return (
     <AppShell pageKey="calendar" language={data.profile.language}>

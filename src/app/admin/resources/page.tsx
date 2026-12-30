@@ -3,10 +3,14 @@ import { redirect } from "next/navigation";
 import { AdminResourcesView } from "@/components/AdminResourcesView";
 import { AdminShell } from "@/components/AdminShell";
 import { NirmanLoader } from "@/components/NirmanLoader";
+import { getAdminPendingRequestsCount } from "@/lib/admin-data";
 import { getAdminResourcesData } from "@/lib/admin-resources";
 
 async function AdminResourcesContent() {
-  const data = await getAdminResourcesData();
+  const [data, pendingCount] = await Promise.all([
+    getAdminResourcesData(),
+    getAdminPendingRequestsCount(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -16,20 +20,20 @@ async function AdminResourcesContent() {
   }
 
   return (
-    <AdminResourcesView
-      sections={data.sections}
-      items={data.items}
-      loadError={data.loadError ?? null}
-    />
+    <AdminShell activeTab="resources" pendingCount={pendingCount}>
+      <AdminResourcesView
+        sections={data.sections}
+        items={data.items}
+        loadError={data.loadError ?? null}
+      />
+    </AdminShell>
   );
 }
 
 export default function AdminResourcesPage() {
   return (
-    <AdminShell activeTab="resources">
-      <Suspense fallback={<NirmanLoader />}>
-        <AdminResourcesContent />
-      </Suspense>
-    </AdminShell>
+    <Suspense fallback={<NirmanLoader fullScreen />}>
+      <AdminResourcesContent />
+    </Suspense>
   );
 }

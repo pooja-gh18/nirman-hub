@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CommunityChatView } from "@/components/CommunityChatView";
 import { CommunityListView } from "@/components/CommunityListView";
+import { getCurrentProfileResult } from "@/lib/auth";
 import { getCommunityOverview, getGroupChatData } from "@/lib/community";
 
 async function GroupChatContent({
@@ -12,7 +13,8 @@ async function GroupChatContent({
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
-  const [data, overview] = await Promise.all([
+  const [profileRes, data, overview] = await Promise.all([
+    getCurrentProfileResult(),
     getGroupChatData(groupId),
     getCommunityOverview(),
   ]);
@@ -25,6 +27,13 @@ async function GroupChatContent({
   }
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
+  }
+  if (
+    data.configured &&
+    data.authenticated &&
+    profileRes.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
   }
   if (!data.group) {
     redirect("/community");

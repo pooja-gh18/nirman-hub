@@ -37,6 +37,7 @@ export interface SectionCountStat {
 }
 
 export type LanguageCode = "en" | "hi" | "mr";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export type ActivityStatus = "completed" | "pending";
 
@@ -61,6 +62,7 @@ export interface YouthProfile {
   batchName: string;
   language: LanguageCode;
   role: "youth" | "admin";
+  approvalStatus?: ApprovalStatus;
   avatarInitials: string;
 }
 
@@ -350,4 +352,15 @@ export interface AdminMonthlyMeeting {
   reflectionQuestionMr: string | null;
   attendeeCount: number;
   attendees: AdminMeetingAttendee[];
+}
+
+export interface AdminApprovalRequest {
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  batchName: string;
+  approvalStatus: "pending" | "rejected";
+  requestedAt: string;
+  reviewedAt: string | null;
 }

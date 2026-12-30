@@ -3,10 +3,14 @@ import { NirmanLoader } from "@/components/NirmanLoader";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BatchPhotosPanel } from "@/components/BatchPhotosPanel";
+import { getCurrentProfileResult } from "@/lib/auth";
 import { getYouthPhotosData } from "@/lib/photos";
 
 async function PhotosContent() {
-  const data = await getYouthPhotosData();
+  const [profileRes, data] = await Promise.all([
+    getCurrentProfileResult(),
+    getYouthPhotosData(),
+  ]);
 
   if (data.configured && !data.authenticated) {
     redirect("/login");
@@ -16,6 +20,13 @@ async function PhotosContent() {
   }
   if (data.configured && data.authenticated && !data.setupCompleted) {
     redirect("/setup");
+  }
+  if (
+    data.configured &&
+    data.authenticated &&
+    profileRes.profile.approvalStatus !== "approved"
+  ) {
+    redirect("/pending");
   }
 
   return (
