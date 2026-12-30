@@ -296,6 +296,11 @@ const en = {
     answerAfterAttending: "Mark this meeting attended to answer the reflection question.",
     errorSaveMeetingReflection: "Could not save your reflection.",
     errorUpdateAttendance: "Could not update attendance.",
+    meetingsCountSingular: "1 meeting",
+    meetingsCountPlural: "{count} meetings",
+    noMeetingsYet: "No meetings scheduled yet",
+    meetingCancelledBadge: "Cancelled",
+    cancelledNoAnswers: "This meeting was cancelled. New answers are disabled.",
   },
   photos: {
     pageTitle: "Photo Memories",

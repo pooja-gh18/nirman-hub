@@ -348,9 +348,9 @@ export function CalendarView({
         </div>
       </div>
 
-      {/* Side-by-side on laptop: activities left, sticky month grid right */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 lg:gap-6 items-start">
-        <div className="space-y-4 min-w-0">
+      {/* Calendar on top, full plan section below (all screens) */}
+      <div className="flex flex-col gap-5 lg:gap-6">
+        <div className="order-2 space-y-4 min-w-0">
           {canBuildPlan ? (
             <div className="flex flex-wrap items-center gap-2">
               {!isAfterMonth12 && (
@@ -546,8 +546,8 @@ export function CalendarView({
         </div>
         </div>
 
-        {/* Month Grid Card (sticky on laptop) */}
-        <section className="rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-4 lg:sticky lg:top-20">
+        {/* Month Grid Card (top on all screens, full available width) */}
+        <section className="order-1 rounded-3xl bg-card border border-line shadow-[0_6px_22px_rgba(107,74,50,0.06)] p-4">
         <div className="flex items-center justify-between gap-2 mb-4">
           <button
             type="button"

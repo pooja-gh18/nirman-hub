@@ -14,7 +14,7 @@ import {
   SparkLeafIcon,
 } from "@/components/Icons";
 import { useLanguage } from "@/components/LanguageProvider";
-import { MeetingFlower } from "@/components/MeetingFlower";
+import { MeetingFlower, type FlowerState } from "@/components/MeetingFlower";
 import {
   formatISTTimestamp,
   formatLongDate,
@@ -89,11 +89,10 @@ export function JourneyView({
   const [letterText, setLetterText] = useState("");
   const [letterError, setLetterError] = useState<string | null>(null);
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
-  const [reflectionDraft, setReflectionDraft] = useState("");
-  const [reflectionMsg, setReflectionMsg] = useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
+  const [reflectionDrafts, setReflectionDrafts] = useState<Record<string, string>>({});
+  const [reflectionMsgs, setReflectionMsgs] = useState<
+    Record<string, { type: "ok" | "err"; text: string }>
+  >({});
   const [optimisticAttended, setOptimisticAttended] = useState<
     Record<string, boolean>
   >({});
@@ -117,15 +116,17 @@ export function JourneyView({
 
       let earliestFuture: number | null = null;
       for (const m of months) {
-        const mtg = m.meeting;
-        if (!mtg) continue;
-        const unlockMs = getMeetingAttendanceUnlockMs(
-          mtg.meetingDate,
-          mtg.meetingTime
-        );
-        if (unlockMs !== null && unlockMs > now) {
-          if (earliestFuture === null || unlockMs < earliestFuture) {
-            earliestFuture = unlockMs;
+        const list = m.meetings ?? (m.meeting ? [m.meeting] : []);
+        for (const mtg of list) {
+          if (mtg.isCancelled) continue;
+          const unlockMs = getMeetingAttendanceUnlockMs(
+            mtg.meetingDate,
+            mtg.meetingTime
+          );
+          if (unlockMs !== null && unlockMs > now) {
+            if (earliestFuture === null || unlockMs < earliestFuture) {
+              earliestFuture = unlockMs;
+            }
           }
         }
       }
@@ -258,21 +259,32 @@ export function JourneyView({
     meetingId: string,
     questionSnapshot: string
   ) {
-    setReflectionMsg(null);
+    const content = reflectionDrafts[meetingId] ?? "";
+    setReflectionMsgs((prev) => {
+      const next = { ...prev };
+      delete next[meetingId];
+      return next;
+    });
     startTransition(async () => {
       const res = await saveMeetingReflectionAction({
         meetingId,
         questionSnapshot,
-        content: reflectionDraft,
+        content,
       });
       if (!res.ok) {
-        setReflectionMsg({
-          type: "err",
-          text: res.error ?? t.journey.errorSaveMeetingReflection,
-        });
+        setReflectionMsgs((prev) => ({
+          ...prev,
+          [meetingId]: {
+            type: "err",
+            text: res.error ?? t.journey.errorSaveMeetingReflection,
+          },
+        }));
         return;
       }
-      setReflectionMsg({ type: "ok", text: t.journey.reflectionSavedMsg });
+      setReflectionMsgs((prev) => ({
+        ...prev,
+        [meetingId]: { type: "ok", text: t.journey.reflectionSavedMsg },
+      }));
       router.refresh();
     });
   }
@@ -450,70 +462,109 @@ export function JourneyView({
             const isOdd = month.monthNumber % 2 === 1;
             const nodeX = isOdd ? 385 : 505;
             const nodeY = 1430 - (month.monthNumber - 1) * 100;
-            const meeting = month.meeting ?? null;
-            const attended = meeting
-              ? optimisticAttended[meeting.id] ?? meeting.attended
-              : false;
+            const monthMeetings =
+              month.meetings ?? (month.meeting ? [month.meeting] : []);
+            const activeMeetings = monthMeetings.filter((m) => !m.isCancelled);
+            const meeting =
+              activeMeetings.find(
+                (m) => m.meetingDate && m.meetingDate >= todayIST
+              ) ??
+              activeMeetings[0] ??
+              null;
+
+            // Exact flower rule:
+            // Ignore cancelled meetings and future meetings.
+            // A meeting is "held" once its start time in IST has passed.
+            const heldMeetings = activeMeetings.filter((m) => {
+              if (!m.meetingDate || !m.meetingTime) return false;
+              const startMs = Date.parse(
+                `${m.meetingDate}T${m.meetingTime.slice(0, 5)}:00+05:30`
+              );
+              return !Number.isNaN(startMs) && nowMs >= startMs;
+            });
+            const attendedHeldCount = heldMeetings.filter(
+              (m) => optimisticAttended[m.id] ?? m.attended
+            ).length;
+            const flowerState: FlowerState =
+              heldMeetings.length === 0 || attendedHeldCount === 0
+                ? "bud"
+                : attendedHeldCount < heldMeetings.length
+                ? "half"
+                : "bloom";
+
+            const attended = activeMeetings.some(
+              (m) => optimisticAttended[m.id] ?? m.attended
+            );
             const unlockMs = meeting
               ? getMeetingAttendanceUnlockMs(meeting.meetingDate, meeting.meetingTime)
               : null;
-            const canToggleAttendance = Boolean(
-              unlockMs !== null && nowMs >= unlockMs
-            );
+            const canToggleAttendance = activeMeetings.some((m) => {
+              const u = getMeetingAttendanceUnlockMs(m.meetingDate, m.meetingTime);
+              return u !== null && nowMs >= u;
+            });
             const hasReflections = (month.reflections?.length ?? 0) > 0;
             const isCurrent = month.status === "current";
             const monthLabel = fmt(t.journey.monthLabel, {
               n: month.monthNumber,
             });
+            const countLabel =
+              activeMeetings.length === 0
+                ? t.journey.meetingTba
+                : activeMeetings.length === 1
+                ? t.journey.meetingsCountSingular
+                : fmt(t.journey.meetingsCountPlural, {
+                    count: activeMeetings.length,
+                  });
             const meetingDateLabel = meeting?.meetingDate
-              ? `${formatShortMeetingDate(meeting.meetingDate)}${
-                  meeting.meetingTime
-                    ? ` • ${formatMeetingTime(meeting.meetingTime)}`
-                    : ""
-                }`
-              : t.journey.meetingTba;
+              ? activeMeetings.length > 1
+                ? `${countLabel} • ${formatShortMeetingDate(meeting.meetingDate)}`
+                : `${formatShortMeetingDate(meeting.meetingDate)}${
+                    meeting.meetingTime
+                      ? ` • ${formatMeetingTime(meeting.meetingTime)}`
+                      : ""
+                  }`
+              : countLabel;
 
             const flagClasses =
-              attended || hasReflections
+              flowerState === "bloom" || hasReflections
                 ? "bg-gradient-to-b from-[#4F8542] to-[#3F6B35] border-b-2 border-[#284721] text-cream"
-                : isCurrent || canToggleAttendance
+                : flowerState === "half" || isCurrent || canToggleAttendance
                 ? "bg-gradient-to-b from-[#F59F47] to-[#E8892B] border-b-2 border-[#B46316] text-cream"
                 : "bg-[#EFE6D6] border-b-2 border-[#C5B194] text-mud-soft";
 
             const cardClasses =
-              attended || hasReflections
+              flowerState === "bloom" || hasReflections
                 ? "bg-[#F6FBF3]/95 border-[#A8C686] border-b-[#3F6B35]"
-                : isCurrent || canToggleAttendance
+                : flowerState === "half" || isCurrent || canToggleAttendance
                 ? "bg-[#FFF9F0]/95 border-[#F2C18B] border-b-[#E8892B]"
                 : "bg-[#FFFDF8]/95 border-[#DFD2BD] border-b-[#BFA98A]";
 
             const openMonthModal = () => {
               setAttendanceError(null);
-              setReflectionMsg(null);
-              setReflectionDraft(meeting?.reflection?.content ?? "");
+              setReflectionMsgs({});
+              const nextDrafts: Record<string, string> = {};
+              for (const mtg of monthMeetings) {
+                nextDrafts[mtg.id] = mtg.reflection?.content ?? "";
+              }
+              setReflectionDrafts(nextDrafts);
               setModal({
                 kind: "reflection",
                 title: `${monthLabel}: ${t.journey.meetingTitle}`,
-                subtitle: meeting?.meetingDate
-                  ? `${formatLongDate(meeting.meetingDate)}${
-                      meeting.meetingTime
-                        ? ` • ${formatMeetingTime(meeting.meetingTime)}`
-                        : ""
-                    }`
-                  : t.journey.meetingTba,
+                subtitle: countLabel,
                 note: month.reflectionNote ?? month.reflectionPrompt,
-                status: attended
-                  ? t.journey.attendedBadge
-                  : hasReflections
-                  ? fmt(
-                      month.completedCount === 1
-                        ? t.journey.savedReflectionsSingular
-                        : t.journey.savedReflectionsPlural,
-                      { count: month.completedCount }
-                    )
-                  : isCurrent
-                  ? t.journey.activeMonthNoReflections
-                  : t.journey.upcomingMonth,
+                status:
+                  flowerState === "bloom"
+                    ? t.journey.attendedBadge
+                    : hasReflections
+                    ? fmt(
+                        month.completedCount === 1
+                          ? t.journey.savedReflectionsSingular
+                          : t.journey.savedReflectionsPlural,
+                        { count: month.completedCount }
+                      )
+                    : isCurrent
+                    ? t.journey.activeMonthNoReflections
+                    : t.journey.upcomingMonth,
                 entries: month.reflections,
                 monthNumber: month.monthNumber,
               });
@@ -525,42 +576,27 @@ export function JourneyView({
                 className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
                 style={{ left: pctX(nodeX), top: pctY(nodeY) }}
               >
-                {/* Flower marker: closed bud before attending, full bloom once attended */}
+                {/* Flower marker: bud (0 held attended), half (some), full bloom (all held attended) */}
                 <button
                   type="button"
-                  disabled={isPending && Boolean(meeting)}
-                  onClick={() => {
-                    if (meeting && canToggleAttendance) {
-                      handleToggleAttendance(meeting.id, !attended);
-                    } else {
-                      openMonthModal();
-                    }
-                  }}
-                  aria-label={
-                    attended
-                      ? `${monthLabel} — ${t.journey.attendedBadge}`
-                      : canToggleAttendance
-                      ? `${monthLabel} — ${t.journey.markAttended}`
-                      : monthLabel
-                  }
+                  onClick={openMonthModal}
+                  aria-label={`${monthLabel} — ${countLabel}`}
                   title={
                     attended
-                      ? t.journey.undoAttendance
+                      ? t.journey.attendedBadge
                       : canToggleAttendance
                       ? t.journey.markAttended
                       : unlockMs !== null
                       ? fmt(t.journey.availableFrom, {
                           time: formatISTTimestamp(unlockMs),
                         })
-                      : meeting?.meetingDate
-                      ? t.journey.attendanceNoTime
-                      : t.journey.attendanceNoDate
+                      : countLabel
                   }
                   className={`relative inline-flex items-center justify-center rounded-full transition-transform cursor-pointer ${
-                    canToggleAttendance ? "active:scale-95 hover:scale-105" : "opacity-90"
+                    canToggleAttendance ? "active:scale-95 hover:scale-105" : "opacity-95"
                   }`}
                 >
-                  <MeetingFlower attended={attended} canToggle={canToggleAttendance} />
+                  <MeetingFlower state={flowerState} canToggle={canToggleAttendance} />
                 </button>
 
                 {/* Raised 3D Month Card beside flower (left for odd, right for even) */}
@@ -878,184 +914,231 @@ export function JourneyView({
                   const modalMonth = modal.monthNumber
                     ? months.find((m) => m.monthNumber === modal.monthNumber)
                     : null;
-                  const modalMeeting = modalMonth?.meeting ?? null;
                   if (!modalMonth) return null;
-                  const modalAttended = modalMeeting
-                    ? optimisticAttended[modalMeeting.id] ?? modalMeeting.attended
-                    : false;
-                  const modalUnlockMs = modalMeeting
-                    ? getMeetingAttendanceUnlockMs(
-                        modalMeeting.meetingDate,
-                        modalMeeting.meetingTime
-                      )
-                    : null;
-                  const modalCanToggle = Boolean(
-                    modalUnlockMs !== null && nowMs >= modalUnlockMs
-                  );
-                  const activeQuestion = modalMeeting
-                    ? modalMeeting.reflection?.questionSnapshot ??
-                      resolveLocalizedQuestion(
-                        {
-                          en: modalMeeting.reflectionQuestionEn,
-                          hi: modalMeeting.reflectionQuestionHi,
-                          mr: modalMeeting.reflectionQuestionMr,
-                        },
-                        language
-                      )
-                    : null;
+                  const modalMeetings =
+                    modalMonth.meetings ??
+                    (modalMonth.meeting ? [modalMonth.meeting] : []);
+
+                  if (modalMeetings.length === 0) {
+                    return (
+                      <div className="rounded-2xl bg-cream border border-dashed border-line p-4 text-center text-xs text-ink-muted">
+                        {t.journey.noMeetingsYet}
+                      </div>
+                    );
+                  }
 
                   return (
-                    <>
-                    <div className="rounded-2xl bg-cream border border-line p-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <MeetingFlower
-                            attended={modalAttended}
-                            canToggle={modalCanToggle}
-                            className="h-9 w-9 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-mud">
-                              {t.journey.meetingTitle}
-                            </p>
-                            <p className="text-[11px] text-ink-muted">
-                              {modalMeeting?.meetingDate
-                                ? `${formatLongDate(modalMeeting.meetingDate)}${
-                                    modalMeeting.meetingTime
-                                      ? ` • ${formatMeetingTime(modalMeeting.meetingTime)}`
-                                      : ""
-                                  }`
-                                : t.journey.meetingTba}
-                            </p>
-                          </div>
-                        </div>
-                        {modalAttended && (
-                          <span className="rounded-full bg-leaf-pale border border-leaf-light px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
-                            {t.journey.attendedBadge}
-                          </span>
-                        )}
-                      </div>
-
+                    <div className="space-y-3">
                       {attendanceError && (
                         <p className="rounded-xl bg-pending-soft border border-pending/40 px-3 py-1.5 text-[11px] font-semibold text-pending">
                           {attendanceError}
                         </p>
                       )}
+                      {modalMeetings.map((mtg) => {
+                        const isCancelled = Boolean(mtg.isCancelled);
+                        const mtgAttended =
+                          optimisticAttended[mtg.id] ?? mtg.attended;
+                        const mtgUnlockMs = getMeetingAttendanceUnlockMs(
+                          mtg.meetingDate,
+                          mtg.meetingTime
+                        );
+                        const mtgCanToggle =
+                          !isCancelled &&
+                          mtgUnlockMs !== null &&
+                          nowMs >= mtgUnlockMs;
+                        const activeQuestion =
+                          mtg.reflection?.questionSnapshot ??
+                          resolveLocalizedQuestion(
+                            {
+                              en: mtg.reflectionQuestionEn,
+                              hi: mtg.reflectionQuestionHi,
+                              mr: mtg.reflectionQuestionMr,
+                            },
+                            language
+                          );
+                        const draft = reflectionDrafts[mtg.id] ?? "";
+                        const mtgMsg = reflectionMsgs[mtg.id];
+                        const safeHref = getSafeMeetingHref(mtg.meetingLink);
 
-                      <div className="flex flex-wrap gap-2">
-                        {(() => {
-                          const safeModalHref = getSafeMeetingHref(
-                            modalMeeting?.meetingLink
-                          );
-                          if (!safeModalHref) return null;
-                          return (
-                            <a
-                              href={safeModalHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="tap-scale flex-1 min-w-[120px] inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream cursor-pointer"
-                            >
-                              {t.journey.joinMeeting}
-                            </a>
-                          );
-                        })()}
-                        {modalMeeting && (modalCanToggle || modalAttended) ? (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() =>
-                              handleToggleAttendance(modalMeeting.id, !modalAttended)
-                            }
-                            className={`tap-scale flex-1 min-w-[120px] rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer disabled:opacity-60 ${
-                              modalAttended
-                                ? "bg-card border-line text-mud hover:bg-pending-soft hover:text-pending"
-                                : "bg-pending-soft border-pending/50 text-pending hover:bg-pending hover:text-cream"
+                        return (
+                          <div
+                            key={mtg.id}
+                            className={`rounded-2xl border p-3.5 space-y-2.5 ${
+                              isCancelled
+                                ? "bg-cream-dark/65 border-line opacity-85"
+                                : "bg-cream border-line"
                             }`}
                           >
-                            {modalAttended
-                              ? t.journey.undoAttendance
-                              : t.journey.markAttended}
-                          </button>
-                        ) : (
-                          <div className="w-full space-y-1.5">
-                            <button
-                              type="button"
-                              disabled
-                              className="w-full rounded-xl px-3 py-2 text-xs font-bold border border-line bg-card text-ink-muted opacity-65 cursor-not-allowed"
-                            >
-                              {t.journey.markAttended}
-                            </button>
-                            <p className="text-[11px] text-ink-muted">
-                              {modalUnlockMs !== null
-                                ? fmt(t.journey.availableFrom, {
-                                    time: formatISTTimestamp(modalUnlockMs),
-                                  })
-                                : modalMeeting?.meetingDate
-                                ? t.journey.attendanceNoTime
-                                : t.journey.attendanceNoDate}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <MeetingFlower
+                                  state={mtgAttended ? "bloom" : "bud"}
+                                  canToggle={mtgCanToggle}
+                                  className="h-8 w-8 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p
+                                    className={`text-xs font-bold text-mud ${
+                                      isCancelled ? "line-through" : ""
+                                    }`}
+                                  >
+                                    {mtg.title || t.journey.meetingTitle}
+                                  </p>
+                                  <p className="text-[11px] text-ink-muted">
+                                    {mtg.meetingDate
+                                      ? `${formatLongDate(mtg.meetingDate)}${
+                                          mtg.meetingTime
+                                            ? ` • ${formatMeetingTime(mtg.meetingTime)}`
+                                            : ""
+                                        }`
+                                      : t.journey.meetingTba}
+                                  </p>
+                                </div>
+                              </div>
+                              {isCancelled ? (
+                                <span className="rounded-full bg-pending-soft border border-pending/40 px-2 py-0.5 text-[10px] font-bold text-pending shrink-0">
+                                  {t.journey.meetingCancelledBadge}
+                                </span>
+                              ) : mtgAttended ? (
+                                <span className="rounded-full bg-leaf-pale border border-leaf-light px-2.5 py-0.5 text-[10.5px] font-bold text-leaf-dark shrink-0">
+                                  {t.journey.attendedBadge}
+                                </span>
+                              ) : null}
+                            </div>
 
-                    {modalMeeting && activeQuestion && (
-                      <div className="rounded-2xl bg-cream border border-line p-3.5 space-y-2.5">
-                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-leaf-dark">
-                          {t.journey.meetingReflectionLabel}
-                        </p>
-                        <p className="font-serif text-sm font-semibold text-mud leading-snug">
-                          {activeQuestion}
-                        </p>
+                            {!isCancelled && (
+                              <div className="flex flex-wrap gap-2">
+                                {safeHref && (
+                                  <a
+                                    href={safeHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="tap-scale flex-1 min-w-[110px] inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream cursor-pointer"
+                                  >
+                                    {t.journey.joinMeeting}
+                                  </a>
+                                )}
+                                {mtgCanToggle || mtgAttended ? (
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() =>
+                                      handleToggleAttendance(mtg.id, !mtgAttended)
+                                    }
+                                    className={`tap-scale flex-1 min-w-[110px] rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer disabled:opacity-60 ${
+                                      mtgAttended
+                                        ? "bg-card border-line text-mud hover:bg-pending-soft hover:text-pending"
+                                        : "bg-pending-soft border-pending/50 text-pending hover:bg-pending hover:text-cream"
+                                    }`}
+                                  >
+                                    {mtgAttended
+                                      ? t.journey.undoAttendance
+                                      : t.journey.markAttended}
+                                  </button>
+                                ) : (
+                                  <div className="w-full space-y-1">
+                                    <button
+                                      type="button"
+                                      disabled
+                                      className="w-full rounded-xl px-3 py-2 text-xs font-bold border border-line bg-card text-ink-muted opacity-65 cursor-not-allowed"
+                                    >
+                                      {t.journey.markAttended}
+                                    </button>
+                                    <p className="text-[11px] text-ink-muted">
+                                      {mtgUnlockMs !== null
+                                        ? fmt(t.journey.availableFrom, {
+                                            time: formatISTTimestamp(mtgUnlockMs),
+                                          })
+                                        : mtg.meetingDate
+                                        ? t.journey.attendanceNoTime
+                                        : t.journey.attendanceNoDate}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
 
-                        {modalAttended ? (
-                          <>
-                            <p className="text-[11px] text-ink-muted leading-snug">
-                              {t.calendar.reflectionAdminNotice}
-                            </p>
-                            <textarea
-                              rows={3}
-                              value={reflectionDraft}
-                              onChange={(e) => setReflectionDraft(e.target.value)}
-                              placeholder={t.journey.meetingReflectionPlaceholder}
-                              className="w-full rounded-xl bg-card border border-line p-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
-                            />
-                            {reflectionMsg && (
-                              <p
-                                className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold border ${
-                                  reflectionMsg.type === "ok"
-                                    ? "bg-leaf-pale border-leaf-light text-leaf-dark"
-                                    : "bg-pending-soft border-pending/40 text-pending"
-                                }`}
-                              >
-                                {reflectionMsg.text}
+                            {isCancelled && (
+                              <p className="text-[11px] text-ink-muted italic">
+                                {t.journey.cancelledNoAnswers}
                               </p>
                             )}
-                            <button
-                              type="button"
-                              disabled={isPending || reflectionDraft.trim().length < 3}
-                              onClick={() =>
-                                handleSaveMeetingReflection(
-                                  modalMeeting.id,
-                                  activeQuestion
-                                )
-                              }
-                              className="tap-scale w-full rounded-xl bg-leaf hover:bg-leaf-dark py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
-                            >
-                              {isPending
-                                ? t.journey.savingReflection
-                                : t.journey.saveReflection}
-                            </button>
-                          </>
-                        ) : (
-                          <p className="text-xs text-ink-muted">
-                            {t.journey.answerAfterAttending}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    </>
+
+                            {activeQuestion && (
+                              <div className="rounded-xl bg-card border border-line/80 p-3 space-y-2">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-leaf-dark">
+                                  {t.journey.meetingReflectionLabel}
+                                </p>
+                                <p className="font-serif text-xs font-semibold text-mud leading-snug">
+                                  {activeQuestion}
+                                </p>
+
+                                {isCancelled ? (
+                                  mtg.reflection?.content ? (
+                                    <p className="text-xs leading-relaxed text-ink whitespace-pre-wrap">
+                                      {mtg.reflection.content}
+                                    </p>
+                                  ) : null
+                                ) : mtgAttended ? (
+                                  <>
+                                    <p className="text-[10.5px] text-ink-muted leading-snug">
+                                      {t.calendar.reflectionAdminNotice}
+                                    </p>
+                                    <textarea
+                                      rows={3}
+                                      value={draft}
+                                      onChange={(e) =>
+                                        setReflectionDrafts((prev) => ({
+                                          ...prev,
+                                          [mtg.id]: e.target.value,
+                                        }))
+                                      }
+                                      placeholder={
+                                        t.journey.meetingReflectionPlaceholder
+                                      }
+                                      className="w-full rounded-xl bg-cream border border-line p-2.5 text-xs text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-leaf"
+                                    />
+                                    {mtgMsg && (
+                                      <p
+                                        className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold border ${
+                                          mtgMsg.type === "ok"
+                                            ? "bg-leaf-pale border-leaf-light text-leaf-dark"
+                                            : "bg-pending-soft border-pending/40 text-pending"
+                                        }`}
+                                      >
+                                        {mtgMsg.text}
+                                      </p>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        isPending || draft.trim().length < 3
+                                      }
+                                      onClick={() =>
+                                        handleSaveMeetingReflection(
+                                          mtg.id,
+                                          activeQuestion
+                                        )
+                                      }
+                                      className="tap-scale w-full rounded-xl bg-leaf hover:bg-leaf-dark py-2 text-xs font-bold text-cream disabled:opacity-50 cursor-pointer"
+                                    >
+                                      {isPending
+                                        ? t.journey.savingReflection
+                                        : t.journey.saveReflection}
+                                    </button>
+                                  </>
+                                ) : (
+                                  <p className="text-[11px] text-ink-muted">
+                                    {t.journey.answerAfterAttending}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   );
                 })()}
 

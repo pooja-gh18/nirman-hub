@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   AdminApprovalRequest,
   AdminBatchSummary,
-  AdminMeetingAttendee,
   AdminMonthlyMeeting,
   AdminPreworkshopItem,
   AdminReportedMessage,
@@ -227,55 +226,45 @@ export async function getAdminDashboardData(
     ]);
     batchPhotos = photosRes;
 
-    const meetingByMonth = new Map<number, AdminMonthlyMeeting>();
-    for (const row of (meetingsRes.data ?? []) as {
-      meeting_id: string;
-      month_number: number;
-      meeting_date: string | null;
-      meeting_time: string | null;
-      meeting_link: string | null;
-      reflection_question_en: string | null;
-      reflection_question_hi: string | null;
-      reflection_question_mr: string | null;
-      attendee_count: number;
-      attendees: { user_id: string; full_name: string; attended_at: string }[] | null;
-    }[]) {
-      const attendees: AdminMeetingAttendee[] = (row.attendees ?? []).map((a) => ({
+    monthlyMeetings = (
+      (meetingsRes.data ?? []) as {
+        meeting_id: string;
+        month_number: number;
+        title: string | null;
+        meeting_date: string | null;
+        meeting_time: string | null;
+        meeting_link: string | null;
+        reflection_question_en: string | null;
+        reflection_question_hi: string | null;
+        reflection_question_mr: string | null;
+        is_cancelled: boolean | null;
+        cancelled_at: string | null;
+        attendee_count: number;
+        reflection_count: number;
+        attendees: { user_id: string; full_name: string; attended_at: string }[] | null;
+        created_at?: string;
+      }[]
+    ).map((row) => ({
+      meetingId: row.meeting_id,
+      monthNumber: row.month_number,
+      title: row.title?.trim() || `Month ${row.month_number} Meeting`,
+      meetingDate: row.meeting_date ?? null,
+      meetingTime: row.meeting_time ? row.meeting_time.slice(0, 5) : null,
+      meetingLink: row.meeting_link ?? null,
+      reflectionQuestionEn: row.reflection_question_en ?? null,
+      reflectionQuestionHi: row.reflection_question_hi ?? null,
+      reflectionQuestionMr: row.reflection_question_mr ?? null,
+      isCancelled: Boolean(row.is_cancelled),
+      cancelledAt: row.cancelled_at ?? null,
+      attendeeCount: Number(row.attendee_count ?? 0),
+      reflectionCount: Number(row.reflection_count ?? 0),
+      attendees: (row.attendees ?? []).map((a) => ({
         userId: a.user_id,
         fullName: a.full_name || "Nirman Youth",
         attendedAt: a.attended_at,
-      }));
-      meetingByMonth.set(row.month_number, {
-        meetingId: row.meeting_id,
-        monthNumber: row.month_number,
-        meetingDate: row.meeting_date ?? null,
-        meetingTime: row.meeting_time ? row.meeting_time.slice(0, 5) : null,
-        meetingLink: row.meeting_link ?? null,
-        reflectionQuestionEn: row.reflection_question_en ?? null,
-        reflectionQuestionHi: row.reflection_question_hi ?? null,
-        reflectionQuestionMr: row.reflection_question_mr ?? null,
-        attendeeCount: Number(row.attendee_count ?? 0),
-        attendees,
-      });
-    }
-
-    monthlyMeetings = Array.from({ length: 12 }, (_, idx) => {
-      const monthNumber = idx + 1;
-      return (
-        meetingByMonth.get(monthNumber) ?? {
-          meetingId: null,
-          monthNumber,
-          meetingDate: null,
-          meetingTime: null,
-          meetingLink: null,
-          reflectionQuestionEn: null,
-          reflectionQuestionHi: null,
-          reflectionQuestionMr: null,
-          attendeeCount: 0,
-          attendees: [],
-        }
-      );
-    });
+      })),
+      createdAt: row.created_at,
+    }));
 
     preworkshopItems = (preRes.data ?? [])
       .map((row): AdminPreworkshopItem | null => {

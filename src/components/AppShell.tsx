@@ -85,8 +85,12 @@ function AppShellInner({
   ];
 
   const sidebarItems = [
-    ...navItems,
+    { href: "/", label: t.nav.home, Icon: HomeIcon },
+    { href: "/calendar", label: t.nav.calendar, Icon: CalendarIcon },
+    { href: "/journey", label: t.nav.journey, Icon: JourneyIcon },
+    { href: "/photos", label: t.nav.photos, Icon: PhotosIcon },
     { href: "/community", label: t.nav.community, Icon: CommunityIcon },
+    { href: "/settings", label: t.nav.settings, Icon: SettingsIcon },
   ];
 
   return (

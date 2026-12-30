@@ -600,11 +600,12 @@ export function AdminView({
         </section>
       )}
 
-      {/* 3b. Monthly meetings (Months 1-12 + attendance) */}
+      {/* 3b. Monthly meetings (multiple per month + attendance) */}
       {activeBatch && (
         <AdminMonthlyMeetingsPanel
           batchId={activeBatch.batchId}
           batchName={activeBatch.batchName}
+          batches={batches}
           meetings={monthlyMeetings}
         />
       )}

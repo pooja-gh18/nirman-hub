@@ -31,12 +31,18 @@ function unwrapJoinedResource(rel: unknown): {
   return { title: r.title, sectionId: r.section_id ?? null };
 }
 
-function unwrapMeetingMonth(rel: unknown): number | null {
-  if (!rel) return null;
+function unwrapMeetingInfo(rel: unknown): {
+  monthNumber: number | null;
+  title: string | null;
+} {
+  if (!rel) return { monthNumber: null, title: null };
   const obj = Array.isArray(rel) ? rel[0] : rel;
-  if (!obj || typeof obj !== "object") return null;
-  const m = obj as { month_number?: number };
-  return typeof m.month_number === "number" ? m.month_number : null;
+  if (!obj || typeof obj !== "object") return { monthNumber: null, title: null };
+  const m = obj as { month_number?: number; title?: string | null };
+  return {
+    monthNumber: typeof m.month_number === "number" ? m.month_number : null,
+    title: m.title?.trim() || null,
+  };
 }
 
 export async function getMyReflectionsData(): Promise<MyReflectionsData> {
@@ -93,7 +99,7 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
         .order("completed_at", { ascending: false }),
       supabase
         .from("meeting_reflections")
-        .select("id, question_snapshot, content, updated_at, monthly_meetings(month_number)")
+        .select("id, question_snapshot, content, updated_at, monthly_meetings(month_number, title)")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false }),
       supabase
@@ -159,13 +165,17 @@ export async function getMyReflectionsData(): Promise<MyReflectionsData> {
   }
 
   for (const row of meetingRes.data ?? []) {
-    const monthNumber = unwrapMeetingMonth(row.monthly_meetings);
+    const mtgInfo = unwrapMeetingInfo(row.monthly_meetings);
     const dateKey = toDateKeyIST(row.updated_at);
     if (dateKey > todayIST) continue;
     items.push({
       id: `mtg-${row.id}`,
       kind: "meeting",
-      title: monthNumber ? `Month ${monthNumber} Meeting` : "Monthly Meeting",
+      title:
+        mtgInfo.title ||
+        (mtgInfo.monthNumber
+          ? `Month ${mtgInfo.monthNumber} Meeting`
+          : "Monthly Meeting"),
       typeLabel: "meeting",
       question: row.question_snapshot,
       content: row.content,

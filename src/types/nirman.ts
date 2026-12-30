@@ -122,12 +122,15 @@ export interface JourneyReflectionEntry {
 export interface MonthlyMeeting {
   id: string;
   monthNumber: number; // 1..12
+  title: string;
   meetingDate: string | null; // YYYY-MM-DD (IST)
   meetingTime: string | null; // HH:MM (IST)
   meetingLink: string | null; // https://...
   reflectionQuestionEn: string | null;
   reflectionQuestionHi: string | null;
   reflectionQuestionMr: string | null;
+  isCancelled?: boolean;
+  cancelledAt?: string | null;
   attended: boolean;
   attendedAt: string | null;
   reflection: {
@@ -150,6 +153,7 @@ export interface JourneyMonth {
   completedCount: number;
   totalCount: number;
   meeting?: MonthlyMeeting | null;
+  meetings?: MonthlyMeeting[];
 }
 
 export interface LetterState {
@@ -344,16 +348,21 @@ export interface AdminMeetingAttendee {
 }
 
 export interface AdminMonthlyMeeting {
-  meetingId: string | null;
+  meetingId: string;
   monthNumber: number;
+  title: string;
   meetingDate: string | null;
   meetingTime: string | null; // HH:MM
   meetingLink: string | null;
   reflectionQuestionEn: string | null;
   reflectionQuestionHi: string | null;
   reflectionQuestionMr: string | null;
+  isCancelled: boolean;
+  cancelledAt: string | null;
   attendeeCount: number;
+  reflectionCount: number;
   attendees: AdminMeetingAttendee[];
+  createdAt?: string;
 }
 
 export interface AdminApprovalRequest {

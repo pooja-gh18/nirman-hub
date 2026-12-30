@@ -13,6 +13,7 @@ export interface PendingReminderItem {
 export interface MeetingReminderItem {
   meetingId: string;
   monthNumber: number;
+  title?: string | null;
   meetingDate: string; // YYYY-MM-DD
   meetingTime: string | null; // HH:MM
   meetingLink: string | null;
@@ -109,10 +110,11 @@ function buildReminderHtml(params: {
         ${meetings
           .map((m) => {
             const timeLabel = formatTimeIST(m.meetingTime);
+            const meetingTitle = m.title?.trim() || `Month ${m.monthNumber} Meeting`;
             return `
           <div style="margin-bottom:10px;padding:12px 14px;background:#F6FBF3;border:1px solid #A8C686;border-radius:12px;">
             <div style="font-size:15px;font-weight:700;color:#3F6B35;">
-              Month ${m.monthNumber} Meeting
+              ${escapeHtml(meetingTitle)}
             </div>
             <div style="margin-top:3px;font-size:13px;color:#4F3522;">
               ${escapeHtml(m.meetingDate)}${timeLabel ? ` &bull; ${escapeHtml(timeLabel)}` : ""}
@@ -211,8 +213,9 @@ function buildReminderText(params: {
     parts.push(`Monthly Meeting${params.meetings.length === 1 ? "" : "s"} today (${params.todayIST} IST):`);
     for (const m of params.meetings) {
       const timeLabel = formatTimeIST(m.meetingTime);
+      const meetingTitle = m.title?.trim() || `Month ${m.monthNumber} Meeting`;
       parts.push(
-        `- Month ${m.monthNumber} Meeting (${m.meetingDate}${timeLabel ? `, ${timeLabel}` : ""})${m.meetingLink ? ` — Join: ${m.meetingLink}` : ""}`
+        `- ${meetingTitle} (${m.meetingDate}${timeLabel ? `, ${timeLabel}` : ""})${m.meetingLink ? ` — Join: ${m.meetingLink}` : ""}`
       );
     }
     parts.push("");
@@ -280,8 +283,9 @@ export async function runDailyReminders(options?: {
       supabase.from("reflections").select("user_id, resource_id"),
       supabase
         .from("monthly_meetings")
-        .select("id, batch_id, month_number, meeting_date, meeting_time, meeting_link")
-        .eq("meeting_date", todayIST),
+        .select("id, batch_id, month_number, title, meeting_date, meeting_time, meeting_link, is_cancelled")
+        .eq("meeting_date", todayIST)
+        .eq("is_cancelled", false),
       supabase
         .from("meeting_reminder_logs")
         .select("meeting_id, user_id")
@@ -350,6 +354,7 @@ export async function runDailyReminders(options?: {
     list.push({
       meetingId: m.id,
       monthNumber: m.month_number,
+      title: m.title ?? null,
       meetingDate: m.meeting_date,
       meetingTime: m.meeting_time ? m.meeting_time.slice(0, 5) : null,
       meetingLink: m.meeting_link ?? null,
@@ -480,9 +485,9 @@ export async function runDailyReminders(options?: {
     const subject = useSampleForForceTest
       ? `NIRMAN Test Reminder (${todayIST} IST)`
       : meetingsForUser.length > 0 && itemsToSend.length > 0
-      ? `NIRMAN Reminder (${todayIST}): Month ${meetingsForUser[0].monthNumber} Meeting & ${itemsToSend.length} ${itemsToSend.length === 1 ? "activity" : "activities"}`
+      ? `NIRMAN Reminder (${todayIST}): ${meetingsForUser[0].title?.trim() || `Month ${meetingsForUser[0].monthNumber} Meeting`} & ${itemsToSend.length} ${itemsToSend.length === 1 ? "activity" : "activities"}`
       : meetingsForUser.length > 0
-      ? `NIRMAN Meeting Today (${todayIST} IST): Month ${meetingsForUser[0].monthNumber}`
+      ? `NIRMAN Meeting Today (${todayIST} IST): ${meetingsForUser[0].title?.trim() || `Month ${meetingsForUser[0].monthNumber} Meeting`}`
       : `NIRMAN Reminder (${todayIST}): ${itemsToSend.length} pending ${itemsToSend.length === 1 ? "activity" : "activities"} today`;
 
     // Short delay between emails to stay within Resend's rate limit

@@ -260,9 +260,10 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       batchId
         ? supabase
             .from("monthly_meetings")
-            .select("id, month_number, meeting_date, meeting_time, meeting_link, reflection_question_en, reflection_question_hi, reflection_question_mr")
+            .select("id, month_number, title, meeting_date, meeting_time, meeting_link, reflection_question_en, reflection_question_hi, reflection_question_mr, is_cancelled, cancelled_at")
             .eq("batch_id", batchId)
-            .order("month_number", { ascending: true })
+            .order("meeting_date", { ascending: true, nullsFirst: false })
+            .order("meeting_time", { ascending: true, nullsFirst: false })
         : Promise.resolve({ data: [], error: null }),
       supabase
         .from("meeting_attendance")
@@ -500,22 +501,27 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     });
   }
 
-  const meetingByMonth = new Map<number, JourneyMonth["meeting"]>();
+  const meetingsByMonth = new Map<number, NonNullable<JourneyMonth["meetings"]>>();
   for (const m of meetingsRes.data ?? []) {
     const attendedAt = attendanceByMeetingId.get(m.id) ?? null;
-    meetingByMonth.set(m.month_number, {
+    const list = meetingsByMonth.get(m.month_number) ?? [];
+    list.push({
       id: m.id,
       monthNumber: m.month_number,
+      title: m.title?.trim() || `Month ${m.month_number} Meeting`,
       meetingDate: m.meeting_date ?? null,
       meetingTime: m.meeting_time ? m.meeting_time.slice(0, 5) : null,
       meetingLink: m.meeting_link ?? null,
       reflectionQuestionEn: m.reflection_question_en ?? null,
       reflectionQuestionHi: m.reflection_question_hi ?? null,
       reflectionQuestionMr: m.reflection_question_mr ?? null,
+      isCancelled: Boolean(m.is_cancelled),
+      cancelledAt: m.cancelled_at ?? null,
       attended: Boolean(attendedAt),
       attendedAt,
       reflection: reflectionByMeetingId.get(m.id) ?? null,
     });
+    meetingsByMonth.set(m.month_number, list);
   }
 
   const journeyMonths: JourneyMonth[] = MONTH_THEMES.map((theme, idx) => {
@@ -535,12 +541,23 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
 
     const completedCount = monthRefls.length;
     const totalCount = monthActs.length;
-    const meeting = meetingByMonth.get(monthNumber) ?? null;
+    const monthMeetings = meetingsByMonth.get(monthNumber) ?? [];
+    const activeMeetings = monthMeetings.filter((m) => !m.isCancelled);
+    const nextMeeting =
+      activeMeetings.find((m) => m.meetingDate && m.meetingDate >= todayIST) ??
+      activeMeetings[0] ??
+      null;
 
     let status: JourneyMonth["status"] = "upcoming";
-    if (meeting?.attended || (completedCount > 0 && completedCount >= totalCount)) {
+    if (
+      activeMeetings.some((m) => m.attended) ||
+      (completedCount > 0 && completedCount >= totalCount)
+    ) {
       status = "completed";
-    } else if (monthNumber === currentMonthNum || (totalCount > 0 && completedCount < totalCount)) {
+    } else if (
+      monthNumber === currentMonthNum ||
+      (totalCount > 0 && completedCount < totalCount)
+    ) {
       status = "current";
     }
 
@@ -558,7 +575,8 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
       reflections: monthRefls,
       completedCount,
       totalCount,
-      meeting,
+      meeting: nextMeeting,
+      meetings: monthMeetings,
     };
   });
 

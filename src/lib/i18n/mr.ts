@@ -298,6 +298,11 @@ const mr: Translations = {
     answerAfterAttending: "चिंतन प्रश्नाचे उत्तर देण्यासाठी आधी या बैठकीला उपस्थित म्हणून नोंदवा.",
     errorSaveMeetingReflection: "तुमचे चिंतन जतन करता आले नाही.",
     errorUpdateAttendance: "हजेरी अपडेट करता आली नाही.",
+    meetingsCountSingular: "1 बैठक",
+    meetingsCountPlural: "{count} बैठका",
+    noMeetingsYet: "अजून कोणतीही बैठक ठरलेली नाही",
+    meetingCancelledBadge: "रद्द",
+    cancelledNoAnswers: "ही बैठक रद्द करण्यात आली आहे. नवीन उत्तरे बंद आहेत.",
   },
   photos: {
     pageTitle: "फोटो आठवणी",

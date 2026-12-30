@@ -265,8 +265,10 @@ function normalizeMeetingLink(raw: string | null | undefined): {
 }
 
 export async function saveMonthlyMeetingAction(input: {
+  meetingId?: string | null;
   batchId: string;
   monthNumber: number;
+  title: string;
   meetingDate: string | null;
   meetingTime: string | null;
   meetingLink: string | null;
@@ -279,6 +281,10 @@ export async function saveMonthlyMeetingAction(input: {
   }
   if (!Number.isInteger(input.monthNumber) || input.monthNumber < 1 || input.monthNumber > 12) {
     return { ok: false, error: "Month must be between 1 and 12." };
+  }
+  const cleanTitle = input.title.trim();
+  if (!cleanTitle || cleanTitle.length > 120) {
+    return { ok: false, error: "Title must be between 1 and 120 characters." };
   }
 
   const linkCheck = normalizeMeetingLink(input.meetingLink);
@@ -296,43 +302,96 @@ export async function saveMonthlyMeetingAction(input: {
   const auth = await requireAdminClient();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const { error } = await auth.supabase.from("monthly_meetings").upsert(
-    {
+  if (input.meetingId) {
+    // Check if schedule fields should be locked (DB trigger also enforces this)
+    const { data: existing } = await auth.supabase
+      .from("monthly_meetings")
+      .select("id")
+      .eq("id", input.meetingId)
+      .maybeSingle();
+
+    if (!existing) {
+      return { ok: false, error: "Meeting not found." };
+    }
+
+    const [attCountRes, reflCountRes] = await Promise.all([
+      auth.supabase
+        .from("meeting_attendance")
+        .select("id", { count: "exact", head: true })
+        .eq("meeting_id", input.meetingId),
+      auth.supabase
+        .from("meeting_reflections")
+        .select("id", { count: "exact", head: true })
+        .eq("meeting_id", input.meetingId),
+    ]);
+
+    const isLocked =
+      (attCountRes.count ?? 0) > 0 || (reflCountRes.count ?? 0) > 0;
+
+    const updatePayload = isLocked
+      ? {
+          title: cleanTitle,
+          meeting_link: linkCheck.value,
+          reflection_question_en: cleanQEn,
+          reflection_question_hi: cleanQHi,
+          reflection_question_mr: cleanQMr,
+          updated_at: new Date().toISOString(),
+        }
+      : {
+          batch_id: input.batchId,
+          month_number: input.monthNumber,
+          title: cleanTitle,
+          meeting_date: cleanDate,
+          meeting_time: cleanTime,
+          meeting_link: linkCheck.value,
+          reflection_question_en: cleanQEn,
+          reflection_question_hi: cleanQHi,
+          reflection_question_mr: cleanQMr,
+          updated_at: new Date().toISOString(),
+        };
+
+    const { error } = await auth.supabase
+      .from("monthly_meetings")
+      .update(updatePayload)
+      .eq("id", input.meetingId);
+
+    if (error) {
+      if (error.message?.includes("MEETING_SCHEDULE_LOCKED")) {
+        return {
+          ok: false,
+          error:
+            "Batch, month, date, and time are locked after attendance or answers are recorded. Cancel this meeting and create a new one to reschedule.",
+        };
+      }
+      return { ok: false, error: "Could not update monthly meeting." };
+    }
+  } else {
+    const { error } = await auth.supabase.from("monthly_meetings").insert({
       batch_id: input.batchId,
       month_number: input.monthNumber,
+      title: cleanTitle,
       meeting_date: cleanDate,
       meeting_time: cleanTime,
       meeting_link: linkCheck.value,
       reflection_question_en: cleanQEn,
       reflection_question_hi: cleanQHi,
       reflection_question_mr: cleanQMr,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "batch_id,month_number" }
-  );
+      is_cancelled: false,
+    });
 
-  if (error) {
-    return { ok: false, error: "Could not save monthly meeting." };
+    if (error) {
+      return { ok: false, error: "Could not create monthly meeting." };
+    }
   }
 
   revalidateAdminPaths();
   return { ok: true };
 }
 
-/**
- * Clears ONLY the date, time, and link for a monthly meeting.
- * Never deletes the meeting row or its attendance records.
- */
-export async function clearMonthlyMeetingAction(input: {
-  batchId: string;
-  monthNumber: number;
-}): Promise<AdminActionResult> {
-  if (!input.batchId) {
-    return { ok: false, error: "Batch is required." };
-  }
-  if (!Number.isInteger(input.monthNumber) || input.monthNumber < 1 || input.monthNumber > 12) {
-    return { ok: false, error: "Month must be between 1 and 12." };
-  }
+export async function cancelMonthlyMeetingAction(
+  meetingId: string
+): Promise<AdminActionResult> {
+  if (!meetingId) return { ok: false, error: "Meeting ID is required." };
 
   const auth = await requireAdminClient();
   if (!auth.ok) return { ok: false, error: auth.error };
@@ -340,16 +399,42 @@ export async function clearMonthlyMeetingAction(input: {
   const { error } = await auth.supabase
     .from("monthly_meetings")
     .update({
-      meeting_date: null,
-      meeting_time: null,
-      meeting_link: null,
+      is_cancelled: true,
+      cancelled_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq("batch_id", input.batchId)
-    .eq("month_number", input.monthNumber);
+    .eq("id", meetingId);
 
   if (error) {
-    return { ok: false, error: "Could not clear meeting details." };
+    return { ok: false, error: "Could not cancel meeting." };
+  }
+
+  revalidateAdminPaths();
+  return { ok: true };
+}
+
+export async function deleteMonthlyMeetingAction(
+  meetingId: string
+): Promise<AdminActionResult> {
+  if (!meetingId) return { ok: false, error: "Meeting ID is required." };
+
+  const auth = await requireAdminClient();
+  if (!auth.ok) return { ok: false, error: auth.error };
+
+  const { error } = await auth.supabase
+    .from("monthly_meetings")
+    .delete()
+    .eq("id", meetingId);
+
+  if (error) {
+    if (error.message?.includes("MEETING_HAS_RECORDS")) {
+      return {
+        ok: false,
+        error:
+          "Cannot delete a meeting with attendance or reflection answers. Cancel it instead.",
+      };
+    }
+    return { ok: false, error: "Could not delete meeting." };
   }
 
   revalidateAdminPaths();
