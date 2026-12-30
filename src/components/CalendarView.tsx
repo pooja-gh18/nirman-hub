@@ -502,11 +502,11 @@ export function CalendarView({
                         <CalendarIcon className="h-3 w-3" />
                         {formatShortDate(item.scheduledDate)}
                       </span>
-                    ) : (
+                    ) : !isCompleted ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-pending bg-pending-soft/60 px-2.5 py-0.5 text-[10.5px] font-bold text-pending">
-                        {isCompleted ? t.calendar.notScheduled : t.calendar.schedule}
+                        {t.calendar.schedule}
                       </span>
-                    )}
+                    ) : null}
                     <span
                       className={`text-[10.5px] font-semibold ${
                         isCompleted ? "text-leaf" : "text-pending"
@@ -1063,21 +1063,29 @@ export function CalendarView({
                                   {item.title}
                                 </p>
                               </div>
-                              <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                  isCompleted
-                                    ? "bg-leaf-pale text-leaf-dark"
+                              <div className="shrink-0 flex items-center gap-1.5">
+                                {isCompleted && item.scheduledDate && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-leaf-pale px-2 py-0.5 text-[10px] font-semibold text-leaf-dark">
+                                    <CalendarIcon className="h-2.5 w-2.5" />
+                                    {formatShortDate(item.scheduledDate)}
+                                  </span>
+                                )}
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    isCompleted
+                                      ? "bg-leaf-pale text-leaf-dark"
+                                      : item.scheduledDate
+                                      ? "bg-pending-soft text-pending"
+                                      : "border border-dashed border-pending text-pending"
+                                  }`}
+                                >
+                                  {isCompleted
+                                    ? t.calendar.statusCompleted
                                     : item.scheduledDate
-                                    ? "bg-pending-soft text-pending"
-                                    : "border border-dashed border-pending text-pending"
-                                }`}
-                              >
-                                {isCompleted
-                                  ? t.calendar.statusCompleted
-                                  : item.scheduledDate
-                                  ? formatShortDate(item.scheduledDate)
-                                  : t.calendar.notScheduled}
-                              </span>
+                                    ? formatShortDate(item.scheduledDate)
+                                    : t.calendar.notScheduled}
+                                </span>
+                              </div>
                             </button>
                           );
                         })}
