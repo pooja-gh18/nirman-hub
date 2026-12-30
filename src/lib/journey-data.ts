@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { getCurrentProfileResult } from "@/lib/auth";
 import {
   computeJourneyPhase,
+  getLetterUnlockDate,
   getMonthCalendarLabel,
   getMonthNumberFromDates,
   getTodayIST,
@@ -155,6 +156,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         status: "sealed_until_w2",
         workshop1Date: "2026-11-15",
         workshop2Date: "2027-11-15",
+        unlockDate: getLetterUnlockDate("2026-11-15"),
         content: null,
         writtenAt: null,
       },
@@ -202,6 +204,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         status: "locked_before_w1",
         workshop1Date: null,
         workshop2Date: null,
+        unlockDate: null,
         content: null,
         writtenAt: null,
       },
@@ -559,21 +562,27 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
     };
   });
 
-  // Letter to Self state (strictly enforced by DB RLS using Asia/Kolkata DB time!)
+  // Letter to Self state (unlocks 6 months after Workshop .1, enforced by DB RLS in Asia/Kolkata)
   const hasWritten = Boolean(hasLetterRes.data);
+  const letterUnlockDate = getLetterUnlockDate(batch?.workshop1Date ?? null);
+  const isLetterUnlocked = Boolean(
+    letterUnlockDate && todayIST >= letterUnlockDate
+  );
+
   let letter: LetterState = {
     status: "locked_before_w1",
     workshop1Date: batch?.workshop1Date ?? null,
     workshop2Date: batch?.workshop2Date ?? null,
+    unlockDate: letterUnlockDate,
     content: null,
     writtenAt: null,
   };
 
   if (phase === "preworkshop") {
     letter.status = "locked_before_w1";
-  } else if (phase === "active_plan") {
+  } else if (!isLetterUnlocked) {
     letter.status = hasWritten ? "sealed_until_w2" : "can_write";
-  } else if (phase === "workshop2_reached") {
+  } else {
     if (hasWritten) {
       const { data: letterRow } = await supabase
         .from("letters")
@@ -585,6 +594,7 @@ export async function getUserJourneyData(): Promise<UserJourneyBundle> {
         status: letterRow ? "unlocked" : "sealed_until_w2",
         workshop1Date: batch?.workshop1Date ?? null,
         workshop2Date: batch?.workshop2Date ?? null,
+        unlockDate: letterUnlockDate,
         content: letterRow?.content ?? null,
         writtenAt: letterRow?.written_at ? toDateKeyIST(letterRow.written_at) : null,
       };

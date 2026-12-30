@@ -256,10 +256,10 @@ const en = {
     letterStartsOn: "Starts {date}",
     letterTitle: "Letter to Self",
     letterBadgeWrite: "One-time letter (Workshop .1)",
-    letterBadgeUnlocked: "Unlocked at Workshop .2",
+    letterBadgeUnlocked: "Unlocked (6 months after .1)",
     letterBadgeSealed: "Sealed until {date}",
     letterBadgeLocked: "Unlocks {date}",
-    letterWriteIntroBefore: "Write honestly to your future self at Workshop .2. ",
+    letterWriteIntroBefore: "Write honestly to your future self (6 months after Workshop .1). ",
     letterWriteIntroStrong:
       "Once sealed, it cannot be read or edited until {date}",
     letterWriteIntroAfter: " — enforced directly by database Row Level Security.",
@@ -455,7 +455,7 @@ const en = {
       },
       {
         label: "Letter to Self:",
-        body: "Strictly private and locked by database security rules (Row Level Security). Nobody — not even you or the admin — can read or edit it until your batch's Workshop .2 date.",
+        body: "Strictly private and locked by database security rules (Row Level Security). Nobody — not even you or the admin — can read or edit it until 6 months after your batch's Workshop .1 date.",
       },
     ],
     controlsHeading: "Your controls",
@@ -481,7 +481,7 @@ const en = {
       },
       {
         label: "Letter to Self:",
-        body: "After Workshop .1 begins, tap Letter to Self on Journey to write one letter. Once sealed, it stays locked until Workshop .2.",
+        body: "After Workshop .1 begins, tap Letter to Self on Journey to write one letter. Once sealed, it stays locked until 6 months after Workshop .1.",
       },
       {
         label: "Photo Memories:",

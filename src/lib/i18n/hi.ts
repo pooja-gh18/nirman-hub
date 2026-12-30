@@ -258,10 +258,10 @@ const hi: Translations = {
     letterStartsOn: "{date} से शुरू",
     letterTitle: "स्वयं को पत्र",
     letterBadgeWrite: "एक बार का पत्र (कार्यशाला .1)",
-    letterBadgeUnlocked: "कार्यशाला .2 पर खुला",
+    letterBadgeUnlocked: "कार्यशाला .1 के 6 माह बाद खुला",
     letterBadgeSealed: "{date} तक सील",
     letterBadgeLocked: "{date} को खुलेगा",
-    letterWriteIntroBefore: "कार्यशाला .2 के भविष्य के अपने लिए ईमानदारी से लिखें। ",
+    letterWriteIntroBefore: "कार्यशाला .1 के 6 माह बाद के अपने भविष्य के लिए ईमानदारी से लिखें। ",
     letterWriteIntroStrong:
       "एक बार सील होने के बाद इसे {date} तक पढ़ा या बदला नहीं जा सकता",
     letterWriteIntroAfter: " — यह सीधे डेटाबेस सुरक्षा नियमों (RLS) से लागू है।",
@@ -456,7 +456,7 @@ const hi: Translations = {
       },
       {
         label: "स्वयं को पत्र:",
-        body: "पूरी तरह निजी और डेटाबेस सुरक्षा नियमों (Row Level Security) से लॉक। कार्यशाला .2 की तारीख तक कोई भी इसे पढ़ या बदल नहीं सकता।",
+        body: "पूरी तरह निजी और डेटाबेस सुरक्षा नियमों (Row Level Security) से लॉक। कार्यशाला .1 के 6 माह बाद तक कोई भी इसे पढ़ या बदल नहीं सकता।",
       },
     ],
     controlsHeading: "आपके नियंत्रण",
@@ -482,7 +482,7 @@ const hi: Translations = {
       },
       {
         label: "स्वयं को पत्र:",
-        body: "कार्यशाला .1 के बाद यात्रा पेज पर एक पत्र लिखें। सील होने के बाद यह कार्यशाला .2 तक लॉक रहेगा।",
+        body: "कार्यशाला .1 के बाद यात्रा पेज पर एक पत्र लिखें। सील होने के बाद यह कार्यशाला .1 के 6 माह बाद तक लॉक रहेगा।",
       },
       {
         label: "फ़ोटो यादें:",

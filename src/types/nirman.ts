@@ -153,6 +153,7 @@ export interface LetterState {
   status: "locked_before_w1" | "can_write" | "sealed_until_w2" | "unlocked";
   workshop1Date: string | null;
   workshop2Date: string | null;
+  unlockDate: string | null;
   content: string | null;
   writtenAt: string | null;
 }

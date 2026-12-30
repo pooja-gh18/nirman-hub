@@ -202,3 +202,27 @@ export function getOngoingPlanMonth(
   if (diffMonths > 12) return 13;
   return diffMonths;
 }
+
+/**
+ * Returns the YYYY-MM-DD unlock date for Letter to Self: exactly 6 months after
+ * workshop1_date, matching Postgres `(workshop1_date + interval '6 months')::date`
+ * clamping behavior (e.g. Aug 31 -> Feb 28/29).
+ */
+export function getLetterUnlockDate(
+  workshop1Date: string | null
+): string | null {
+  if (!workshop1Date) return null;
+  const parts = workshop1Date.slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+  const [y, m, d] = parts;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const target = new Date(Date.UTC(y, m - 1 + 6, 1));
+  const targetYear = target.getUTCFullYear();
+  const targetMonth = target.getUTCMonth();
+  const lastDay = new Date(
+    Date.UTC(targetYear, targetMonth + 1, 0)
+  ).getUTCDate();
+  const clampedDay = Math.min(d, lastDay);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${targetYear}-${pad(targetMonth + 1)}-${pad(clampedDay)}`;
+}

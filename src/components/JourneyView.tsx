@@ -63,6 +63,19 @@ const pctY = (y: number) => `${((y / CANVAS_H) * 100).toFixed(4)}%`;
 // Soft raised 3D clay/card styles
 const CARD_3D_BASE =
   "border-b-[3px] transition-all duration-150 active:translate-y-[2px] active:border-b";
+const CARD_3D_CONTAINER = "border-b-[3px] transition-all duration-150";
+
+function getSafeMeetingHref(raw: string | null | undefined): string | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 export function JourneyView({
   months,
@@ -319,7 +332,7 @@ export function JourneyView({
       ? {
           label: t.journey.letterSealed,
           sub: fmt(t.journey.letterOpensOn, {
-            date: formatLongDate(letter.workshop2Date),
+            date: formatLongDate(letter.unlockDate),
           }),
           tone: "text-pending",
           cardStyle:
@@ -427,7 +440,7 @@ export function JourneyView({
               {letter.status === "unlocked"
                 ? t.journey.letterUnlockedBanner
                 : fmt(t.journey.letterUnlocksBanner, {
-                    date: formatLongDate(letter.workshop2Date),
+                    date: formatLongDate(letter.unlockDate),
                   })}
             </span>
           </div>
@@ -552,7 +565,7 @@ export function JourneyView({
 
                 {/* Raised 3D Month Card beside flower (left for odd, right for even) */}
                 <div
-                  className={`absolute top-1/2 -translate-y-1/2 w-[114px] md:w-[162px] rounded-xl md:rounded-2xl border px-1.5 md:px-2.5 py-1 md:py-1.5 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] ${CARD_3D_BASE} ${cardClasses} ${
+                  className={`absolute top-1/2 -translate-y-1/2 w-[114px] md:w-[162px] rounded-xl md:rounded-2xl border px-1.5 md:px-2.5 py-1 md:py-1.5 shadow-[0_6px_14px_rgba(107,74,50,0.20),inset_0_1px_0_rgba(255,255,255,0.9)] ${CARD_3D_CONTAINER} ${cardClasses} ${
                     isOdd
                       ? "right-[calc(100%+6px)] md:right-[calc(100%+12px)] text-right"
                       : "left-[calc(100%+6px)] md:left-[calc(100%+12px)] text-left"
@@ -588,16 +601,21 @@ export function JourneyView({
                     </button>
                   </div>
 
-                  {meeting?.meetingLink && (
-                    <a
-                      href={meeting.meetingLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`mt-1 inline-flex w-full items-center justify-center rounded-md md:rounded-lg bg-leaf hover:bg-leaf-dark px-1.5 py-0.5 text-[9px] md:text-[10px] font-bold text-cream whitespace-nowrap`}
-                    >
-                      {t.journey.joinMeeting}
-                    </a>
-                  )}
+                  {(() => {
+                    const safeHref = getSafeMeetingHref(meeting?.meetingLink);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative z-10 mt-1.5 inline-flex w-full min-h-[24px] md:min-h-[26px] items-center justify-center rounded-md md:rounded-lg bg-leaf hover:bg-leaf-dark active:bg-leaf-dark px-2 py-1 text-[9.5px] md:text-[10.5px] font-bold text-cream whitespace-nowrap cursor-pointer"
+                      >
+                        {t.journey.joinMeeting}
+                      </a>
+                    );
+                  })()}
                 </div>
               </div>
             );
@@ -761,7 +779,7 @@ export function JourneyView({
                         ? t.journey.letterBadgeUnlocked
                         : letter.status === "sealed_until_w2"
                         ? fmt(t.journey.letterBadgeSealed, {
-                            date: formatLongDate(letter.workshop2Date),
+                            date: formatLongDate(letter.unlockDate),
                           })
                         : fmt(t.journey.letterBadgeLocked, {
                             date: formatLongDate(letter.workshop1Date),
@@ -802,7 +820,7 @@ export function JourneyView({
                     {t.journey.letterWriteIntroBefore}
                     <strong className="text-mud">
                       {fmt(t.journey.letterWriteIntroStrong, {
-                        date: formatLongDate(letter.workshop2Date),
+                        date: formatLongDate(letter.unlockDate),
                       })}
                     </strong>
                     {t.journey.letterWriteIntroAfter}
@@ -844,7 +862,7 @@ export function JourneyView({
               ) : letter.status === "sealed_until_w2" ? (
                 <div className="rounded-2xl bg-pending-soft/70 border border-pending/30 p-4 text-sm leading-relaxed text-mud">
                   {fmt(t.journey.letterSealedBody, {
-                    date: formatLongDate(letter.workshop2Date),
+                    date: formatLongDate(letter.unlockDate),
                   })}
                 </div>
               ) : (
@@ -925,16 +943,23 @@ export function JourneyView({
                       )}
 
                       <div className="flex flex-wrap gap-2">
-                        {modalMeeting?.meetingLink && (
-                          <a
-                            href={modalMeeting.meetingLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tap-scale flex-1 min-w-[120px] inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream"
-                          >
-                            {t.journey.joinMeeting}
-                          </a>
-                        )}
+                        {(() => {
+                          const safeModalHref = getSafeMeetingHref(
+                            modalMeeting?.meetingLink
+                          );
+                          if (!safeModalHref) return null;
+                          return (
+                            <a
+                              href={safeModalHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="tap-scale flex-1 min-w-[120px] inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3 py-2 text-xs font-bold text-cream cursor-pointer"
+                            >
+                              {t.journey.joinMeeting}
+                            </a>
+                          );
+                        })()}
                         {modalMeeting && (modalCanToggle || modalAttended) ? (
                           <button
                             type="button"
