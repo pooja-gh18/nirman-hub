@@ -16,11 +16,13 @@ import type {
 
 interface NotificationsViewProps {
   items: NotificationItem[];
+  loadError?: string | null;
   isDemoData?: boolean;
 }
 
 export function NotificationsView({
   items,
+  loadError = null,
   isDemoData = false,
 }: NotificationsViewProps) {
   const { t } = useLanguage();
@@ -145,7 +147,17 @@ export function NotificationsView({
 
   return (
     <div className="px-4 md:px-6 lg:px-8 py-4 lg:py-6 max-w-3xl space-y-3">
-      {items.length === 0 ? (
+      {loadError ? (
+        <div
+          role="alert"
+          className="rounded-3xl bg-pending-soft border border-pending/45 p-5 text-center space-y-1.5"
+        >
+          <p className="text-sm font-bold text-pending">
+            {t.notifications.loadError}
+          </p>
+          <p className="text-xs text-mud/80 break-words">{loadError}</p>
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-3xl bg-card border border-dashed border-line p-10 text-center">
           <p className="text-sm font-medium text-mud">
             {t.notifications.empty}
@@ -225,6 +237,97 @@ export function NotificationsView({
                   <p className="text-sm leading-relaxed text-ink whitespace-pre-wrap">
                     {item.body}
                   </p>
+                )}
+              </article>
+            );
+          }
+
+          if (
+            item.type === "meeting_scheduled" ||
+            item.type === "meeting_updated" ||
+            item.type === "meeting_cancelled"
+          ) {
+            const isCancelled = item.type === "meeting_cancelled";
+            const badgeText = isCancelled
+              ? t.notifications.meetingCancelledLabel
+              : item.type === "meeting_updated"
+              ? t.notifications.meetingUpdatedLabel
+              : t.notifications.meetingScheduledLabel;
+
+            const timeLabel = (() => {
+              if (!item.meetingTime) return "";
+              const [hStr, mStr] = item.meetingTime.slice(0, 5).split(":");
+              const h = Number(hStr);
+              const m = Number(mStr);
+              if (Number.isNaN(h) || Number.isNaN(m)) {
+                return `${item.meetingTime} ${t.journey.meetingIst}`;
+              }
+              const suffix = h >= 12 ? "PM" : "AM";
+              const h12 = h % 12 === 0 ? 12 : h % 12;
+              return `${h12}:${String(m).padStart(2, "0")} ${suffix} ${t.journey.meetingIst}`;
+            })();
+
+            const safeHref = (() => {
+              const raw = (item.meetingLink ?? "").trim();
+              if (!raw) return null;
+              try {
+                const parsed = new URL(raw);
+                return parsed.protocol === "https:" ? parsed.toString() : null;
+              } catch {
+                return null;
+              }
+            })();
+
+            return (
+              <article
+                key={item.id}
+                className={`rounded-3xl border p-4 space-y-2 ${
+                  isUnread
+                    ? isCancelled
+                      ? "bg-pending-soft/85 border-pending shadow-xs"
+                      : "bg-leaf-pale/80 border-leaf shadow-xs"
+                    : "bg-card border-line"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold ${
+                      isCancelled
+                        ? "bg-pending-soft border-pending/35 text-pending"
+                        : "bg-leaf-pale border-leaf-light text-leaf-dark"
+                    }`}
+                  >
+                    {isUnread && (
+                      <span
+                        className="h-2 w-2 rounded-full bg-pending shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {badgeText}
+                  </span>
+                  <span className="text-ink-muted shrink-0">{dateLabel}</span>
+                </div>
+                <h2
+                  className={`font-serif text-base font-bold text-mud ${
+                    isCancelled ? "line-through" : ""
+                  }`}
+                >
+                  {item.title}
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  {item.meetingDate
+                    ? `${formatLongDate(item.meetingDate)}${timeLabel ? ` • ${timeLabel}` : ""}`
+                    : t.journey.meetingTba}
+                </p>
+                {!isCancelled && safeHref && (
+                  <a
+                    href={safeHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tap-scale inline-flex items-center justify-center rounded-xl bg-leaf hover:bg-leaf-dark px-3.5 py-2 text-xs font-bold text-cream"
+                  >
+                    {t.journey.joinMeeting}
+                  </a>
                 )}
               </article>
             );

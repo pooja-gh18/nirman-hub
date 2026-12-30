@@ -540,6 +540,10 @@ const en = {
     errorPreview: "Could not load this reflection.",
     yourReflectionLabel: "Your reflection",
     backToList: "Back to notifications",
+    meetingScheduledLabel: "New meeting",
+    meetingUpdatedLabel: "Meeting updated",
+    meetingCancelledLabel: "Meeting cancelled",
+    loadError: "Could not load notifications right now.",
   },
   approval: {
     pendingTitle: "Waiting for approval",

@@ -54,6 +54,12 @@ export async function createGroupAction(input: {
     .single();
 
   if (groupErr || !group) {
+    if (groupErr?.message?.includes("RATE_LIMIT_GROUPS")) {
+      return {
+        ok: false,
+        error: "You can create up to 5 groups per day. Please try again tomorrow.",
+      };
+    }
     return { ok: false, error: "Could not create group." };
   }
 
@@ -188,6 +194,12 @@ export async function sendMessageAction(input: {
   });
 
   if (error) {
+    if (error.message?.includes("RATE_LIMIT_MESSAGES")) {
+      return {
+        ok: false,
+        error: "You are sending messages too quickly. Please wait a minute and try again.",
+      };
+    }
     return { ok: false, error: "Could not send message." };
   }
 
@@ -272,6 +284,12 @@ export async function reportMessageAction(input: {
   if (error) {
     if (error.code === "23505") {
       return { ok: true };
+    }
+    if (error.message?.includes("RATE_LIMIT_REPORTS")) {
+      return {
+        ok: false,
+        error: "You have submitted several reports recently. Please wait a bit before reporting again.",
+      };
     }
     return { ok: false, error: "Could not submit report." };
   }

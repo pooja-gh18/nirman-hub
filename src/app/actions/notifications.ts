@@ -32,7 +32,7 @@ export async function getNotificationsSummaryAction(limit = 30): Promise<{
     supabase
       .from("notifications")
       .select(
-        "id, type, title, body, resource_count, reflection_kind, reflection_id, reply_id, read_at, created_at"
+        "id, type, title, body, resource_count, reflection_kind, reflection_id, reply_id, meeting_id, meeting_date, meeting_time, meeting_link, read_at, created_at"
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
@@ -65,6 +65,10 @@ export async function getNotificationsSummaryAction(limit = 30): Promise<{
         : null,
     reflectionId: row.reflection_id ?? null,
     replyId: row.reply_id ?? null,
+    meetingId: row.meeting_id ?? null,
+    meetingDate: row.meeting_date ?? null,
+    meetingTime: row.meeting_time ? row.meeting_time.slice(0, 5) : null,
+    meetingLink: row.meeting_link ?? null,
     readAt: row.read_at ?? null,
     createdAt: row.created_at,
   }));
@@ -284,6 +288,7 @@ export async function replyToReflectionAction(input: {
   reflectionKind: "activity" | "meeting" | "custom";
   reflectionId: string;
   replyText: string;
+  clientRequestId?: string;
 }): Promise<{
   ok: boolean;
   error?: string;
@@ -308,13 +313,34 @@ export async function replyToReflectionAction(input: {
     p_reflection_kind: input.reflectionKind,
     p_reflection_id: input.reflectionId,
     p_reply_text: replyText,
+    p_client_request_id: input.clientRequestId ?? null,
   });
 
   if (error) {
-    console.error("[notifications] reply failed:", error);
+    console.error("[notifications] reply failed:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      kind: input.reflectionKind,
+      reflectionId: input.reflectionId,
+    });
+    const msg = error.message || "Could not send reply.";
+    if (error.code === "PGRST202") {
+      return {
+        ok: false,
+        error: "Database migration 0029 has not been run yet.",
+      };
+    }
+    if (msg.includes("Reflection not found or not visible")) {
+      return {
+        ok: false,
+        error: "This reflection is not visible to admin or the youth is not approved.",
+      };
+    }
     return {
       ok: false,
-      error: "Could not send reply. Make sure this reflection is visible to admin.",
+      error: `Could not send reply: ${msg}`,
     };
   }
 

@@ -82,6 +82,8 @@ export async function saveSetupAction(
     batch_id: batchId,
     language,
     setup_completed: true,
+    approval_status: "pending",
+    requested_at: new Date().toISOString(),
   };
 
   let error: { code?: string; message?: string; details?: string } | null = null;
@@ -122,7 +124,8 @@ export async function saveSetupAction(
 
   revalidatePath("/");
   revalidatePath("/settings");
-  redirect("/");
+  revalidatePath("/pending");
+  redirect("/pending");
 }
 
 export async function signOutAction() {

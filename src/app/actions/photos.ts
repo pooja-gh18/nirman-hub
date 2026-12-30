@@ -44,6 +44,11 @@ export async function saveBatchPhotoRecordAction(input: {
     return { ok: false, error: "Please sign in first." };
   }
 
+  const expectedPrefix = `${input.batchId}/${profileRes.profile.id}/`;
+  if (!input.storagePath.startsWith(expectedPrefix)) {
+    return { ok: false, error: "Invalid photo path." };
+  }
+
   const supabase = await createClient();
   const cleanupUploadedFile = async () => {
     await supabase.storage.from("batch-photos").remove([input.storagePath]);

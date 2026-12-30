@@ -118,26 +118,28 @@ export function SignupView({
     try {
       const supabase = createClient();
 
-      // Pre-check username & phone availability (RPC returns booleans only)
-      const { data: availability, error: checkErr } = await supabase.rpc(
-        "check_signup_availability",
-        {
-          p_first_name: cleanFirst,
-          p_last_name: cleanLast,
-          p_phone: cleanPhone,
-        }
-      );
+      // Pre-check username & phone availability via rate-limited server route
+      const checkRes = await fetch("/api/signup/check-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+        }),
+      });
 
-      if (checkErr) {
-        setLocalError(t.setup.errorSaveFailed);
+      const result = (await checkRes.json().catch(() => null)) as {
+        username_available?: boolean;
+        phone_available?: boolean;
+        error?: string;
+      } | null;
+
+      if (!checkRes.ok) {
+        setLocalError(result?.error ?? t.setup.errorSaveFailed);
         setOauthLoading(false);
         return;
       }
-
-      const result = availability as {
-        username_available?: boolean;
-        phone_available?: boolean;
-      } | null;
 
       if (result && result.username_available === false) {
         setLocalError(t.signup.errorUsernameTaken);

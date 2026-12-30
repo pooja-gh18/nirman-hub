@@ -54,10 +54,12 @@ interface AdminViewProps {
 
 function escapeCsvCell(value: string | number | boolean): string {
   const str = String(value ?? "");
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replaceAll('"', '""')}"`;
+  // Neutralize Excel/Sheets formula injection even after leading spaces
+  const neutralized = /^\s*[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\n\r]/.test(neutralized)) {
+    return `"${neutralized.replaceAll('"', '""')}"`;
   }
-  return str;
+  return neutralized;
 }
 
 export function AdminView({
@@ -139,6 +141,7 @@ export function AdminView({
         reflectionKind: refl.kind,
         reflectionId: refl.reflectionId,
         replyText: text,
+        clientRequestId: crypto.randomUUID(),
       });
       if (!res.ok || !res.reply) {
         setReplyFeedback((prev) => ({

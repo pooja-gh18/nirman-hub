@@ -7,19 +7,20 @@ import type { NotificationItem, NotificationType } from "@/types/nirman";
 export interface NotificationsSummary {
   items: NotificationItem[];
   unreadCount: number;
+  error?: string | null;
 }
 
 export async function getUserNotificationsData(
   limit = 30
 ): Promise<NotificationsSummary> {
   if (!isSupabaseConfigured()) {
-    return { items: [], unreadCount: 0 };
+    return { items: [], unreadCount: 0, error: null };
   }
 
   await io();
   const profileRes = await getCurrentProfileResult();
   if (!profileRes.authenticated || profileRes.profile.role !== "youth") {
-    return { items: [], unreadCount: 0 };
+    return { items: [], unreadCount: 0, error: null };
   }
 
   const supabase = await createClient();
@@ -29,7 +30,7 @@ export async function getUserNotificationsData(
     supabase
       .from("notifications")
       .select(
-        "id, type, title, body, resource_count, reflection_kind, reflection_id, reply_id, read_at, created_at"
+        "id, type, title, body, resource_count, reflection_kind, reflection_id, reply_id, meeting_id, meeting_date, meeting_time, meeting_link, read_at, created_at"
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
@@ -43,7 +44,11 @@ export async function getUserNotificationsData(
 
   if (listRes.error) {
     console.error("[notifications] failed to load list:", listRes.error);
-    return { items: [], unreadCount: 0 };
+    return {
+      items: [],
+      unreadCount: 0,
+      error: listRes.error.message || "Could not load notifications.",
+    };
   }
 
   const items: NotificationItem[] = (listRes.data ?? []).map((row) => ({
@@ -62,6 +67,10 @@ export async function getUserNotificationsData(
         : null,
     reflectionId: row.reflection_id ?? null,
     replyId: row.reply_id ?? null,
+    meetingId: row.meeting_id ?? null,
+    meetingDate: row.meeting_date ?? null,
+    meetingTime: row.meeting_time ? row.meeting_time.slice(0, 5) : null,
+    meetingLink: row.meeting_link ?? null,
     readAt: row.read_at ?? null,
     createdAt: row.created_at,
   }));

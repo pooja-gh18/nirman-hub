@@ -289,7 +289,10 @@ export interface ReflectionReply {
 export type NotificationType =
   | "resource_added"
   | "announcement"
-  | "reflection_reply";
+  | "reflection_reply"
+  | "meeting_scheduled"
+  | "meeting_cancelled"
+  | "meeting_updated";
 
 export interface NotificationItem {
   id: string;
@@ -300,6 +303,10 @@ export interface NotificationItem {
   reflectionKind: "activity" | "meeting" | "custom" | null;
   reflectionId: string | null;
   replyId: string | null;
+  meetingId?: string | null;
+  meetingDate?: string | null;
+  meetingTime?: string | null;
+  meetingLink?: string | null;
   readAt: string | null;
   createdAt: string;
 }

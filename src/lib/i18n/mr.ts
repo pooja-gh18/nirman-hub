@@ -541,6 +541,10 @@ const mr: Translations = {
     errorPreview: "हे चिंतन लोड करता आले नाही.",
     yourReflectionLabel: "तुमचे चिंतन",
     backToList: "सूचनांकडे परत जा",
+    meetingScheduledLabel: "नवीन बैठक",
+    meetingUpdatedLabel: "बैठक अपडेट झाली",
+    meetingCancelledLabel: "बैठक रद्द झाली",
+    loadError: "आत्ता सूचना लोड करता आल्या नाहीत.",
   },
   approval: {
     pendingTitle: "मंजुरीची प्रतीक्षा",

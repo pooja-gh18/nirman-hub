@@ -37,7 +37,11 @@ async function NotificationsContent() {
       backHref="/"
       language={profileRes.profile.language}
     >
-      <NotificationsView items={notifData.items} isDemoData={!configured} />
+      <NotificationsView
+        items={notifData.items}
+        loadError={notifData.error ?? null}
+        isDemoData={!configured}
+      />
     </AppShell>
   );
 }
